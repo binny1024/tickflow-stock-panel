@@ -52,7 +52,22 @@ export interface ChipDistribution {
   cost5?: number | null
   cost50?: number | null
   cost95?: number | null
+  /** 平均成本 (与 cost50 同源) */
+  avg_cost?: number | null
+  /** 90% 筹码价格区间与集中度 (0~1) */
+  percent90?: ChipPercentBand
+  /** 70% 筹码价格区间与集中度 (0~1) */
+  percent70?: ChipPercentBand
 }
+
+/** 筹码价格区间统计: range=[低价, 高价], concentration=(高-低)/(高+低) */
+export interface ChipPercentBand {
+  range: [number, number]
+  concentration: number
+}
+
+/** 筹码区间口径 */
+export type ChipPercentKey = '90' | '70'
 
 export interface ChartMarker {
   date: string
@@ -406,6 +421,9 @@ interface Props {
   activeIndicators?: string[]
   /** 右侧筹码分布 (传入即绘制, 为空时不占位) */
   chips?: ChipDistribution
+  /** 筹码区间口径: 90% 或 70% (右侧信息卡切换) */
+  chipBand?: ChipPercentKey
+  onChipBandChange?: (band: ChipPercentKey) => void
   /** 成交量柱相对前 N 个交易日均量的显示设置 */
   volumeCompare?: VolumeCompareConfig
   /** 追加在最后一根真实K线之后的「预测涨停」K线 */
@@ -435,7 +453,7 @@ const COMPACT_THRESHOLD = 60
 const INFO_BAR_H = 16
 /** 子图之间的间距 (px) */
 const SUB_GAP_PX = 4
-
+/** 右侧筹码信息卡宽度占比 */
 function buildSubInfoGraphics(
   data: OHLC[],
   infoIdx: number,
@@ -690,6 +708,10 @@ function buildOption(
   xAxisIndices.push(0)
 
   // ===== 右侧筹码分布 (独立 grid, 与主图共用价格区间) =====
+  // grid / 轴要等子图建完后追加 (子图轴索引是写死的 i+1), 这里先攒配置
+  let chipPanePlan: { gridH: number; yAxisDef: any; xAxisDef: any } | null = null
+  let chipSeriesFrom = 0
+  let chipSeriesTo = 0
   if (chipsOn) {
     let lo = Infinity
     let hi = -Infinity
@@ -706,31 +728,43 @@ function buildOption(
       hi = chips!.max ?? 1
     }
     const pad = Math.max((hi - lo) * 0.03, hi * 0.001)
-    const chipGridIdx = grids.length
-    grids.push({ left: '78%', right: 10, top: topPad, height: candleAvail })
-    chipAxisRef.yIdx = yAxes.length
-    yAxes.push({
-      type: 'value',
-      gridIndex: chipGridIdx,
+    // 筹码网格高度与主图一致, 保证价格轴刻度完全对齐; 信息卡以浮层压在筹码柱区底部
+    const chipGridH = candleAvail
+    // 注意: 筹码的 grid / 轴要等所有子图建完再追加, 否则会顶掉子图写死的轴索引
+    chipPanePlan = { gridH: chipGridH, yAxisDef: null as any, xAxisDef: null as any }
+    chipSeriesFrom = series.length
+    const chipYAxisDef = {
+      type: 'value' as const,
       min: lo - pad,
       max: hi + pad,
-      name: chips!.profit_ratio != null ? `筹码 获利${chips!.profit_ratio.toFixed(0)}%` : '筹码',
+      name: '筹码分布',
       nameLocation: 'end',
-      nameGap: 4,
-      nameTextStyle: { color: CT().text, fontSize: 9, fontFamily: 'JetBrains Mono, monospace' },
+      nameGap: 6,
+      nameTextStyle: {
+        color: CT().text, fontSize: 9, align: 'right',
+        fontFamily: 'JetBrains Mono, monospace',
+      },
       axisLine: { show: false }, axisTick: { show: false },
-      splitLine: { lineStyle: { color: CT().grid } },
-      axisLabel: { show: false },
-    })
+      splitLine: { lineStyle: { color: CT().grid, opacity: 0.7 } },
+      /* 价格刻度放右缘, 与信息卡上的「价格区间」对照 */
+      axisLabel: {
+        show: true, inside: false, margin: 2,
+        color: CT().text, fontSize: 9,
+        fontFamily: 'JetBrains Mono, monospace',
+        formatter: (value: number) => value.toFixed(2),
+      },
+    }
+    chipPanePlan.yAxisDef = chipYAxisDef
     const maxPct = Math.max(...chips!.levels.map(l => l.pct), 1)
-    const chipXIdx = xAxes.length
-    xAxes.push({
-      type: 'value',
-      gridIndex: chipGridIdx,
+    const chipXAxisDef = {
+      type: 'value' as const,
       min: 0,
       max: maxPct * 1.02,
       show: false,
-    })
+    }
+    // 轴索引待子图建完后统一分配 (见下方 chipPanePlan 落地处)
+    chipPanePlan.xAxisDef = chipXAxisDef
+    const chipXIdx = 0
     const band = Math.max(2, Math.floor(candleAvail / Math.max(chips!.levels.length, 1)))
     const chipColor = (price: number) => {
       const close = chips?.close
@@ -745,35 +779,43 @@ function buildOption(
       name: '筹码',
       type: 'custom',
       xAxisIndex: chipXIdx,
-      yAxisIndex: chipAxisRef.yIdx,
+      yAxisIndex: chipXIdx,
       silent: true,
       clip: true,
       animation: false,
-      data: chips!.levels.map((l, i2) => [i2, l.pct, l.price]),
+      // 数据维度与坐标轴一致: x = 占比(%), y = 价格
+      data: chips!.levels.map((l) => [l.pct, l.price]),
       renderItem: (_params: any, apiRef: any) => {
-        const pct = Number(apiRef.value(1))
-        const price = Number(apiRef.value(2))
-        const rightPx = apiRef.coord([maxPct * 1.02, price])[0]
-        const width = Math.max(apiRef.size([pct, 0])[0], 1)
+        const pct = Number(apiRef.value(0))
+        const price = Number(apiRef.value(1))
+        if (!Number.isFinite(pct) || !Number.isFinite(price)) return null
+        // 宽度按容器宽度自算 (grid: left 78% / right 12), 避开双 value 轴的坐标换算差异
+        const chartW = apiRef.getWidth()
+        const plotRight = chartW - 12
+        const plotLeft = chartW * 0.78
+        const plotW = Math.max(plotRight - plotLeft, 10)
+        const axisMax = maxPct * 1.02
+        const width = Math.max(Math.min(pct / axisMax, 1) * plotW, 1)
         const yPx = apiRef.coord([0, price])[1]
+        const h = band > 2 ? band - 1 : band
+        try { const w = window as any; (w.__chipsDbg ||= []).push({ price, pct, yPx, width: width, chartW: chartW }) } catch { /* ignore */ }
         return {
           type: 'rect',
-          shape: { x: rightPx - width, y: yPx - band / 2, width, height: band },
+          shape: { x: plotRight - width, y: yPx - h / 2, width, height: h },
           style: { fill: chipColor(price) },
         }
       },
     })
-    // 现价 / 成本50 参考线 (横贯筹码区)
+    // 现价参考线 (横贯筹码区), 平均成本改由右下信息卡展示
     const refLines = [
-      { value: chips!.close, label: '现价', color: CT().text },
-      { value: chips!.cost50, label: '成本50', color: '#FACC15' },
+      { value: chips!.close, label: '现价', color: CT().textStrong },
     ].filter(r => r.value != null && Number.isFinite(r.value))
     for (const r of refLines) {
       series.push({
         name: r.label,
         type: 'line',
         xAxisIndex: chipXIdx,
-        yAxisIndex: chipAxisRef.yIdx,
+        yAxisIndex: chipXIdx,
         data: [[0, r.value], [maxPct * 1.02, r.value]],
         symbol: 'none',
         silent: true,
@@ -786,6 +828,7 @@ function buildOption(
         z: 3,
       })
     }
+    chipSeriesTo = series.length
   }
 
   const markAreaData = (ranges ?? [])
@@ -972,6 +1015,20 @@ function buildOption(
     curTop += INFO_BAR_H + def.height + SUB_GAP_PX
   })
 
+  // ===== 筹码面板落地: 子图建完后再追加, 避免挤占子图写死的轴索引 =====
+  if (chipPanePlan) {
+    const chipGridIdx = grids.length
+    grids.push({ left: '78%', right: 36, top: topPad, height: chipPanePlan.gridH })
+    const chipYIdx = yAxes.length
+    yAxes.push({ ...chipPanePlan.yAxisDef, gridIndex: chipGridIdx })
+    const chipXAxisIdx = xAxes.length
+    xAxes.push({ ...chipPanePlan.xAxisDef, gridIndex: chipGridIdx })
+    chipAxisRef.yIdx = chipYIdx
+    for (let i = chipSeriesFrom; i < chipSeriesTo; i++) {
+      series[i] = { ...(series[i] as any), xAxisIndex: chipXAxisIdx, yAxisIndex: chipYIdx }
+    }
+  }
+
   // 子图信息栏 graphic
   const subStartTop = topPad + candleAvail + candleBottomPad
   const infoGraphics = buildSubInfoGraphics(data, infoIdx, activeIndicators, subStartTop, volumeCompare)
@@ -1034,6 +1091,8 @@ export function EChartsCandlestick({
   volumeCompare = { enabled: true, days: 1 },
   projection,
   chips,
+  chipBand = '90',
+  onChipBandChange,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
@@ -1461,6 +1520,13 @@ export function EChartsCandlestick({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const chipBandData = chips
+    ? (chipBand === '70' ? chips.percent70 : chips.percent90)
+    : undefined
+  const chipProfit = chips?.profit_ratio
+  const chipAvgCost = chips?.avg_cost ?? chips?.cost50
+  const fmt2 = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v.toFixed(2) : '--')
+
   return (
     <div className="w-full">
       {/* 主图信息栏 — 内容由 JS 直接操作 innerHTML */}
@@ -1470,7 +1536,67 @@ export function EChartsCandlestick({
       )}
 
       {/* ECharts canvas */}
-      <div ref={containerRef} className="w-full" style={{ height: chartHeight }} />
+      <div className="relative w-full">
+        <div ref={containerRef} className="w-full" style={{ height: chartHeight }} />
+
+        {/* 筹码信息卡 (筹码列顶部): 获利比例 / 均价 / 90%(70%) 区间, 避开下方密集筹码 */}
+        {chips && chips.levels.length > 0 && (
+          <div style={{
+            position: 'absolute',
+            right: 42,
+            top: 10,
+            width: 'calc(20% - 16px)',
+            boxSizing: 'border-box',
+            padding: '4px 6px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 3,
+            background: 'rgba(20,20,24,0.82)',
+            border: `1px solid ${CT().border}`,
+            borderRadius: 4,
+            fontFamily: 'JetBrains Mono, monospace',
+            fontSize: 9,
+            lineHeight: '11px',
+            color: CT().text,
+            zIndex: 6,
+            pointerEvents: 'none',
+          }}>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <span>获利</span>
+              <span style={{ color: THEME.bull, fontWeight: 600 }}>
+                {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
+              </span>
+              <span style={{ marginLeft: 'auto', color: CT().textStrong }}>{fmt2(chipAvgCost)}</span>
+              <span>均价</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 3, pointerEvents: 'auto' }}>
+              {(['90', '70'] as ChipPercentKey[]).map(band => (
+                <button
+                  key={band}
+                  type="button"
+                  onClick={() => onChipBandChange?.(band)}
+                  style={{
+                    height: 12, padding: '0 2px', borderRadius: 2, cursor: 'pointer',
+                    fontSize: 8, fontFamily: 'inherit', lineHeight: 1,
+                    color: chipBand === band ? '#fff' : CT().text,
+                    background: chipBand === band ? '#3B82F6' : 'transparent',
+                    border: `1px solid ${chipBand === band ? '#3B82F6' : CT().border}`,
+                  }}
+                >{band}%</button>
+              ))}
+              <span style={{ color: CT().textStrong, fontSize: 9 }}>
+                {chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <span>集中</span>
+              <span style={{ color: CT().textStrong }}>
+                {chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
