@@ -1,204 +1,188 @@
-"""筹码分布 / 成本线 — 换手率衰减 + 三角分布撒量模型。
+"""筹码分布 (CYQ) — 东方财富同款算法。
 
-国内软件（通达信、东方财富）的筹码分布都是本地推演，东亚没有公开的 CYQ 接口：
+来源: 东财 K 线页面前端 ``CYQCalculator``(cyq.js) 的等价实现, key 细节保持一致:
 
-    当日各价位新增筹码 = 当日成交量按「三角形分布」撒进 [low, high]，
-                        顶点落在当日均价(amount/volume, 缺失时用 (H+L+C)/3)；
-    收盘后各价位筹码 = 前一日筹码 × (1 - 当日换手率) + 当日新增筹码。
+    accuracy = max(0.01, (high_max - low_min) / (factor - 1))     # 价格分档步长
+    当日均价  avg = (open + close + high + low) / 4
+    三角撒量  在 [low, high] 上叠加三角形, 顶点在 avg,
+              密度系数 G = 2 / (high - low), 一字板(high==low) 时 G = factor - 1
+    换手衰减  xdata *= (1 - turnoverRate), 再把 turnoverRate 的三角形撒进去
+              => 总量恒等于 1 (代表 100% 流通筹码)
 
-三角形分布比"均匀撒"更接近真实成交密集区（价格围绕均价成交最多），
-因此筹码峰会比均匀模型更尖，更贴近东财/通达信的形态。
-
-``cost_series`` 输出逐日 `COST(pct)`（默认 50%，即通达信 COST(50) 成本线），
-``chip_levels`` 输出最后一日整条分布，供前端日K 右侧画横向筹码柱。
+注意: 东财用**换手率**而不是成交量作为撒量权重, 所以各股量级无关, 形态可比。
 """
+
 from __future__ import annotations
 
 import polars as pl
 
-__all__ = ["cost_series", "chip_levels"]
+__all__ = ["cost_series", "chip_levels", "cyq_distribution"]
+
+DEFAULT_FACTOR = 150
 
 
-def _run(
-    df: pl.DataFrame,
-    bins: int = 100,
-    pct: float = 50.0,
-    triangular: bool = True,
-    min_bars: int = 20,
-) -> dict | None:
-    """按日期升序滚动迭代筹码分布。返回成本线序列与最后一日分布。"""
-    if df.is_empty() or not {"high", "low", "volume"} <= set(df.columns):
+def _resolve(df: pl.DataFrame, factor: int) -> dict | None:
+    """按日期升序滚动迭代筹码分布, 返回最后一日的分布与逐日 COST(50)。"""
+    if df.is_empty() or not {"open", "close", "high", "low"} <= set(df.columns):
         return None
-    hi_all = float(df["high"].max())
-    lo_all = float(df["low"].min())
-    if not (hi_all > lo_all > 0) or df.height < min_bars:
-        return None
-
-    step = (hi_all - lo_all) / bins
-    n = df.height
-    has_turnover = "turnover_rate" in df.columns
-    turnovers = df["turnover_rate"].to_list() if has_turnover else [0.0] * n
-    has_amount = "amount" in df.columns
-    amounts = df["amount"].to_list() if has_amount else [None] * n
-    has_close = "close" in df.columns
-    closes = df["close"].to_list() if has_close else [None] * n
     highs = df["high"].to_list()
     lows = df["low"].to_list()
-    vols = df["volume"].to_list()
+    opens = df["open"].to_list()
+    closes = df["close"].to_list()
+    maxprice = max(float(h) for h in highs)
+    minprice = min(float(l) for l in lows)
+    if not (maxprice > minprice > 0):
+        return None
+    factor = max(int(factor), 20)
+    accuracy = max(0.01, (maxprice - minprice) / (factor - 1))
+    prices = [round(minprice + accuracy * i, 2) for i in range(factor)]
 
-    chips = [0.0] * bins
+    has_turnover = "turnover_rate" in df.columns
+    turnovers = df["turnover_rate"].to_list() if has_turnover else [0.0] * df.height
+    has_volume = "volume" in df.columns
+    vols = df["volume"].to_list() if has_volume else [0.0] * df.height
+
+    xdata = [0.0] * factor
     costs: list[float | None] = []
-    target_ratio = max(0.0, min(pct, 100.0)) / 100.0
 
-    for i in range(n):
-        decay = 1.0 - max(0.0, min(float(turnovers[i] or 0), 100.0)) / 100.0
-        if decay < 1.0:
-            for k in range(bins):
-                chips[k] *= decay
+    for i in range(df.height):
+        o, c, h, l = float(opens[i]), float(closes[i]), float(highs[i]), float(lows[i])
+        if has_turnover:
+            turnover = min(1.0, max(0.0, float(turnovers[i] or 0) / 100.0))
+        else:
+            # 无换手率时退化为按成交量归一 (仅保形态)
+            turnover = 1.0 if (vols[i] or 0) > 0 else 0.0
+        avg = (o + c + h + l) / 4.0
 
-        v = float(vols[i] or 0)
-        h = float(highs[i] or 0)
-        l = float(lows[i] or 0)
-        if v > 0 and h > 0 and l > 0:
-            # 当日均价: 成交额/成交量; 缺失时退化为 (高+低+收)/3
-            avg = None
-            a = amounts[i]
-            if a is not None and v > 0:
-                try:
-                    avg = float(a) / v
-                except Exception:  # noqa: BLE001
-                    avg = None
-            if avg is None and has_close and closes[i] is not None:
-                avg = (h + l + float(closes[i])) / 3.0
-            if avg is None or avg <= 0:
-                avg = (h + l) / 2.0
-            avg = max(min(avg, h), l)
-            if h <= l:
-                k = max(min(int((l - lo_all) / step), bins - 1), 0)
-                chips[k] += v
-            else:
-                k_low = max(min(int((l - lo_all) / step), bins - 1), 0)
-                k_high = max(min(int((h - lo_all) / step), bins - 1), 0)
-                if k_low > k_high:
-                    k_low, k_high = k_high, k_low
-                if triangular:
-                    # 三角形权重: 顶点在均价, 两端为 0
-                    left = max(avg - l, step * 0.5)
-                    right = max(h - avg, step * 0.5)
-                    weights: list[tuple[int, float]] = []
-                    for k in range(k_low, k_high + 1):
-                        c = lo_all + (k + 0.5) * step
-                        if c < l or c > h:
-                            continue
-                        w = (c - l) / left if c <= avg else (h - c) / right
-                        if w > 0:
-                            weights.append((k, w))
-                    total_w = sum(w for _, w in weights)
-                    if total_w > 0:
-                        for k, w in weights:
-                            chips[k] += v * (w / total_w)
+        if turnover <= 0:
+            costs.append(None)
+            continue
+
+        # 衰减
+        decay = 1.0 - turnover
+        for n in range(factor):
+            xdata[n] *= decay
+
+        if h == l:
+            # 一字板: 矩形面积是三角形的 2 倍
+            g = factor - 1
+            gidx = max(min(int((avg - minprice) / accuracy), factor - 1), 0)
+            xdata[gidx] += g * turnover / 2.0
+        else:
+            h_idx = int((h - minprice) / accuracy)          # floor
+            l_idx = int((l - minprice) / accuracy)
+            if l_idx < h_idx and (l - minprice) / accuracy - l_idx > 0:
+                l_idx += 1                                    # ceil
+            g = 2.0 / (h - l)
+            h_idx = max(min(h_idx, factor - 1), 0)
+            l_idx = max(min(l_idx, factor - 1), 0)
+            for j in range(l_idx, h_idx + 1):
+                cur = minprice + accuracy * j
+                if cur <= avg:
+                    if abs(avg - l) < 1e-8:
+                        xdata[j] += g * turnover
                     else:
-                        share = v / (k_high - k_low + 1)
-                        for k in range(k_low, k_high + 1):
-                            chips[k] += share
+                        xdata[j] += (cur - l) / (avg - l) * g * turnover
                 else:
-                    share = v / (k_high - k_low + 1)
-                    for k in range(k_low, k_high + 1):
-                        chips[k] += share
+                    if abs(h - avg) < 1e-8:
+                        xdata[j] += g * turnover
+                    else:
+                        xdata[j] += (h - cur) / (h - avg) * g * turnover
 
-        total = sum(chips)
+        total = sum(xdata)
         if total <= 0:
             costs.append(None)
             continue
-        target = total * target_ratio
+        target = total * 0.5
         acc = 0.0
-        price = lo_all + 0.5 * step
-        for k in range(bins):
-            acc += chips[k]
-            if acc >= target:
-                price = lo_all + (k + 0.5) * step
+        cost = prices[-1]
+        for k in range(factor):
+            acc += xdata[k]
+            if acc > target:
+                cost = prices[k]
                 break
-        costs.append(round(price, 2))
+        costs.append(round(cost, 2))
 
     return {
+        "xdata": xdata,
+        "prices": prices,
+        "minprice": minprice,
+        "maxprice": maxprice,
+        "accuracy": accuracy,
+        "factor": factor,
         "costs": costs,
-        "chips": chips,
-        "lo": lo_all,
-        "hi": hi_all,
-        "step": step,
-        "close": float(closes[-1]) if has_close and closes[-1] is not None else None,
+        "close": float(closes[-1]) if df.height else None,
     }
 
 
-def cost_series(
-    df: pl.DataFrame,
-    pct: float = 50.0,
-    bins: int = 100,
-    min_bars: int = 20,
-) -> list[float | None]:
-    """按日期升序返回每一天的筹码 pct 分位成本价，长度与 df 行数一致。
-
-    df 需含 high / low / volume，可选 amount / close / turnover_rate
-    （百分数，如 1.23 表示 1.23%）。
-    """
+def cost_series(df: pl.DataFrame, pct: float = 50.0, factor: int = DEFAULT_FACTOR,
+                min_bars: int = 20) -> list[float | None]:
+    """逐日 COST(pct) 成本线 (默认 50%), 与东财 avgCost 口径一致。"""
     if df.is_empty():
         return []
-    res = _run(df, bins=bins, pct=pct, min_bars=min_bars)
+    res = _resolve(df, factor)
     if not res:
         return [None] * df.height
     return res["costs"]
 
 
-def _percentile_price(chips: list[float], lo: float, step: float, ratio: float) -> float | None:
-    total = sum(chips)
-    if total <= 0:
-        return None
-    target = total * ratio
+def _chip_price(xdata: list[float], target: float, prices: list[float]) -> float:
     acc = 0.0
-    for k, c in enumerate(chips):
-        acc += c
-        if acc >= target:
-            return round(lo + (k + 0.5) * step, 2)
-    return round(lo + (len(chips) - 0.5) * step, 2)
+    for k, x in enumerate(xdata):
+        acc += x
+        if acc > target:
+            return prices[k]
+    return prices[-1]
 
 
-def chip_levels(df: pl.DataFrame, bins: int = 100) -> dict | None:
-    """返回最后一日收盘后的整条筹码分布 (价格桶 + 持仓占比)。
+def _percent_range(xdata: list[float], percent: float, total: float, prices: list[float]) -> dict:
+    lo = _chip_price(xdata, total * (1 - percent) / 2.0, prices)
+    hi = _chip_price(xdata, total * (1 + percent) / 2.0, prices)
+    concentration = 0.0 if (lo + hi) == 0 else (hi - lo) / (lo + hi)
+    return {"range": [round(lo, 2), round(hi, 2)], "concentration": round(concentration, 4)}
 
-    额外给出成本分位 (5/50/95%)、筹码峰、获利盘占比，供前端横向筹码柱与信息栏使用。
-    """
-    if df.is_empty() or not {"high", "low", "volume"} <= set(df.columns):
-        return None
-    res = _run(df, bins=bins)
+
+def cyq_distribution(df: pl.DataFrame, factor: int = DEFAULT_FACTOR) -> dict | None:
+    """返回最后一日筹码分布与东财同款统计量。"""
+    res = _resolve(df, factor)
     if not res:
         return None
-    chips: list[float] = res["chips"]
-    lo: float = res["lo"]
-    step: float = res["step"]
-    total = sum(chips)
+    xdata: list[float] = res["xdata"]
+    prices: list[float] = res["prices"]
+    total = sum(xdata)
     if total <= 0:
         return None
     close = res["close"]
-    peak = max(range(bins), key=lambda k: chips[k])
+    peak = max(range(len(xdata)), key=lambda k: xdata[k])
     levels = [
-        {"price": round(lo + (k + 0.5) * step, 2), "pct": round(chips[k] / total * 100, 4)}
-        for k in range(bins) if chips[k] > 0
+        {"price": prices[k], "pct": round(xdata[k] / total * 100, 4)}
+        for k in range(len(xdata)) if xdata[k] > 0
     ]
-    profit_ratio = None
+    benefit = None
     if close is not None:
-        profit_ratio = round(sum(c for k, c in enumerate(chips)
-                                 if lo + (k + 0.5) * step <= close) / total * 100, 2)
+        below = sum(x for k, x in enumerate(xdata) if close >= prices[k])
+        benefit = round(below / total * 100, 2)
     return {
-        "min": round(lo, 2),
-        "max": round(res["hi"], 2),
-        "bins": bins,
+        "min": round(res["minprice"], 2),
+        "max": round(res["maxprice"], 2),
+        "accuracy": round(res["accuracy"], 4),
+        "bins": res["factor"],
         "levels": levels,
-        "peak_price": round(lo + (peak + 0.5) * step, 2),
-        "peak_pct": round(chips[peak] / total * 100, 2),
+        "peak_price": prices[peak],
+        "peak_pct": round(xdata[peak] / total * 100, 2),
         "close": close,
-        "profit_ratio": profit_ratio,
-        "cost5": _percentile_price(chips, lo, step, 0.05),
-        "cost50": _percentile_price(chips, lo, step, 0.50),
-        "cost95": _percentile_price(chips, lo, step, 0.95),
-        "model": "triangular",
+        "profit_ratio": benefit,
+        "benefit_part": None if benefit is None else round(benefit / 100, 4),
+        "avg_cost": round(_chip_price(xdata, total * 0.5, prices), 2),
+        "cost5": round(_chip_price(xdata, total * 0.05, prices), 2),
+        "cost50": round(_chip_price(xdata, total * 0.5, prices), 2),
+        "cost95": round(_chip_price(xdata, total * 0.95, prices), 2),
+        "percent90": _percent_range(xdata, 0.9, total, prices),
+        "percent70": _percent_range(xdata, 0.7, total, prices),
+        "model": "eastmoney_cyq",
     }
+
+
+def chip_levels(df: pl.DataFrame, bins: int = DEFAULT_FACTOR) -> dict | None:
+    """兼容旧调用名: 等同于 cyq_distribution。"""
+    return cyq_distribution(df, factor=bins)

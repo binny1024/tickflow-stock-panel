@@ -737,7 +737,7 @@ function buildOption(
       xAxisIndex: chipXIdx,
       yAxisIndex: chipAxisRef.yIdx,
       data: chips!.levels.map(l => [l.pct, l.price]),
-      barWidth: 3,
+      barWidth: Math.max(2, Math.min(4, Math.floor(candleAvail / Math.max(chips!.levels.length, 1)) + 1)),
       silent: true,
       itemStyle: {
         // 现价下方 = 获利盘(红), 上方 = 套牢盘(蓝); 筹码峰加亮
@@ -751,15 +751,27 @@ function buildOption(
           return profit ? 'rgba(240,68,56,0.62)' : 'rgba(96,165,250,0.60)'
         },
       },
-      markLine: chips!.close != null && Number.isFinite(chips!.close)
-        ? {
-            silent: true,
-            symbol: 'none',
-            data: [{ yAxis: chips!.close }],
-            lineStyle: { color: CT().text, type: 'dashed', width: 1, opacity: 0.85 },
-            label: { show: true, position: 'end', formatter: '现价', color: CT().text, fontSize: 9 },
-          }
-        : undefined,
+      markLine: {
+        silent: true,
+        symbol: 'none',
+        label: { show: true, position: 'end', fontSize: 9 },
+        data: [
+          ...(chips!.close != null && Number.isFinite(chips!.close)
+            ? [{
+                yAxis: chips!.close,
+                lineStyle: { color: CT().text, type: 'dashed', width: 1, opacity: 0.85 },
+                label: { formatter: '现价', color: CT().text },
+              }]
+            : []),
+          ...(chips!.cost50 != null && Number.isFinite(chips!.cost50)
+            ? [{
+                yAxis: chips!.cost50,
+                lineStyle: { color: '#FACC15', type: 'dashed', width: 1, opacity: 0.8 },
+                label: { formatter: '成本50', color: '#FACC15' },
+              }]
+            : []),
+        ],
+      },
       animation: false,
     })
   }
