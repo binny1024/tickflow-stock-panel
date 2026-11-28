@@ -207,8 +207,10 @@ def _safe_aggregate_enriched(repo) -> dict | None:
 def _count_instruments_symbols(repo) -> int:
     """从 instruments 小表取标的数（~5000行，毫秒级）。"""
     try:
+        # 只统计 A 股: instruments 同时含港股/美股 (2.1 万只), 会把日K覆盖标的数放大
         sym_row = repo.execute_one(
-            "SELECT count(DISTINCT symbol) FROM instruments"
+            "SELECT count(DISTINCT symbol) FROM instruments "
+            "WHERE symbol LIKE '%.SH' OR symbol LIKE '%.SZ' OR symbol LIKE '%.BJ'"
         )
         if sym_row and sym_row[0]:
             return int(sym_row[0])

@@ -86,6 +86,10 @@ def _resolve_universe(capset: CapabilitySet, repo=None) -> list[str]:
     # 进股票池会污染 kline_daily/kline_minute)。ETF 刻意保留 (既有行为)。
     if repo is not None:
         base -= set(repo.get_index_symbol_set())
+    # 只保留 A 股后缀: instruments 同时含港股/美股, 兜底路径曾把 2 万只港美标的
+    # 写进 kline_daily/kline_daily_enriched, 导致连板梯队/选股出现 .HK / 无后缀美股。
+    # 港美各有独立 *_hk / *_us 目录, 不会丢数据。ETF(.SH/.SZ) 不受影响。
+    base = {s for s in base if s.endswith((".SH", ".SZ", ".BJ"))}
     return sorted(base)
 
 

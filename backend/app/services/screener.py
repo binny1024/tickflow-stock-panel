@@ -49,6 +49,19 @@ class ScreenerService:
         """
         _history_cache.clear()
 
+    _CN_SUFFIXES = (".SH", ".SZ", ".BJ")
+
+    @staticmethod
+    def _cn_only(df: pl.DataFrame) -> pl.DataFrame:
+        """cn 数据集历史上混入过港股/美股行, 统一在读取处剔除。
+
+        A 股代码后缀恒为 .SH/.SZ/.BJ; 港股 .HK、美股无后缀。
+        只保留 A 股, 避免连板梯队/选股/市场宽度里出现港股美股。
+        """
+        if df is None or df.is_empty() or "symbol" not in df.columns:
+            return df
+        return df.filter(pl.col("symbol").str.slice(-3).is_in(list(ScreenerService._CN_SUFFIXES)))
+
     def _load_enriched_for_date(self, target_date: date) -> pl.DataFrame:
         """从 enriched parquet 读取指定日期的基础数据并即时计算完整指标+信号。
 
@@ -68,7 +81,7 @@ class ScreenerService:
                 inst_cols = [c for c in ["symbol", "name", "total_shares", "float_shares"] if c in df_i.columns]
                 if "name" not in df.columns:
                     df = df.join(df_i.select(inst_cols), on="symbol", how="left")
-            return df
+            return self._cn_only(df)
 
         # 尝试从 repo 级预计算历史缓存中提取目标日期 (仅 stock: 该缓存为股票专用)
         if self.asset_type == "stock":
@@ -104,7 +117,7 @@ class ScreenerService:
 
         # 即时计算指标: 需要加载历史窗口作 warmup
         df_full = self._compute_enriched_full(df, target_date)
-        return df_full
+        return self._cn_only(df_full)
 
     def _load_enriched_for_date_market(self, target_date: date) -> pl.DataFrame:
         """港美股版本的 _load_enriched_for_date：走市场独立目录。"""
