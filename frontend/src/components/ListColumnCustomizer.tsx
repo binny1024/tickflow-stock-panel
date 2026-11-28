@@ -17,7 +17,7 @@ import {
   useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { X, GripVertical, Plus, ChevronDown, ChevronRight, Database, Settings2, Search, Eye, EyeOff } from 'lucide-react'
+import { X, GripVertical, Plus, ChevronDown, ChevronRight, Database, Settings2, Search, Eye, EyeOff, Sparkles } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useQuery } from '@tanstack/react-query'
 import { QK } from '@/lib/queryKeys'
@@ -39,6 +39,9 @@ interface ListColumnCustomizerProps {
   showExtColumns?: boolean
   /** 是否显示「单独显示」勾选项（默认 false；仅信息条场景启用，让某列独占一行）。 */
   showStandaloneToggle?: boolean
+  /** 策略自带输出字段：在面板里可选成列（取 r[field] 渲染）。 */
+  rowSources?: Array<{ field: string; label: string; type: string }>
+  rowSectionLabel?: string
 }
 
 /** 判断扩展数据字段类型是否为数字(int/float/double/number/decimal 等)。
@@ -147,6 +150,8 @@ export function ListColumnCustomizer({
   builtinSectionLabel = '内置列',
   extColumnAlign = 'center',
   extFieldFilter,
+  rowSources = [],
+  rowSectionLabel = '策略输出列',
   showExtColumns = true,
   showStandaloneToggle = false,
 }: ListColumnCustomizerProps) {
@@ -216,6 +221,29 @@ export function ListColumnCustomizer({
       label: fieldLabel || fieldName,
       visible: true,
       align: extColumnAlign,
+    }
+    const actionIdx = columns.findIndex(c => c.id === 'builtin:action')
+    if (actionIdx >= 0) {
+      const next = [...columns]
+      next.splice(actionIdx, 0, newCol)
+      onChange(next)
+    } else {
+      onChange([...columns, newCol])
+    }
+  }, [columns, extColumnAlign, onChange, toggleVisible])
+
+  const addRowColumn = useCallback((field: string, label?: string, fieldType?: string) => {
+    const colId = `row:${field}`
+    if (columns.some(c => c.id === colId)) {
+      toggleVisible(colId)
+      return
+    }
+    const newCol: ColumnConfig = {
+      id: colId,
+      source: { type: 'row', field, fieldLabel: label, fieldType },
+      label: label || field,
+      visible: true,
+      align: fieldType === 'text' ? 'left' : extColumnAlign,
     }
     const actionIdx = columns.findIndex(c => c.id === 'builtin:action')
     if (actionIdx >= 0) {
@@ -827,6 +855,32 @@ export function ListColumnCustomizer({
                   )
                 })}
               </div>
+
+              {rowSources.length > 0 && (
+                <div className="pt-1 border-t border-border mt-1">
+                  <div className="flex items-center gap-1.5 px-1 py-1.5">
+                    <Sparkles className="h-3 w-3 text-accent/70" />
+                    <span className="text-[10px] font-semibold text-accent/80 uppercase tracking-wider">{rowSectionLabel}</span>
+                  </div>
+                  <div className="space-y-0.5">
+                    {rowSources.map(field => {
+                      const colId = `row:${field.field}`
+                      const checked = !!columns.find(c => c.id === colId)?.visible
+                      return (
+                        <button
+                          key={field.field}
+                          onClick={() => addRowColumn(field.field, field.label, field.type)}
+                          className="flex items-center gap-2 w-full px-2 py-1.5 rounded hover:bg-elevated/50 text-left transition-colors"
+                        >
+                          {renderCheckbox(checked)}
+                          <span className={`flex-1 text-xs truncate ${checked ? 'text-foreground' : 'text-muted'}`}>{field.label || field.field}</span>
+                          <span className="text-[10px] text-muted shrink-0">{field.type}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
 
               {showExtColumns && extTables.length > 0 && (
                 <div className="pt-1 border-t border-border mt-1">

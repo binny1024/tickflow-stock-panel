@@ -182,6 +182,25 @@ export function ScreenerTable({
   }
 
   const renderCell = (r: any, col: ColumnConfig): ReactNode => {
+    // 策略自动输出的字段列(如 buy_pts_20d / limit_up_cnt_30d / concepts)
+    if (col.source.type === 'row') {
+      const field = col.source.field
+      const raw = r[field]
+      const isText = col.source.fieldType === 'text'
+      if (raw == null || Number.isNaN(raw)) {
+        return <td key={col.id} className="px-3 py-2 text-right text-muted">—</td>
+      }
+      if (isText) {
+        return (
+          <td key={col.id} className="px-3 py-2 text-left text-xs text-secondary max-w-[260px]">
+            <span className="line-clamp-2" title={String(raw)}>{String(raw)}</span>
+          </td>
+        )
+      }
+      const num = Number(raw)
+      const text = Number.isInteger(num) ? String(num) : num.toFixed(2)
+      return <td key={col.id} className="px-3 py-2 text-right num tabular-nums text-secondary">{text}</td>
+    }
     // ext 列
     if (col.source.type === 'ext') {
       const { configId, fieldName } = col.source

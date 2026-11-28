@@ -1641,6 +1641,10 @@ export function Watchlist() {
                 if (col.source.type === 'ext') {
                   return renderExtCell(r, col, expandedCells, handleToggleExpand, setDimensionTarget)
                 }
+                if (col.source.type === 'row') {
+                  const raw = r[col.source.field]
+                  return <td key={col.id} className="px-3 py-2 text-right num tabular-nums text-secondary">{raw == null ? '—' : String(raw)}</td>
+                }
                 const key = col.source.key
                 const price = r.rt_price ?? r.close
                 const pct = r.rt_pct ?? r.change_pct

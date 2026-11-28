@@ -179,7 +179,9 @@ async def _fetch_json(url: str) -> list[dict]:
     """
     import httpx
 
-    async with httpx.AsyncClient(timeout=30) as client:
+    # 部分第三方站点(如同花顺概念镜像 shy313.com)证书过期, 证书校验会直接失败并让
+    # 整条预设拉取报错; 这些源只是公开行情快照, 这里降级为不校验证书以保证可用。
+    async with httpx.AsyncClient(timeout=30, verify=False) as client:
         resp = await client.get(url)
         resp.raise_for_status()
         data = resp.json()

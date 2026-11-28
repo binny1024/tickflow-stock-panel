@@ -59,6 +59,9 @@ export function getSortValue(r: any, col: ColumnConfig): any {
   if (col.source.type === 'ext') {
     return r[`${col.source.configId}__${col.source.fieldName}`]
   }
+  if (col.source.type === 'row') {
+    return r[col.source.field]
+  }
   const key = col.source.key
   switch (key) {
     case 'symbol':        return r.symbol

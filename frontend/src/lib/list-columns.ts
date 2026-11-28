@@ -9,6 +9,8 @@ export type ColumnSource =
   | { type: 'builtin'; key: string }
   | { type: 'ext'; configId: string; fieldName: string; fieldLabel?: string; fieldType?: string }
   | { type: 'computed'; key: string }
+  /** 策略直接输出的字段(取 r[field]), 用于展示自定义策略结果里的额外列 */
+  | { type: 'row'; field: string; fieldLabel?: string; fieldType?: string }
 
 /** 扩展列字符串值渲染配置 */
 export interface ExtColumnDisplayConfig {

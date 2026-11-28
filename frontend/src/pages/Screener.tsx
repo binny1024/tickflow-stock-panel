@@ -382,6 +382,31 @@ export function Screener() {
     return mainRows
   }, [showAll, allRows, filteredRows, filter, activeStrategy, strategyLimits, expiredRows, sort, sortRows, columns])
 
+  // 策略自带输出字段（如涨停个数/股东户数/概念）→ 供「自定义列」面板勾选成列
+  const STRATEGY_ROW_FIELD_META: Record<string, { label: string; type: string }> = {
+    buy_pts_20d: { label: 'B点数(20日)', type: 'int' },
+    limit_up_cnt_30d: { label: '涨停数(30日)', type: 'int' },
+    limit_up_streak_30d: { label: '连板高度(30日)', type: 'int' },
+    days_since_zt: { label: '距上次涨停(日)', type: 'int' },
+    flat_amp_20d: { label: '横盘振幅(20日)', type: 'float' },
+    pattern_score: { label: '形态分', type: 'float' },
+    fund_score: { label: '基本面分', type: 'float' },
+    pe_ttm: { label: 'PE(动)', type: 'float' },
+    pb: { label: 'PB', type: 'float' },
+    total_mv_yi: { label: '总市值(亿)', type: 'float' },
+    holder_num: { label: '股东户数', type: 'float' },
+    holder_chg_pct: { label: '股东户数变动%', type: 'float' },
+    concepts: { label: '所属概念', type: 'text' },
+    industry: { label: '所属行业', type: 'text' },
+  }
+  const rowSources = useMemo(() => {
+    const first = displayRows[0]
+    if (!first) return []
+    return Object.keys(STRATEGY_ROW_FIELD_META)
+      .filter(key => first[key] !== undefined || displayRows.some((r: any) => r[key] !== undefined))
+      .map(key => ({ field: key, ...STRATEGY_ROW_FIELD_META[key] }))
+  }, [displayRows])
+
   // 日k列是否启用 → 决定是否加载批量 kline 数据
   const candleColumn = useMemo(() =>
     columns.find(c => c.source.type === 'builtin' && c.source.key === 'candle' && c.visible),
@@ -970,6 +995,8 @@ export function Screener() {
         title="自定义策略结果列"
         builtinSectionLabel="策略内置列"
         extColumnAlign="center"
+        rowSources={rowSources}
+        rowSectionLabel="策略输出列"
       />
 
       <StockPreviewDialog
