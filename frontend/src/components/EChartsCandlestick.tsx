@@ -647,20 +647,6 @@ function buildOption(
   tdxConfig?: TdxMainConfig,
 ): EChartsOption {
   const candleData: any[] = data.map(d => [d.open, d.close, d.low, d.high])
-  // 预测涨停K线: 半透明填充 + 同色描边, 与真实K线区分
-  for (const p of projection ?? []) {
-    candleData.push({
-      value: [p.open, p.close, p.low, p.high],
-      itemStyle: {
-        color: 'rgba(240,68,56,0.22)',
-        color0: 'rgba(240,68,56,0.22)',
-        borderColor: THEME.bull,
-        borderColor0: THEME.bull,
-        borderWidth: 1,
-        opacity: 0.9,
-      },
-    })
-  }
 
   const hasMA = showMA && data.some(d => d.ma5 != null || d.ma10 != null || d.ma20 != null || d.ma60 != null)
 
@@ -756,28 +742,45 @@ function buildOption(
       }
     : undefined
 
-  // 预测K线会追加到 x 轴类目末尾, 让主图/子图共用同一套类目
-  const allDates = projection && projection.length > 0
-    ? [...dates, ...projection.map(p => p.label)]
-    : dates
+  // 预测K线单独占一块「预测区」, 不进主图 x 轴: 主图/副图只放真实日期
+  const projOn = !!(projection && projection.length > 0)
 
   // 右侧筹码分布: 存在时给主图右侧让出一块竖向区域
   const chipsOn = !!(chips && chips.levels.length > 0)
   chipAxisRef.yIdx = null
 
+  // 预测区与主图共用一套价格范围 (把预测K线的最高/最低也算进去, 否则预测柱会被裁掉)
+  let pxLo = Infinity
+  let pxHi = -Infinity
+  for (const d of data) {
+    if (Number.isFinite(d.low)) pxLo = Math.min(pxLo, d.low)
+    if (Number.isFinite(d.high)) pxHi = Math.max(pxHi, d.high)
+  }
+  for (const p of projection ?? []) {
+    if (Number.isFinite(p.low)) pxLo = Math.min(pxLo, p.low)
+    if (Number.isFinite(p.high)) pxHi = Math.max(pxHi, p.high)
+  }
+  const pxPad = Number.isFinite(pxLo) && Number.isFinite(pxHi) ? Math.max((pxHi - pxLo) * 0.04, pxHi * 0.002) : 0
+  const projMin = Number.isFinite(pxLo) ? pxLo - pxPad : undefined
+  const projMax = Number.isFinite(pxHi) ? pxHi + pxPad : undefined
+
+  // 主图右边界: 开预测区时再让出 12% 宽度 (筹码列 23% 之外)
+  const mainRight = projOn ? (chipsOn ? '34%' : '12%') : (chipsOn ? '23%' : right)
+
   // ===== grid 0: K线主图 =====
-  grids.push({ left, right: chipsOn ? '23%' : right, top: topPad, height: candleAvail })
+  grids.push({ left, right: mainRight, top: topPad, height: candleAvail })
   xAxes.push({
-    type: 'category', data: allDates, boundaryGap: true,
+    type: 'category', data: dates, boundaryGap: true,
     axisLine: { lineStyle: { color: CT().border } },
     axisLabel: { color: CT().text, fontSize: 10, fontFamily: 'JetBrains Mono, monospace' },
     axisTick: { show: false },
     splitLine: { show: false },
   })
   yAxes.push({
-    scale: true,
-    min: axisMin,
-    max: axisMax,
+    // 开预测区时改用固定价格区间(含预测K线), 保证主图与预测区同一把尺子
+    scale: projOn ? false : true,
+    min: projOn ? projMin : axisMin,
+    max: projOn ? projMax : axisMax,
     // 上下各留 3% 边距: 防止最高/最低点的蜡烛贴边, 涨停/炸板标签被遮挡
     boundaryGap: [0.03, 0.03],
     splitArea: { show: false },
@@ -977,24 +980,7 @@ function buildOption(
     })
   }
 
-  // 预测K线的角标: 在每根预测K线顶部标「预测 N/涨停」
-  if (projection && projection.length > 0) {
-    projection.forEach(p => {
-      markPointData.push({
-        name: `预测-${p.label}`,
-        coord: [p.label, p.high],
-        symbol: 'none',
-        label: {
-          show: true,
-          formatter: p.limitPct ? `预测·+${(p.limitPct * 100).toFixed(0)}%` : '预测',
-          position: 'top', distance: 2,
-          color: THEME.bull, fontSize: 9,
-          fontFamily: 'JetBrains Mono, monospace',
-        },
-        z: 100, zlevel: 10,
-      })
-    })
-  }
+  // 预测K线的角标在独立预测区里画 (见下方 proj pane), 这里不再往主图 markPoint 里塞
 
   series.push({
     name: 'K', type: 'candlestick', data: candleData,
@@ -1087,18 +1073,8 @@ function buildOption(
   // ===== 子图区域 =====
   let curTop = topPad + candleAvail + candleBottomPad
 
-  // 副图数据: 追加预测段的虚拟行, 让成交量/指标线延伸到预测K线下方
-  const projRows: OHLC[] = (projection ?? []).map(p => ({
-    date: p.label, open: p.open, high: p.high, low: p.low, close: p.close,
-    volume: p.volume ?? 0,
-  }))
-  const subData: OHLC[] = projRows.length ? [...data, ...projRows] : data
-  const projectionShade: any = projRows.length
-    ? [[
-        { xAxis: projRows[0].date, itemStyle: { color: 'rgba(148,163,184,0.07)' } },
-        { xAxis: projRows[projRows.length - 1].date },
-      ]]
-    : null
+  // 副图只跟真实日期对齐: 预测段已挪到主图右侧独立预测区, 不再混进副图类目
+  const projectionShade: any = null
 
   activeSubDefs.forEach((def, i) => {
     const gridIdx = i + 1
@@ -1107,8 +1083,8 @@ function buildOption(
 
     const chartTop = curTop + INFO_BAR_H
     grids.push({
-      // 副图与主图保持同宽: 开了筹码分布时右侧同样让出筹码列, 避免副图比主图更宽
-      left, right: chipsOn ? '23%' : right,
+      // 副图与主图保持同宽: 右侧同样让出筹码列/预测区, 避免副图比主图更宽
+      left, right: mainRight,
       top: chartTop,
       height: def.height,
       show: true,
@@ -1117,7 +1093,7 @@ function buildOption(
     })
 
     xAxes.push({
-      type: 'category', gridIndex: gridIdx, data: allDates, boundaryGap: true,
+      type: 'category', gridIndex: gridIdx, data: dates, boundaryGap: true,
       axisLine: { show: false }, axisLabel: { show: false },
       axisTick: { show: false }, splitLine: { show: false },
       axisPointer: { label: { show: false } },
@@ -1139,7 +1115,7 @@ function buildOption(
 
     xAxisIndices.push(xAxisIdx)
 
-    const subSeries = def.buildSeries(subData, { compact, volumeCompare, realCount: data.length })
+    const subSeries = def.buildSeries(data, { compact, volumeCompare, realCount: data.length })
     subSeries.forEach((s: any, si: number) => {
       const extra: any = {}
       // 预测区在每组副图上做浅灰底纹, 和真实区隔开
@@ -1167,9 +1143,114 @@ function buildOption(
     }
   }
 
+  // ===== 预测区: 独立 grid, 卡在主图右侧、筹码列左侧, 预测K线再也不会压进筹码 =====
+  if (projOn && projection) {
+    const projGridIdx = grids.length
+    const projLeft = chipsOn ? '66%' : '88%'
+    const projRight = chipsOn ? '22%' : 8
+    grids.push({
+      left: projLeft, right: projRight, top: topPad, height: candleAvail,
+      show: true, borderColor: 'rgba(148,163,184,0.3)', borderWidth: 1,
+    })
+    const projXIdx = xAxes.length
+    xAxes.push({
+      type: 'category', gridIndex: projGridIdx, data: projection.map(p => p.label), boundaryGap: true,
+      axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: { show: false },
+    })
+    const projYIdx = yAxes.length
+    yAxes.push({
+      gridIndex: projGridIdx,
+      scale: false, min: projMin, max: projMax, boundaryGap: [0.03, 0.03],
+      axisLine: { show: false }, axisTick: { show: false },
+      axisLabel: { show: false }, splitLine: { show: false },
+    })
+    const projMarkPoints = projection.map(p => ({
+      name: `预测-${p.label}`,
+      coord: [p.label, p.high],
+      symbol: 'none',
+      label: {
+        show: true,
+        formatter: p.limitPct ? `+${(p.limitPct * 100).toFixed(0)}%` : '预测',
+        position: 'top', distance: 2,
+        color: THEME.bull, fontSize: 8,
+        fontFamily: 'JetBrains Mono, monospace',
+      },
+      z: 100,
+    }))
+    series.push({
+      name: '预测K',
+      type: 'candlestick',
+      xAxisIndex: projXIdx, yAxisIndex: projYIdx,
+      data: projection.map(p => ({
+        value: [p.open, p.close, p.low, p.high],
+        itemStyle: {
+          color: 'rgba(240,68,56,0.18)', color0: 'rgba(240,68,56,0.18)',
+          borderColor: THEME.bull, borderColor0: THEME.bull, borderWidth: 1,
+          borderType: 'dashed',
+        },
+      })),
+      barWidth: '52%',
+      animation: false,
+      markPoint: { silent: true, animation: false, data: projMarkPoints },
+    })
+
+    // 预测区的虚拟成交量柱: 垂直方向与第一组副图(成交量)对齐, 不再挤压预测K线
+    const volTop = topPad + candleAvail + candleBottomPad + INFO_BAR_H
+    const projVolGridIdx = grids.length
+    const maxProjVol = Math.max(1, ...projection.map(p => p.volume ?? 0))
+    grids.push({
+      left: projLeft, right: projRight, top: volTop,
+      height: activeSubDefs[0]?.height ?? 80,
+    })
+    const projVolXIdx = xAxes.length
+    xAxes.push({
+      type: 'category', gridIndex: projVolGridIdx, data: projection.map(p => p.label), boundaryGap: true,
+      axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: {
+        show: true, color: CT().text, fontSize: 9, interval: 0,
+        fontFamily: 'JetBrains Mono, monospace',
+        formatter: (v: string) => String(v).replace('预', ''),
+      },
+    })
+    const projVolYIdx = yAxes.length
+    yAxes.push({
+      gridIndex: projVolGridIdx, min: 0, max: maxProjVol * 1.15,
+      axisLine: { show: false }, axisTick: { show: false },
+      axisLabel: { show: false }, splitLine: { show: false },
+    })
+    series.push({
+      name: '预测量',
+      type: 'bar',
+      xAxisIndex: projVolXIdx, yAxisIndex: projVolYIdx,
+      data: projection.map(p => p.volume ?? 0),
+      barWidth: '52%',
+      animation: false,
+      itemStyle: {
+        color: 'rgba(240,68,56,0.16)',
+        borderColor: THEME.bull, borderWidth: 1, borderType: 'dashed',
+      },
+    })
+  }
+
   // 子图信息栏 graphic
   const subStartTop = topPad + candleAvail + candleBottomPad
   const infoGraphics = buildSubInfoGraphics(data, infoIdx, activeIndicators, subStartTop, volumeCompare)
+  if (projOn && projection) {
+    infoGraphics.push({
+      type: 'text',
+      left: chipsOn ? '66%' : '88%',
+      top: Math.max(topPad - 14, 0),
+      style: {
+        text: `预测区 · ${projection.length}板`,
+        fill: 'rgba(240,68,56,0.85)',
+        fontSize: 11,
+        fontFamily: 'JetBrains Mono, monospace',
+      },
+      silent: true,
+      z: 100,
+    })
+  }
 
   return {
     animation: false,
@@ -1183,7 +1264,7 @@ function buildOption(
       formatter: () => '',
     },
     axisPointer: {
-      link: [{ xAxisIndex: 'all' }],
+      link: [{ xAxisIndex: xAxisIndices }],
       label: {
         backgroundColor: CT().crosshairLabelBg,
         fontFamily: 'JetBrains Mono, monospace',
