@@ -98,6 +98,10 @@ def screen_by_formula(req: ScreenRequest, request: Request):
         raise HTTPException(404, "没有可用的行情快照")
     if req.pool:
         df = df.filter(pl.col("symbol").is_in(req.pool))
+    market = (req.market or "cn").lower()
+    suffix_tokens = {"cn": [".SH", ".SZ", ".BJ"], "hk": [".HK"], "us": [".US", ".O", ".N"]}.get(market, [])
+    if suffix_tokens:
+        df = df.filter(pl.col("symbol").str.contains("|".join(suffix_tokens)))
 
     rows: list[dict] = []
     errors = 0

@@ -24,6 +24,7 @@ import { StrategyPoolDialog } from '@/components/screener/StrategyPoolDialog'
 import { StrategyBuilderDialog } from '@/components/screener/StrategyBuilderDialog'
 import { StrategyStoreDialog } from '@/components/screener/StrategyStoreDialog'
 import { CompositeStrategyDialog } from '@/components/screener/CompositeStrategyDialog'
+import { FormulaScreenerDialog } from '@/components/screener/FormulaScreenerDialog'
 import { ListColumnCustomizer } from '@/components/ListColumnCustomizer'
 import { useTableSort } from '@/components/stock-table/useTableSort'
 import { resolveCandleConfig } from '@/lib/list-columns'
@@ -57,6 +58,7 @@ export function Screener() {
   const [builderMode, setBuilderMode] = useState<'create' | 'modify'>('create')
   const [showStore, setShowStore] = useState(false)
   const [showComposite, setShowComposite] = useState(false)
+  const [showFormula, setShowFormula] = useState(false)
   const { pool, addToPool, removeFromPool, reorderPool, prune } = useStrategyPool()
   const [cardSize, setCardSize] = useState<CardSize>(loadCardSize)
   // 日k蜡烛图显示开关（仅当 candle 列可见时才有意义；持久化）
@@ -721,6 +723,16 @@ export function Screener() {
                 {visiblePool.length}/{strategyPresets.length}
               </span>
             </button>
+            {/* 公式选股 */}
+            <button
+              onClick={() => setShowFormula(true)}
+              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-btn
+                text-xs font-medium text-violet-300 border border-violet-500/25 bg-violet-500/5
+                hover:bg-violet-500/15 transition-colors cursor-pointer"
+            >
+              <ScanSearch className="h-3.5 w-3.5" />
+              公式选股
+            </button>
             {/* 创建叠加策略 */}
             <button
               onClick={() => setShowComposite(true)}
@@ -1074,6 +1086,15 @@ export function Screener() {
           await qc.fetchQuery({ queryKey: QK.screenerStrategies('all'), queryFn: () => api.screenerStrategies(), staleTime: 0 })
           addToPool(id)
         }}
+      />
+
+      <FormulaScreenerDialog
+        open={showFormula}
+        onClose={() => setShowFormula(false)}
+        pool={allRows.map((r: any) => r.symbol)}
+        asOf={asOf}
+        assetType={assetType}
+        onPick={(symbol, name) => { setShowFormula(false); setPreviewSymbol(symbol); setPreviewName(name ?? '') }}
       />
 
       <StrategyStoreDialog

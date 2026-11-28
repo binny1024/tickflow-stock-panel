@@ -1,0 +1,201 @@
+import { useState } from 'react'
+import { X, Play } from 'lucide-react'
+import { api } from '@/lib/api'
+import { toast } from '@/components/Toast'
+
+type Row = {
+  symbol: string
+  name?: string | null
+  date?: string | null
+  close?: number | null
+  score: number
+  outputs: Record<string, number | null>
+}
+
+const PRESETS: { name: string; formula: string }[] = [
+  { name: '均线多头', formula: 'XG:MA(C,5)>MA(C,10) AND MA(C,10)>MA(C,20) AND C>MA(C,5);' },
+  { name: '放量突破', formula: 'XG:C>REF(HHV(H,20),1) AND V>MA(V,20)*1.8 AND C>O;' },
+  { name: '涨停回踩', formula: 'ZT:=C/REF(C,1)>1.095;XG:COUNT(ZT,10)>=1 AND C<MA(C,5) AND C>MA(C,20);' },
+  { name: 'MACD 金叉', formula: 'DIF:=EMA(C,12)-EMA(C,26);DEA:=EMA(DIF,9);XG:CROSS(DIF,DEA) AND DIF<0;' },
+]
+
+export function FormulaScreenerDialog({
+  open,
+  onClose,
+  pool,
+  asOf,
+  assetType,
+  onPick,
+}: {
+  open: boolean
+  onClose: () => void
+  pool: string[]
+  asOf: string
+  assetType: 'stock' | 'etf'
+  onPick: (symbol: string, name?: string) => void
+}) {
+  const [text, setText] = useState('')
+  const [scope, setScope] = useState<'pool' | 'all'>('all')
+  const [limit, setLimit] = useState(60)
+  const [running, setRunning] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const [res, setRes] = useState<{ matched: number; errors: number; error_sample?: string | null; rows: Row[]; as_of: string } | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+
+  if (!open) return null
+
+  const run = async () => {
+    if (!text.trim()) { setErr('公式为空'); return }
+    setErr(null); setRunning(true); setRes(null)
+    const t0 = Date.now()
+    const timer = setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1000)), 1000)
+    try {
+      const r = await api.screenFormula({
+        formula: text,
+        lookback: 120,
+        limit,
+        pool: scope === 'pool' && pool.length ? pool : undefined,
+        as_of: asOf || undefined,
+        asset_type: assetType,
+      })
+      setRes({ matched: r.matched, errors: r.errors, error_sample: r.error_sample, rows: r.rows, as_of: r.as_of })
+      if (r.errors > 0) toast(`${r.errors} 只计算失败：${r.error_sample ?? ''}`, 'error')
+    } catch (e: any) {
+      setErr(e?.message ?? '选股失败')
+    } finally {
+      clearInterval(timer)
+      setRunning(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="w-[900px] max-w-[94vw] max-h-[86vh] flex flex-col rounded-xl border border-border bg-surface shadow-2xl"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+          <div>
+            <div className="text-sm font-semibold text-foreground">公式选股 · 通达信语法</div>
+            <div className="text-[11px] text-muted mt-0.5">
+              支持 MA/EMA/SMA/REF/HHV/LLV/SUM/CROSS/COUNT/IF/STD/COST/WINNER/DRAWTEXT…　命中 = 第一个输出线最新值 &gt; 0
+            </div>
+          </div>
+          <button onClick={onClose} className="h-7 w-7 flex items-center justify-center rounded hover:bg-elevated text-muted cursor-pointer">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="px-5 py-3 space-y-2 overflow-y-auto">
+          <textarea
+            value={text}
+            onChange={e => setText(e.target.value)}
+            spellCheck={false}
+            placeholder={'例如：MA(C,5)>MA(C,20) AND V>REF(MA(V,5),1) AND C>O;'}
+            className="w-full h-28 px-3 py-2 rounded-btn bg-elevated border border-border font-mono text-xs text-foreground
+              focus:outline-none focus:border-accent resize-y"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-muted">示例</span>
+            {PRESETS.map(p => (
+              <button
+                key={p.name}
+                onClick={() => setText(p.formula)}
+                className="h-6 px-2 rounded-full text-[11px] text-secondary border border-border bg-elevated hover:text-accent hover:border-accent/50 transition-colors cursor-pointer"
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-btn border border-border overflow-hidden">
+              {(['all', 'pool'] as const).map(s => (
+                <button
+                  key={s}
+                  disabled={s === 'pool' && pool.length === 0}
+                  onClick={() => setScope(s)}
+                  title={s === 'pool' && pool.length === 0 ? '当前没有选股结果' : undefined}
+                  className={`h-7 px-2.5 text-[11px] transition-colors cursor-pointer ${scope === s ? 'bg-accent/10 text-accent' : 'text-muted hover:text-secondary hover:bg-elevated'}`}
+                >
+                  {s === 'all' ? '全市场' : `当前结果池（${pool.length}）`}
+                </button>
+              ))}
+            </div>
+            <div className="inline-flex rounded-btn border border-border overflow-hidden">
+              {[20, 40, 60, 120].map(n => (
+                <button
+                  key={n}
+                  onClick={() => setLimit(n)}
+                  className={`h-7 px-2.5 text-[11px] transition-colors cursor-pointer ${limit === n ? 'bg-accent/10 text-accent' : 'text-muted hover:text-secondary hover:bg-elevated'}`}
+                >
+                  前 {n}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1" />
+            <button
+              onClick={run}
+              disabled={running}
+              className="inline-flex items-center gap-1.5 h-7 px-3.5 rounded-btn text-xs font-medium
+                text-accent border border-accent/30 bg-accent/10 hover:bg-accent/20 transition-colors
+                disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {running ? <span className="animate-spin">◔</span> : <Play className="h-3.5 w-3.5" />}
+              {running ? `选股中 ${elapsed}s` : '开始选股'}
+            </button>
+          </div>
+
+          {err && (
+            <div className="text-xs text-danger bg-danger/10 border border-danger/30 rounded-btn px-3 py-2">{err}</div>
+          )}
+
+          {res && (
+            <div className="pt-1">
+              <div className="flex items-center gap-3 text-[11px] text-muted pb-2">
+                <span>数据日 {res.as_of}</span>
+                <span className="text-accent">命中 {res.matched} 只</span>
+                {res.errors > 0 && <span className="text-danger">失败 {res.errors}</span>}
+              </div>
+              <div className="max-h-[42vh] overflow-y-auto rounded-btn border border-border">
+                <table className="w-full text-xs">
+                  <thead className="sticky top-0 bg-elevated text-muted">
+                    <tr>
+                      <th className="text-left px-3 py-1.5 font-medium">#</th>
+                      <th className="text-left px-3 py-1.5 font-medium">代码</th>
+                      <th className="text-left px-3 py-1.5 font-medium">名称</th>
+                      <th className="text-right px-3 py-1.5 font-medium">收盘</th>
+                      <th className="text-left px-3 py-1.5 font-medium">输出</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {res.rows.map((r, i) => (
+                      <tr
+                        key={r.symbol}
+                        onClick={() => onPick(r.symbol, r.name ?? undefined)}
+                        className="border-t border-border/60 hover:bg-elevated cursor-pointer"
+                      >
+                        <td className="px-3 py-1.5 text-muted">{i + 1}</td>
+                        <td className="px-3 py-1.5 font-mono text-foreground">{r.symbol}</td>
+                        <td className="px-3 py-1.5 text-secondary">{r.name ?? '—'}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-foreground">
+                          {r.close != null ? r.close.toFixed(2) : '—'}
+                        </td>
+                        <td className="px-3 py-1.5 text-muted font-mono truncate max-w-[380px]">
+                          {Object.entries(r.outputs).map(([k, v]) => `${k}=${v ?? '—'}`).join('  ')}
+                        </td>
+                      </tr>
+                    ))}
+                    {res.rows.length === 0 && (
+                      <tr><td colSpan={5} className="px-3 py-6 text-center text-muted">没有命中的股票，换个公式试试</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="text-[10px] text-muted pt-1.5">点击任意一行可打开该股日K</div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -5,7 +5,7 @@
 ## 用在哪
 
 - **个股日K 主图**：工具栏「公式」按钮 → 弹窗粘贴公式 → 「应用」。公式里的输出线（`名称:表达式`）会画在主图上，颜色/线型取自公式修饰符（`COLORRED`、`DOTLINE`、`LINETHICK2` 等）；`DRAWTEXT` 会画成文字标注。公式源码存在 `localStorage` 的 `stock_formula_main`，下次打开自动重算。
-- **选股**：`POST /api/formula/screen`，同一公式跑遍当日股票池，取每只票最后一根 K 线的第一个输出线值，> 0 视为命中。
+- **选股**：策略页右上角「公式选股」→ 弹窗粘贴公式 →「开始选股」，结果按命中只数列出，点击任意一行直接打开该股日K。也可直接调 `POST /api/formula/screen`，同一公式跑遍当日股票池，取每只票最后一根 K 线的第一个输出线值，> 0 视为命中。
 
 ## 接口
 
@@ -17,7 +17,7 @@ POST /api/formula/screen
 {"formula":"XG:MA(C,5)>MA(C,20) AND V>REF(MA(V,5),1) AND C>O;","lookback":120,"limit":40}
 ```
 
-`eval` 返回 `lines / markers / warnings / dates`；`screen` 返回 `matched / rows[{symbol,name,close,score,outputs}]`。
+`eval` 返回 `lines / markers / warnings / dates`；`screen` 返回 `matched / rows[{symbol,name,close,score,outputs}]`；结果按请求的 market 只保留对应市场标的（cn 仅 .SH/.SZ/.BJ）。
 
 ## 语法支持
 

@@ -1952,7 +1952,7 @@ export const api = {
       bars: number
     }>('/api/formula/eval', { method: 'POST', body: JSON.stringify(body) }),
   /** 通达信公式选股: 同一公式跑遍股票池, 取最新一根K线的输出真值 */
-  screenFormula: (body: { formula: string; lookback?: number; limit?: number; pool?: string[]; as_of?: string }) =>
+  screenFormula: (body: { formula: string; lookback?: number; limit?: number; pool?: string[]; as_of?: string; asset_type?: string }) =>
     request<{
       as_of: string
       matched: number
