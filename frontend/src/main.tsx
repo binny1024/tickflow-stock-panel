@@ -4,7 +4,11 @@ import { RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, QueryCache } from '@tanstack/react-query'
 import { MarketProvider } from './lib/market'
 import { initializeFrontendExtensions } from './extensions/bootstrap'
+import { installChunkReloadGuard } from './lib/chunkReload'
 import './index.css'
+
+// 重新 build 后旧标签页拉到过期 chunk 会整页报错, 这里装一次性重载守卫兜底。
+installChunkReloadGuard()
 
 // 全局认证拦截: 任何 query/mutation 收到 401 (未登录/会话过期) → 跳登录页。
 // api.ts 的 request() 已对 401 静默 (不弹 toast), 这里统一负责跳转。

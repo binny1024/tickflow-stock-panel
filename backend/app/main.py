@@ -8,8 +8,9 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__
 from app.api import (
@@ -486,9 +487,57 @@ async def capability_denied_handler(request: Request, exc: CapabilityDenied) -> 
 
 # 生产期静态文件(前端 dist)
 _static = Path(settings.static_dir)
+
+
+def asset_cache_control(path: str, status_code: int) -> str | None:
+    """给 /assets/* 响应决定 Cache-Control, 返回 None 表示不设置。
+
+    - 命中 (200/304): 文件名带 content hash, 内容不可变 → 一年 immutable,
+      重复访问不再回源, 也不会因为启发式缓存而拿到旧内容。
+    - 未命中 (404): 说明是旧构建页面在拉已删除的 chunk (或缓存了旧 URL),
+      必须 no-store, 否则浏览器可能把"这个地址不存在"缓存下来, 刷新后仍然拿不到新 chunk。
+    """
+    if not path.startswith("/assets/"):
+        return None
+    if status_code in (200, 304):
+        return "public, max-age=31536000, immutable"
+    if status_code == 404:
+        return "no-store"
+    return None
+
+
+class AssetStaticFiles(StaticFiles):
+    """只在 /assets 的响应上打缓存头, 不额外包一层 HTTP 中间件。
+
+    用全局 BaseHTTPMiddleware 也能做到, 但那会给所有请求(含 SSE 流式接口)
+    多包一层异步生成器; 直接在 StaticFiles 的响应上改头, 开销为零。
+
+    注意: 文件不存在时 StaticFiles 是 raise HTTPException(404) 交给全局异常处理器,
+    不会走这里的返回路径, 所以必须单独拦下来自己构造响应, 否则 no-store 打不上。
+    """
+
+    async def get_response(self, path: str, scope) -> Response:
+        try:
+            response = await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404:
+                # 旧构建页面在拉已删除的 chunk: 明确 no-store, 别让浏览器缓存这个 404
+                return JSONResponse(
+                    status_code=404,
+                    content={"detail": "Not Found"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            raise
+        # mount 前缀不在 path 里, 这里补回去以便复用 asset_cache_control 的判断
+        cache_control = asset_cache_control(f"/assets/{path}", response.status_code)
+        if cache_control is not None:
+            response.headers["Cache-Control"] = cache_control
+        return response
+
+
 if _static.exists():
     if (_static / "assets").exists():
-        app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")
+        app.mount("/assets", AssetStaticFiles(directory=_static / "assets"), name="assets")
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def spa_fallback(full_path: str):  # noqa: ARG001

@@ -1,5 +1,5 @@
-import { lazy } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { lazyWithReload } from './lib/chunkReload'
 import { Layout } from './components/Layout'
 import { Onboarding } from './pages/Onboarding'
 import { Auth } from './pages/Auth'
@@ -15,26 +15,26 @@ import {
 // 代码分割: 页面全部 lazy 加载, 避免首屏打包所有页面 (ECharts / lightweight-charts /
 // framer-motion 等重库) → 大幅减小首屏 bundle。命名导出用 .then 映射为 default。
 // Layout / Onboarding / Auth 为应用外壳与入口, 保持同步加载。
-const Watchlist = lazy(() => import('./pages/Watchlist').then(m => ({ default: m.Watchlist })))
-const Screener = lazy(() => import('./pages/Screener').then(m => ({ default: m.Screener })))
-const Backtest = lazy(() => import('./pages/Backtest').then(m => ({ default: m.Backtest })))
-const Mining = lazy(() => import('./pages/Mining').then(m => ({ default: m.Mining })))
-const Financials = lazy(() => import('./pages/Financials').then(m => ({ default: m.Financials })))
-const Data = lazy(() => import('./pages/Data').then(m => ({ default: m.Data })))
-const Monitor = lazy(() => import('./pages/Monitor').then(m => ({ default: m.Monitor })))
-const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
-const AnalysisDetail = lazy(() => import('./pages/AnalysisDetail').then(m => ({ default: m.AnalysisDetail })))
-const ConceptAnalysis = lazy(() => import('./pages/ConceptAnalysis').then(m => ({ default: m.ConceptAnalysis })))
-const IndustryAnalysis = lazy(() => import('./pages/IndustryAnalysis').then(m => ({ default: m.IndustryAnalysis })))
-const StockAnalysis = lazy(() => import('./pages/StockAnalysis').then(m => ({ default: m.StockAnalysis })))
-const Review = lazy(() => import('./pages/Review').then(m => ({ default: m.Review })))
-const LimitUpLadder = lazy(() => import('./pages/LimitUpLadder').then(m => ({ default: m.LimitUpLadder })))
-const Branding = lazy(() => import('./pages/Branding').then(m => ({ default: m.Branding })))
-const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })))
-const Indices = lazy(() => import('./pages/Indices').then(m => ({ default: m.Indices })))
-const Regime = lazy(() => import('./pages/Regime').then(m => ({ default: m.Regime })))
-const AbnormalMoves = lazy(() => import('./pages/AbnormalMoves').then(m => ({ default: m.AbnormalMoves })))
-const Dev = lazy(() => import('./pages/Dev').then(m => ({ default: m.Dev })))
+const Watchlist = lazyWithReload(() => import('./pages/Watchlist').then(m => ({ default: m.Watchlist })))
+const Screener = lazyWithReload(() => import('./pages/Screener').then(m => ({ default: m.Screener })))
+const Backtest = lazyWithReload(() => import('./pages/Backtest').then(m => ({ default: m.Backtest })))
+const Mining = lazyWithReload(() => import('./pages/Mining').then(m => ({ default: m.Mining })))
+const Financials = lazyWithReload(() => import('./pages/Financials').then(m => ({ default: m.Financials })))
+const Data = lazyWithReload(() => import('./pages/Data').then(m => ({ default: m.Data })))
+const Monitor = lazyWithReload(() => import('./pages/Monitor').then(m => ({ default: m.Monitor })))
+const Dashboard = lazyWithReload(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
+const AnalysisDetail = lazyWithReload(() => import('./pages/AnalysisDetail').then(m => ({ default: m.AnalysisDetail })))
+const ConceptAnalysis = lazyWithReload(() => import('./pages/ConceptAnalysis').then(m => ({ default: m.ConceptAnalysis })))
+const IndustryAnalysis = lazyWithReload(() => import('./pages/IndustryAnalysis').then(m => ({ default: m.IndustryAnalysis })))
+const StockAnalysis = lazyWithReload(() => import('./pages/StockAnalysis').then(m => ({ default: m.StockAnalysis })))
+const Review = lazyWithReload(() => import('./pages/Review').then(m => ({ default: m.Review })))
+const LimitUpLadder = lazyWithReload(() => import('./pages/LimitUpLadder').then(m => ({ default: m.LimitUpLadder })))
+const Branding = lazyWithReload(() => import('./pages/Branding').then(m => ({ default: m.Branding })))
+const Settings = lazyWithReload(() => import('./pages/Settings').then(m => ({ default: m.Settings })))
+const Indices = lazyWithReload(() => import('./pages/Indices').then(m => ({ default: m.Indices })))
+const Regime = lazyWithReload(() => import('./pages/Regime').then(m => ({ default: m.Regime })))
+const AbnormalMoves = lazyWithReload(() => import('./pages/AbnormalMoves').then(m => ({ default: m.AbnormalMoves })))
+const Dev = lazyWithReload(() => import('./pages/Dev').then(m => ({ default: m.Dev })))
 
 const CORE_ROUTE_PATHS = new Set([
   '/',
