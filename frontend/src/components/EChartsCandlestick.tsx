@@ -474,7 +474,7 @@ const INFO_BAR_H = 16
 /** 子图之间的间距 (px) */
 const SUB_GAP_PX = 4
 /** 右侧筹码信息卡高度 (px) */
-const CHIP_CARD_H = 88
+const CHIP_CARD_H = 106
 /** 右侧筹码信息卡宽度占比 */
 function buildSubInfoGraphics(
   data: OHLC[],
@@ -1081,7 +1081,8 @@ function buildOption(
 
     const chartTop = curTop + INFO_BAR_H
     grids.push({
-      left, right,
+      // 副图与主图保持同宽: 开了筹码分布时右侧同样让出筹码列, 避免副图比主图更宽
+      left, right: chipsOn ? '23%' : right,
       top: chartTop,
       height: def.height,
       show: true,
@@ -1710,12 +1711,6 @@ export function EChartsCandlestick({
   const chipProfit = chips?.profit_ratio
   const chipAvgCost = chips?.avg_cost ?? chips?.cost50
   const fmt2 = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v.toFixed(2) : '--')
-  /* 卡片底边与主图底边对齐: 下方各副图占用高度之和 (INFO_BAR_H + height + SUB_GAP_PX) */
-  const subTotalHForCard = activeIndicators.reduce((sum, key) => {
-    const def = SUB_CHARTS.find(s => s.key === key)
-    return def ? sum + INFO_BAR_H + def.height + SUB_GAP_PX : sum
-  }, 0)
-  const chipCardBottom = 22 + subTotalHForCard + 6
 
   return (
     <div className="w-full">
@@ -1729,13 +1724,13 @@ export function EChartsCandlestick({
       <div className="relative w-full">
         <div ref={containerRef} className="w-full" style={{ height: chartHeight }} />
 
-        {/* 筹码信息卡 (筹码列右下): 获利比例条 / 现价获利盘 / 平均成本 / 90%·70% 口径 / 价格区间 / 集中度 */}
+        {/* 筹码信息卡: 沉到画布底部右上角, 落在副图让出的右侧空白里, 不再压住筹码峰 */}
         {chips && chips.levels.length > 0 && (
           <div style={{
             position: 'absolute',
-            right: 16,
-            bottom: chipCardBottom,
-            width: 'calc(19% - 18px)',
+            right: 12,
+            bottom: 6,
+            width: 'calc(23% - 20px)',
             height: CHIP_CARD_H,
             boxSizing: 'border-box',
             padding: '4px 7px',
@@ -1750,6 +1745,8 @@ export function EChartsCandlestick({
             fontSize: 10,
             lineHeight: '12px',
             color: CT().text,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
             zIndex: 6,
           }}>
             <div>
@@ -1796,16 +1793,16 @@ export function EChartsCandlestick({
                   }}
                 >{band}%筹码</button>
               ))}
-              <span style={{ marginLeft: 2 }}>价格区间</span>
-              <span style={{ color: CT().textStrong }}>
-                {chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}
+              <span style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>集中度</span>
+              <span style={{ color: CT().textStrong, whiteSpace: 'nowrap' }}>
+                {chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}
               </span>
             </div>
 
-            <div style={{ display: 'flex', gap: 4 }}>
-              <span>集中度</span>
+            <div style={{ display: 'flex', gap: 4, whiteSpace: 'nowrap' }}>
+              <span>价格区间</span>
               <span style={{ color: CT().textStrong }}>
-                {chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}
+                {chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}
               </span>
             </div>
           </div>
