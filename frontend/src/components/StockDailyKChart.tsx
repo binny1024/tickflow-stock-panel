@@ -211,14 +211,35 @@ export function StockDailyKChart({
 
   const rows = useMemo(() => toOHLC(kline.data?.rows ?? []), [kline.data?.rows])
   const latestDate = rows.length > 0 ? rows[rows.length - 1].date : null
-  // 筹码跟着十字光标走: 悬停哪根 K 线就取那天收盘后的分布 (防抖 120ms)
+  // 筹码跟着十字光标走: 数据已本地缓存(序列接口), 这里只做节奏控制
+  // 前导 + 尾随节流: 立即响应第一次移动, 快速扫动时每 90ms 补一帧, 松手后再对齐最后一根
   const [chipDate, setChipDate] = useState<string | null>(null)
   const chipTimerRef = useRef<number | null>(null)
+  const chipLastAtRef = useRef(0)
+  const chipPendingRef = useRef<string | null>(null)
+  const CHIP_MIN_INTERVAL = 90
   const handleHoverDate = useCallback((date: string) => {
-    if (chipTimerRef.current != null) window.clearTimeout(chipTimerRef.current)
-    chipTimerRef.current = window.setTimeout(() => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    const apply = () => {
       setChipDate(prev => (prev === date ? prev : date))
-    }, 120)
+    }
+    if (now - chipLastAtRef.current >= CHIP_MIN_INTERVAL) {
+      chipLastAtRef.current = now
+      chipPendingRef.current = null
+      apply()
+      return
+    }
+    chipPendingRef.current = date
+    if (chipTimerRef.current == null) {
+      const wait = CHIP_MIN_INTERVAL - (now - chipLastAtRef.current)
+      chipTimerRef.current = window.setTimeout(() => {
+        chipTimerRef.current = null
+        chipLastAtRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now()
+        const pending = chipPendingRef.current
+        chipPendingRef.current = null
+        if (pending) setChipDate(prev => (prev === pending ? prev : pending))
+      }, wait)
+    }
   }, [])
   useEffect(() => () => {
     if (chipTimerRef.current != null) window.clearTimeout(chipTimerRef.current)
@@ -227,18 +248,61 @@ export function StockDailyKChart({
   useEffect(() => { setChipDate(null) }, [symbol, dateRange.start, dateRange.end])
 
   const chipKeyDate = chipDate ?? latestDate
+  // 一次把整段行情的逐日筹码取回来, 悬停时纯本地切换, 不再逐日请求 (避免卡顿)
+  const chipSeriesQuery = useQuery({
+    queryKey: ['kline-chips-series', symbol],
+    queryFn: () => api.klineChipsSeries(symbol),
+    enabled: !!symbol && showChips,
+    staleTime: 10 * 60_000,
+  })
+  const chipsByDate = useMemo(() => {
+    const map = new Map<string, ChipDistribution>()
+    const data = chipSeriesQuery.data
+    if (!data?.rows?.length || !data.prices?.length) return map
+    for (const row of data.rows) {
+      if (!row.date) continue
+      const levels: { price: number; pct: number }[] = []
+      for (let i = 0; i < row.pct.length; i++) {
+        if (row.pct[i] > 0) levels.push({ price: data.prices[i], pct: row.pct[i] })
+      }
+      map.set(row.date, {
+        date: row.date,
+        min: data.min,
+        max: data.max,
+        bins: data.bins,
+        close: row.close,
+        levels,
+        peak_price: row.peak_price,
+        peak_pct: row.peak_pct,
+        profit_ratio: row.profit_ratio,
+        avg_cost: row.avg_cost,
+        cost5: row.cost5,
+        cost50: row.avg_cost,
+        cost95: row.cost95,
+        percent90: row.percent90,
+        percent70: row.percent70,
+        model: 'triangular',
+        source: 'local',
+      } as ChipDistribution)
+    }
+    return map
+  }, [chipSeriesQuery.data])
+  const chipsFromSeries = chipKeyDate ? chipsByDate.get(chipKeyDate) : undefined
+  // 兜底: 超出序列覆盖范围的日期才回退到单日接口
   const chipsQuery = useQuery({
     queryKey: ['kline-chips', symbol, chipKeyDate],
     queryFn: () => api.klineChips(symbol, chipKeyDate!),
-    enabled: !!symbol && !!chipKeyDate && showChips,
+    enabled: !!symbol && !!chipKeyDate && showChips
+      && chipSeriesQuery.isSuccess && !chipsFromSeries,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   })
   const chipsData = useMemo<ChipDistribution | undefined>(() => {
-    const d = chipsQuery.data
-    if (!showChips || !d || !d.levels?.length) return undefined
-    return d as ChipDistribution
-  }, [chipsQuery.data, showChips])
+    if (!showChips) return undefined
+    const d = chipsFromSeries ?? (chipsQuery.data as ChipDistribution | undefined)
+    if (!d || !d.levels?.length) return undefined
+    return d
+  }, [chipsFromSeries, chipsQuery.data, showChips])
   const stockInfo = kline.data?.stock_info
   const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? []), [kline.data?.rows])
   const projection = useMemo(() => buildProjection(rows, symbol, predictBars), [rows, symbol, predictBars])

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import polars as pl
 
-__all__ = ["cost_series", "chip_levels", "cyq_distribution"]
+__all__ = ["cost_series", "chip_levels", "cyq_distribution", "cyq_series"]
 
 DEFAULT_FACTOR = 150
 
@@ -186,3 +186,99 @@ def cyq_distribution(df: pl.DataFrame, factor: int = DEFAULT_FACTOR) -> dict | N
 def chip_levels(df: pl.DataFrame, bins: int = DEFAULT_FACTOR) -> dict | None:
     """兼容旧调用名: 等同于 cyq_distribution。"""
     return cyq_distribution(df, factor=bins)
+
+def cyq_series(df: pl.DataFrame, factor: int = DEFAULT_FACTOR) -> dict | None:
+    """逐日筹码分布序列 (同一价格分档网格), 供前端一次取全、随光标本地切换。
+
+    与 cyq_distribution 同一套递推, 区别只是把每日快照都留下来:
+    分档网格 prices 用整段行情的 [min, max] 生成, 因此各日期的 pct 数组等长、
+    可按索引对齐, 前端在日期之间做线性补间就能平滑过渡, 不必每次重新对齐价格。
+    """
+    if df.is_empty() or not {"open", "close", "high", "low"} <= set(df.columns):
+        return None
+    highs = df["high"].to_list()
+    lows = df["low"].to_list()
+    opens = df["open"].to_list()
+    closes = df["close"].to_list()
+    maxprice = max(float(h) for h in highs)
+    minprice = min(float(l) for l in lows)
+    if not (maxprice > minprice > 0):
+        return None
+    factor = max(int(factor), 20)
+    accuracy = max(0.01, (maxprice - minprice) / (factor - 1))
+    prices = [round(minprice + accuracy * i, 2) for i in range(factor)]
+
+    has_turnover = "turnover_rate" in df.columns
+    turnovers = df["turnover_rate"].to_list() if has_turnover else [0.0] * df.height
+    has_volume = "volume" in df.columns
+    vols = df["volume"].to_list() if has_volume else [0.0] * df.height
+    date_col = df["date"].to_list() if "date" in df.columns else [None] * df.height
+
+    xdata = [0.0] * factor
+    rows: list[dict] = []
+
+    for i in range(df.height):
+        o, c, h, l = float(opens[i]), float(closes[i]), float(highs[i]), float(lows[i])
+        if has_turnover:
+            turnover = min(1.0, max(0.0, float(turnovers[i] or 0) / 100.0))
+        else:
+            turnover = 1.0 if (vols[i] or 0) > 0 else 0.0
+        avg = (o + c + h + l) / 4.0
+
+        if turnover > 0:
+            decay = 1.0 - turnover
+            for n in range(factor):
+                xdata[n] *= decay
+            if h == l:
+                g = factor - 1
+                gidx = max(min(int((avg - minprice) / accuracy), factor - 1), 0)
+                xdata[gidx] += g * turnover / 2.0
+            else:
+                h_idx = int((h - minprice) / accuracy)
+                l_idx = int((l - minprice) / accuracy)
+                if l_idx < h_idx and (l - minprice) / accuracy - l_idx > 0:
+                    l_idx += 1
+                g = 2.0 / (h - l)
+                h_idx = max(min(h_idx, factor - 1), 0)
+                l_idx = max(min(l_idx, factor - 1), 0)
+                for j in range(l_idx, h_idx + 1):
+                    cur = minprice + accuracy * j
+                    if cur <= avg:
+                        if abs(avg - l) < 1e-8:
+                            xdata[j] += g * turnover
+                        else:
+                            xdata[j] += (cur - l) / (avg - l) * g * turnover
+                    else:
+                        if abs(h - avg) < 1e-8:
+                            xdata[j] += g * turnover
+                        else:
+                            xdata[j] += (h - cur) / (h - avg) * g * turnover
+
+        total = sum(xdata)
+        if total <= 0:
+            continue
+        peak = max(range(factor), key=lambda k: xdata[k])
+        below = sum(x for k, x in enumerate(xdata) if c >= prices[k])
+        rows.append({
+            "date": None if date_col[i] is None else str(date_col[i]),
+            "pct": [round(x / total * 100, 3) for x in xdata],
+            "close": round(c, 2),
+            "peak_price": prices[peak],
+            "peak_pct": round(xdata[peak] / total * 100, 2),
+            "profit_ratio": round(below / total * 100, 2),
+            "avg_cost": round(_chip_price(xdata, total * 0.5, prices), 2),
+            "cost5": round(_chip_price(xdata, total * 0.05, prices), 2),
+            "cost95": round(_chip_price(xdata, total * 0.95, prices), 2),
+            "percent90": _percent_range(xdata, 0.9, total, prices),
+            "percent70": _percent_range(xdata, 0.7, total, prices),
+        })
+
+    return {
+        "min": round(minprice, 2),
+        "max": round(maxprice, 2),
+        "accuracy": round(accuracy, 4),
+        "bins": factor,
+        "prices": prices,
+        "rows": rows,
+        "model": "eastmoney_cyq",
+    }

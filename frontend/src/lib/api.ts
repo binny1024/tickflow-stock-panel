@@ -1913,6 +1913,32 @@ export const api = {
     }>(
       `/api/kline/chips?symbol=${encodeURIComponent(symbol)}${dateStr ? `&date=${encodeURIComponent(dateStr)}` : ''}`,
     ),
+  /** 逐日筹码分布序列 (一次取全, 前端随光标本地切换) */
+  klineChipsSeries: (symbol: string, bins = 150, days = 900) =>
+    request<{
+      symbol: string
+      min?: number
+      max?: number
+      bins?: number
+      prices: number[]
+      model?: string
+      source?: 'local' | 'none'
+      rows: {
+        date: string | null
+        pct: number[]
+        close: number
+        peak_price: number
+        peak_pct: number
+        profit_ratio: number
+        avg_cost: number
+        cost5: number
+        cost95: number
+        percent90: { range: [number, number]; concentration: number }
+        percent70: { range: [number, number]; concentration: number }
+      }[]
+    }>(
+      `/api/kline/chips/series?symbol=${encodeURIComponent(symbol)}&bins=${bins}&days=${days}`,
+    ),
   klineDailyBatch: (symbols: string[], days = 12) =>
     request<{ data: Record<string, KlineRow[]> }>('/api/kline/daily-batch', {
       method: 'POST',

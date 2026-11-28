@@ -552,6 +552,49 @@ function buildSubInfoGraphics(
   return graphics
 }
 
+/** 筹码柱/现价线的固定 series id — 换日期时按 id 局部更新, 避免重建整个 option */
+const CHIP_BARS_ID = 'chip-bars'
+const CHIP_CLOSE_ID = 'chip-close'
+
+/** 把某日的筹码分布整理成 custom 系列数据: [归一化占比, 价格, 颜色] */
+function chipBarsFor(chips: ChipDistribution): {
+  data: [number, number, string][]
+  close: number | null
+  prices: number[]
+} {
+  const maxPct = Math.max(...chips.levels.map(l => l.pct), 1)
+  const axisMax = maxPct * 1.02
+  const close = chips.close != null && Number.isFinite(chips.close) ? chips.close : null
+  const data: [number, number, string][] = chips.levels.map((l) => {
+    const profit = close != null && l.price <= close
+    const isPeak = chips.peak_price != null && Math.abs(l.price - chips.peak_price) <= 0.005
+    const fill = isPeak
+      ? (profit ? 'rgba(255,120,110,0.98)' : 'rgba(125,190,255,0.98)')
+      : (profit ? 'rgba(240,68,56,0.62)' : 'rgba(96,165,250,0.60)')
+    return [Math.min(l.pct / axisMax, 1), l.price, fill]
+  })
+  return { data, close, prices: chips.levels.map(l => l.price) }
+}
+
+/** 在任意价格网格上采样某日筹码占比 (0~1 归一化), 供不同日期之间做补间 */
+function sampleChipFrac(prices: number[], fracs: number[], price: number): number {
+  const n = prices.length
+  if (n === 0) return 0
+  if (price <= prices[0]) return fracs[0]
+  if (price >= prices[n - 1]) return fracs[n - 1]
+  let lo = 0
+  let hi = n - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (prices[mid] <= price) lo = mid
+    else hi = mid
+  }
+  const span = prices[hi] - prices[lo]
+  if (span <= 0) return fracs[lo]
+  const t = (price - prices[lo]) / span
+  return fracs[lo] * (1 - t) + fracs[hi] * t
+}
+
 function buildOption(
   data: OHLC[],
   dates: string[],
@@ -759,27 +802,20 @@ function buildOption(
       },
     }
     chipPanePlan.yAxisDef = chipYAxisDef
-    const maxPct = Math.max(...chips!.levels.map(l => l.pct), 1)
     const chipXAxisDef = {
       type: 'value' as const,
       min: 0,
-      max: maxPct * 1.02,
+      max: 1,
       show: false,
     }
     // 轴索引待子图建完后统一分配 (见下方 chipPanePlan 落地处)
     chipPanePlan.xAxisDef = chipXAxisDef
     const chipXIdx = 0
     const band = Math.max(2, Math.floor(candleAvail / Math.max(chips!.levels.length, 1)))
-    const chipColor = (price: number) => {
-      const close = chips?.close
-      const isPeak = chips?.peak_price != null && Number.isFinite(price)
-        && Math.abs(price - chips.peak_price) <= 0.005
-      const profit = close != null && Number.isFinite(close) && price <= close
-      if (isPeak) return profit ? 'rgba(255,120,110,0.98)' : 'rgba(125,190,255,0.98)'
-      return profit ? 'rgba(240,68,56,0.62)' : 'rgba(96,165,250,0.60)'
-    }
     // 横向柱: 用 custom 系列自己画矩形 (bar 系列在双 value 轴上会竖着画)
     series.push({
+      // id 固定, 筹码换日期时只做数据补间, 不再重建整个 option (否则十字光标和图形都会闪)
+      id: CHIP_BARS_ID,
       name: '筹码',
       type: 'custom',
       xAxisIndex: chipXIdx,
@@ -787,25 +823,24 @@ function buildOption(
       silent: true,
       clip: true,
       animation: false,
-      // 数据维度与坐标轴一致: x = 占比(%), y = 价格
-      data: chips!.levels.map((l) => [l.pct, l.price]),
+      // 数据维度: x = 占比(0~1, x 轴固定 0~1), y = 价格, 第三维为颜色(随日期重算)
+      data: chipBarsFor(chips!).data,
       renderItem: (_params: any, apiRef: any) => {
-        const pct = Number(apiRef.value(0))
+        const frac = Number(apiRef.value(0))
         const price = Number(apiRef.value(1))
-        if (!Number.isFinite(pct) || !Number.isFinite(price)) return null
+        if (!Number.isFinite(frac) || !Number.isFinite(price)) return null
         // 宽度按容器宽度自算 (grid: left 78% / right 12), 避开双 value 轴的坐标换算差异
         const chartW = apiRef.getWidth()
         const plotRight = chartW - 12
         const plotLeft = chartW * 0.78
         const plotW = Math.max(plotRight - plotLeft, 10)
-        const axisMax = maxPct * 1.02
-        const width = Math.max(Math.min(pct / axisMax, 1) * plotW, 1)
+        const width = Math.max(Math.min(frac, 1) * plotW, 1)
         const yPx = apiRef.coord([0, price])[1]
         const h = band > 2 ? band - 1 : band
         return {
           type: 'rect',
           shape: { x: plotRight - width, y: yPx - h / 2, width, height: h },
-          style: { fill: chipColor(price) },
+          style: { fill: String(apiRef.value(2) || 'rgba(96,165,250,0.6)') },
         }
       },
     })
@@ -815,11 +850,12 @@ function buildOption(
     ].filter(r => r.value != null && Number.isFinite(r.value))
     for (const r of refLines) {
       series.push({
+        id: CHIP_CLOSE_ID,
         name: r.label,
         type: 'line',
         xAxisIndex: chipXIdx,
         yAxisIndex: chipXIdx,
-        data: [[0, r.value], [maxPct * 1.02, r.value]],
+        data: [[0, r.value], [1, r.value]],
         symbol: 'none',
         silent: true,
         animation: false,
@@ -1125,6 +1161,13 @@ export function EChartsCandlestick({
   projectionRef.current = projection
   // 筹码分布 y 轴索引 (随主图缩放同步价格区间)
   const chipAxisRef = useRef<{ yIdx: number | null }>({ yIdx: null })
+  // 筹码换日期: 只按 series id 局部更新 + 180ms 补间, 不重建整个 option
+  const chipsRef = useRef(chips)
+  chipsRef.current = chips
+  const chipsActive = !!(chips && chips.levels.length > 0)
+  const chipBuiltRef = useRef<{ date: string | null } | null>(null)
+  const chipPrevRef = useRef<{ prices: number[]; fracs: number[]; close: number | null } | null>(null)
+  const chipAnimRef = useRef<number | null>(null)
   const syncChipAxisRef = useRef<() => void>(() => {})
   const chartHeightRef = useRef(300)
   const subTotalHRef = useRef(0)
@@ -1446,11 +1489,19 @@ export function EChartsCandlestick({
       linkedPrice,
       volumeCompare,
       projectionRef.current,
-      chips,
+      chipsRef.current,
       chipAxisRef.current,
     )
 
     chart.setOption(option, true)
+
+    // 记录筹码面板当前基线, 后续换日期只做补间, 不再全量重建
+    const c0 = chipsRef.current
+    chipBuiltRef.current = c0 && c0.levels.length > 0 ? { date: c0.date ?? null } : null
+    if (c0 && c0.levels.length > 0) {
+      const bars0 = chipBarsFor(c0)
+      chipPrevRef.current = { prices: bars0.prices, fracs: bars0.data.map(d => d[0]), close: bars0.close }
+    }
 
     // 恢复用户缩放位置
     const zoom = userZoomRef.current
@@ -1481,7 +1532,59 @@ export function EChartsCandlestick({
     if (infoEl) {
       infoEl.innerHTML = getInfoBarHTML()
     }
-  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chips])
+  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chipsActive])
+
+  // ===== 筹码按日期切换: 只更新该系列数据 + 180ms 补间 (不再全量 setOption) =====
+  useEffect(() => {
+    const chart = chartRef.current
+    const cur = chips
+    if (!chart || !cur || !cur.levels.length) return
+    if (!chipBuiltRef.current) return // 面板尚未建立(由全量重建负责)
+    const dateKey = cur.date ?? null
+    if (chipBuiltRef.current.date === dateKey) return
+    chipBuiltRef.current.date = dateKey
+
+    const bars = chipBarsFor(cur)
+    const prev = chipPrevRef.current
+    // 目标网格上的起点: 若上一日网格相同(同一序列接口)则逐档对齐, 否则按价格采样
+    const sameGrid = prev != null && prev.prices.length === bars.prices.length
+      && Math.abs((prev.prices[0] ?? 0) - (bars.prices[0] ?? 0)) < 1e-6
+      && Math.abs((prev.prices[prev.prices.length - 1] ?? 0) - (bars.prices[bars.prices.length - 1] ?? 0)) < 1e-6
+    const fromFracs = prev
+      ? (sameGrid ? prev.fracs : bars.prices.map(p => sampleChipFrac(prev.prices, prev.fracs, p)))
+      : bars.data.map(d => d[0])
+    const fromClose = prev?.close ?? bars.close
+
+    if (chipAnimRef.current != null) cancelAnimationFrame(chipAnimRef.current)
+    const prevSnapshot = { prices: bars.prices, fracs: bars.data.map(d => d[0]), close: bars.close }
+    const t0 = performance.now()
+    const dur = 180
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / dur)
+      const ease = 1 - Math.pow(1 - k, 3)
+      const data = bars.data.map((d, i) => {
+        const f0 = fromFracs[i] ?? d[0]
+        return [f0 + (d[0] - f0) * ease, d[1], d[2]]
+      })
+      const patch: any = { series: [{ id: CHIP_BARS_ID, data }] }
+      if (bars.close != null) {
+        const closeNow = fromClose != null ? fromClose + (bars.close - fromClose) * ease : bars.close
+        patch.series.push({ id: CHIP_CLOSE_ID, data: [[0, closeNow], [1, closeNow]] })
+      }
+      chart.setOption(patch, { lazyUpdate: true })
+      if (k < 1) {
+        chipAnimRef.current = requestAnimationFrame(step)
+      } else {
+        chipAnimRef.current = null
+        chipPrevRef.current = prevSnapshot
+      }
+    }
+    chipAnimRef.current = requestAnimationFrame(step)
+  }, [chips])
+
+  useEffect(() => () => {
+    if (chipAnimRef.current != null) cancelAnimationFrame(chipAnimRef.current)
+  }, [])
 
   // 渲染信息栏容器 (内容由 JS 直接写入)
   const initialHTML = useMemo(() => {

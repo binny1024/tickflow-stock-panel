@@ -316,6 +316,38 @@ def _get_previous_closes(
     return result
 
 
+@router.get("/chips/series")
+def get_chips_series(
+    request: Request,
+    symbol: str = Query(..., description="标的代码,如 000001.SZ"),
+    bins: int = Query(150, ge=40, le=300, description="价格分档数(东财精度因子, 默认150)"),
+    days: int = Query(900, ge=60, le=3000, description="回看自然日"),
+):
+    """逐日筹码分布序列 (一次取全, 前端随十字光标本地切换)。
+
+    价格分档网格按整段行情统一生成, 各日期 pct 数组等长, 可直接按索引补间。
+    """
+    from app.indicators.chips import cyq_series
+
+    repo = request.app.state.repo
+    end = date.today()
+    start = end - timedelta(days=days)
+    asset_type = repo.resolve_asset_type(symbol)
+    df = repo.get_daily_asset(asset_type, symbol, start, end)
+    if df.is_empty():
+        return {"symbol": symbol, "source": "none", "rows": [], "prices": []}
+    try:
+        if "date" in df.columns:
+            df = df.sort("date")
+        series = cyq_series(df, factor=bins)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("筹码序列计算失败 %s: %s", symbol, e)
+        series = None
+    if not series:
+        return {"symbol": symbol, "source": "none", "rows": [], "prices": []}
+    return {"symbol": symbol, "source": "local", **series}
+
+
 @router.get("/chips")
 def get_chips(
     request: Request,
