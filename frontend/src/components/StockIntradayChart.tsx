@@ -79,14 +79,11 @@ export function StockIntradayChart({
             <div className="flex items-center justify-center h-full text-xs text-muted">指数暂无分钟数据</div>
           ) : sourceIsNone ? (
             // 数据源确认无此日分钟数据 (停牌/复牌延迟等): 静态提示 + 保留重试
-            <div className="flex flex-col items-center justify-center h-full gap-3">
-              <div className="text-xs text-muted">该日暂无分钟数据（数据源未提供）</div>
-              <button
-                onClick={() => fetchMinute.mutate()}
-                className="px-4 py-1.5 rounded-btn bg-elevated text-secondary text-xs font-medium hover:bg-elevated/80 transition-colors duration-150"
-              >
-                重新获取
-              </button>
+            <div className="flex flex-col items-center justify-center h-full gap-2 px-4 text-center">
+              <div className="text-xs text-muted">该日暂无免费分时数据</div>
+              <div className="text-[11px] text-muted/80">
+                免费源只覆盖最近 5 个交易日；更早的日期需要本地已同步分钟K（TickFlow Pro+）
+              </div>
             </div>
           ) : minuteDismissed ? (
             <div className="flex flex-col items-center justify-center h-full gap-3">

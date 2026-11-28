@@ -108,13 +108,13 @@ def fetch_xuangubao(symbol: str, trade_date: date) -> pl.DataFrame:
 
 
 def fetch_eastmoney(symbol: str, trade_date: date) -> pl.DataFrame:
-    """东财 1 分钟分时(免 key)。成交量单位是手, 这里按 100 股折算。"""
+    """东财 1 分钟分时(免 key, 只覆盖最近 5 个交易日)。成交量单位是手, 这里按 100 股折算。"""
     query = urllib.parse.urlencode({
         "secid": _em_secid(symbol),
         "fields1": "f1,f2,f3,f4,f5",
         "fields2": "f51,f52,f53,f54,f55,f56,f57,f58",
         "iscr": "0",
-        "ndays": "1",
+        "ndays": "5",
     })
     data = _get_json(f"{EM_TREND}?{query}")
     trends = ((data or {}).get("data") or {}).get("trends") or []
