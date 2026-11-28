@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback, useMemo } from 'react'
 import { chartTheme, getTheme, useTheme } from '@/lib/theme'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
-import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines } from '@/lib/custom-main-overlay'
+import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines } from '@/custom/tdx-main/overlay'
 
 export interface OHLC {
   date: string

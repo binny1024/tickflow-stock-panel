@@ -14,7 +14,7 @@ import {
   type StockInfo,
   type VolumeCompareConfig,
 } from '@/components/EChartsCandlestick'
-import { TDX_MAIN_KEY, tdxMainMarkers } from '@/lib/custom-main-overlay'
+import { TDX_MAIN_KEY, tdxMainMarkers } from '@/custom/tdx-main/overlay'
 
 const SUB_INFO_H = 16
 const SUB_GAP = 4

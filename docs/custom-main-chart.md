@@ -1,0 +1,46 @@
+# 自定义主图（通达信公式移植）
+
+平台原本的主图指标是写死的：蜡烛 + MA5/10/20/60 + BOLL 叠加，副图固定 VOL/MACD/RSI/KDJ。
+「TDX主图」是给 K 线页加的一层可选主图叠加，用来承载通达信主图公式，改动只在前端。
+
+## 使用
+
+1. 打开任意个股的日 K（个股分析 / 自选股预览 / 选股结果详情都行）
+2. 指标按钮条最右侧点「TDX主图」，再次点击关闭
+3. 叠加内容：M5（红）、M21（紫红）、30 日最高价（浅红虚线）、30 日最低价（绿）、筹码中位价（白虚线，近似）
+4. 信号标记：`B`（连续 3~7 根阴线且收盘低于 MA21，箭头画在下方）、`S`（当日量能接近窗口内天量，箭头画在上方，同区间 10 根内只标一次）
+
+## 公式映射
+
+| 通达信源码 | 实现 | 说明 |
+| --- | --- | --- |
+| `M5:=MA(C,5),COLORRED` | `M5` 线 | 与代码里 `rollingMean(close,5)` 一致，已用 600519.SH 校验与后端 `ma5` 列完全相同 |
+| `M21:=MA(C,21),COLORMAGENTA` | `M21` 线 | |
+| `高:HHV(H,M)` | `高30` 线 | `M` 参数取常量 `TDX_MAIN_WINDOW = 30` |
+| `低:LLV(L,M)` | `低30` 线 | |
+| `中:COST(50)` | `中(筹码近似)` | 用窗口内成交量按 [low, high] 均摊的价格分布取中位，**不做通达信的换手率衰减**，仅作参考 |
+| `MAY_BUY` | `B` 标记 | `BARSLASTCOUNT(C<O)` 落在 (2, 8) 且 `C<MA21` |
+| `MVB:=HHV(V,600)/V<2` | `S` 标记 | 数据不足 600 根时退化为可用区间，少于 120 根不出信号 |
+| `STICKLINE` 红涨绿跌 | 已有 | 平台蜡烛本来就是红涨绿跌 |
+| `ZTB` 涨停黄柱 | 未搬 | 平台用「板/炸」标记代替，未改蜡烛着色 |
+| `DRAWTEXT_FIX` 行业/概念/平均成本 | 未搬 | 行业概念走 info bar 的板块信息；`COST` 见上 |
+| `FINANCE(...)`、`WINNER`、`SJLT/SHIZHI` | 未搬 | K 线接口不返回财务与流通股本派生列，`WINNER` 需要筹码引擎 |
+
+## 代码位置
+
+- 计算：`frontend/src/custom/tdx-main/overlay.ts`（纯函数，无 React 依赖，可用 `node --experimental-strip-types` 直接跑单测）
+- 绘制：`frontend/src/components/EChartsCandlestick.tsx` 的 `OVERLAY_INDICATORS` 注册 + 主图叠加循环
+- 标记：`frontend/src/components/StockDailyKChart.tsx` 的 `tdxMarkers`，与「TDX主图」开关联动
+
+因为平台没有图表插槽（当前只有 `layout.navigation.extra`、`stock-preview.footer`、`watchlist.toolbar`），按 `docs/secondary-development.md` 的分级属于 L3：核心组件动了 3 处、共十来行，其余逻辑都收在 `custom/tdx-main/` 里，便于升级时合并。
+
+## 改公式
+
+- 改窗口/阈值：`overlay.ts` 里的 `TDX_MAIN_WINDOW`、`VOLUME_NEAR_MAX_RATIO`
+- 加新线：在 `tdxMainLines()` 里追加一条 `{ name, color, dashed, values }`，`values` 长度必须与 K 线行数一致，缺值用 `'-'`
+- 加新标记：在 `tdxMainMarkers()` 里 push，`kind` 用 `buy`/`sell`/`neutral`，走平台既有的标记渲染（箭头 + 文字）
+
+## 数据限制
+
+- 前端只算当前图表已加载的区间（默认 6 个月，最多 2000 天），所以依赖长窗口的条件（`HHV(V,600)`）在短区间下是近似值
+- 只支持日线；分钟级主图用的是另外的组件（`EChartsIntraday` 等），没有接这层
