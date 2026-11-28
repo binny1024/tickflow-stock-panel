@@ -323,6 +323,34 @@ export const SUB_CHARTS: SubChartDef[] = [
       ]
     },
   },
+  {
+    key: 'boll',
+    label: 'BOLL',
+    height: 72,
+    yAxisConfig: { scale: true },
+    buildSeries: (data) => {
+      const bollLine = (key: 'boll_upper' | 'ma20' | 'boll_lower', color: string, name: string) => ({
+        name,
+        type: 'line',
+        data: data.map(d => (d[key] != null ? Number(d[key]) : '-')),
+        smooth: true, symbol: 'none', animation: false,
+        lineStyle: { width: 1, color }, itemStyle: { color },
+      })
+      return [
+        bollLine('boll_upper', '#E879F9', '上轨'),
+        bollLine('ma20', '#9CA3AF', '中轨'),
+        bollLine('boll_lower', '#E879F9', '下轨'),
+      ]
+    },
+    buildInfo: (d) => {
+      if (!d) return []
+      return [
+        { label: '上', color: '#E879F9', value: d.boll_upper != null ? Number(d.boll_upper).toFixed(2) : '—' },
+        { label: '中', color: '#9CA3AF', value: d.ma20 != null ? Number(d.ma20).toFixed(2) : '—' },
+        { label: '下', color: '#E879F9', value: d.boll_lower != null ? Number(d.boll_lower).toFixed(2) : '—' },
+      ]
+    },
+  },
 ]
 
 /** 向后兼容的 INDICATORS 导出 (不含 vol) */
@@ -330,7 +358,6 @@ export const INDICATORS = SUB_CHARTS.filter(s => s.key !== 'vol')
 
 /** 主图叠加指标 (画在 K 线上方, 不占副图空间) */
 export const OVERLAY_INDICATORS: { key: string; label: string }[] = [
-  { key: 'boll', label: 'BOLL' },
   { key: TDX_MAIN_KEY, label: 'TDX主图' },
 ]
 
@@ -748,20 +775,6 @@ function buildOption(
     series.push(maLine('ma10', THEME.ma10, 'MA10'))
     series.push(maLine('ma20', THEME.ma20, 'MA20'))
     series.push(maLine('ma60', THEME.ma60, 'MA60'))
-  }
-
-  // BOLL 布林带 — 需在 activeIndicators 中激活
-  const showBOLL = activeIndicators.includes('boll') && data.some(d => d.boll_upper != null || d.boll_lower != null)
-  if (showBOLL) {
-    const bollLine = (key: keyof OHLC, color: string, name: string) => ({
-      name, type: 'line',
-      data: data.map(d => (d[key] != null ? Number(d[key]) : '-')),
-      smooth: true, symbol: 'none', animation: false,
-      silent: true,
-      lineStyle: { width: 1, color, type: 'dashed' as const }, itemStyle: { color },
-    })
-    series.push(bollLine('boll_upper', '#E879F9', 'BOLL上'))
-    series.push(bollLine('boll_lower', '#E879F9', 'BOLL下'))
   }
 
   // 通达信主图公式移植（M5/M21/30日高-低/筹码中位近似），按「TDX主图」开关激活
