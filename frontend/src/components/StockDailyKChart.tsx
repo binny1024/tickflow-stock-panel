@@ -49,6 +49,10 @@ function buildProjection(rows: OHLC[], symbol: string, count: number): Projectio
   if (count <= 0 || rows.length === 0) return []
   const ratio = limitRatioFor(symbol)
   const out: ProjectionBar[] = []
+  // 虚拟成交量: 涨停日一般缩量, 取最近 5 日均量的 6 成作为基准, 逐板递减, 不低于 500 手
+  const tail = rows.slice(Math.max(0, rows.length - 5))
+  const avgVol = tail.reduce((s, r) => s + (r.volume ?? 0), 0) / Math.max(1, tail.length)
+  const baseVol = Math.max(500, Math.round(avgVol * 0.6))
   let prev = rows[rows.length - 1].close
   for (let i = 1; i <= count; i += 1) {
     const zt = roundPrice(prev * (1 + ratio))
@@ -61,6 +65,8 @@ function buildProjection(rows: OHLC[], symbol: string, count: number): Projectio
       low: Math.min(low, open),
       close: zt,
       limitPct: ratio,
+      volume: Math.max(500, Math.round(baseVol * Math.pow(0.85, i - 1))),
+      virtual: true,
     })
     prev = zt
   }

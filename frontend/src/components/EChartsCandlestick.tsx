@@ -110,6 +110,8 @@ export interface VolumeCompareConfig {
 interface SubChartContext {
   compact: boolean
   volumeCompare: VolumeCompareConfig
+  /** 真实K线的根数; 索引 >= 该值即为追加在末尾的预测(虚拟)段 */
+  realCount: number
 }
 
 /** 子图定义 */
@@ -174,6 +176,10 @@ export interface ProjectionBar {
   close: number
   /** 预测的涨停幅度, 仅用于 tooltip 展示 */
   limitPct?: number
+  /** 虚拟成交量(手): 纯示意值, 副图用半透明柱表示 */
+  volume?: number
+  /** 标记为虚拟数据, 渲染时与真实数据区分 */
+  virtual?: boolean
 }
 
 export const SUB_CHARTS: SubChartDef[] = [
@@ -191,13 +197,20 @@ export const SUB_CHARTS: SubChartDef[] = [
           name: '成交量',
           type: 'bar',
           data: data.map((d, index) => {
-            const ratio = volumeRatioAt(data, index, compareDays)
+            const virtual = index >= context.realCount
+            const ratio = virtual ? null : volumeRatioAt(data, index, compareDays)
+            const up = d.close >= d.open
             return {
               value: d.volume ?? 0,
               volumeRatioLabel: ratio == null ? '' : fmtVolumeRatio(ratio, 1),
-              itemStyle: {
-                color: d.close >= d.open ? 'rgba(240,68,56,0.6)' : 'rgba(18,183,106,0.6)',
-              },
+              itemStyle: virtual
+                // 预测段: 半透明 + 细边框, 一眼能看出是虚拟量
+                ? {
+                    color: up ? 'rgba(240,68,56,0.28)' : 'rgba(18,183,106,0.28)',
+                    borderColor: up ? 'rgba(240,68,56,0.55)' : 'rgba(18,183,106,0.55)',
+                    borderWidth: 1, borderType: 'dashed',
+                  }
+                : { color: up ? 'rgba(240,68,56,0.6)' : 'rgba(18,183,106,0.6)' },
             }
           }),
           barWidth: '60%',
@@ -1074,6 +1087,19 @@ function buildOption(
   // ===== 子图区域 =====
   let curTop = topPad + candleAvail + candleBottomPad
 
+  // 副图数据: 追加预测段的虚拟行, 让成交量/指标线延伸到预测K线下方
+  const projRows: OHLC[] = (projection ?? []).map(p => ({
+    date: p.label, open: p.open, high: p.high, low: p.low, close: p.close,
+    volume: p.volume ?? 0,
+  }))
+  const subData: OHLC[] = projRows.length ? [...data, ...projRows] : data
+  const projectionShade: any = projRows.length
+    ? [[
+        { xAxis: projRows[0].date, itemStyle: { color: 'rgba(148,163,184,0.07)' } },
+        { xAxis: projRows[projRows.length - 1].date },
+      ]]
+    : null
+
   activeSubDefs.forEach((def, i) => {
     const gridIdx = i + 1
     const xAxisIdx = i + 1
@@ -1113,9 +1139,15 @@ function buildOption(
 
     xAxisIndices.push(xAxisIdx)
 
-    const subSeries = def.buildSeries(data, { compact, volumeCompare })
-    subSeries.forEach((s: any) => {
-      series.push({ ...s, xAxisIndex: xAxisIdx, yAxisIndex: yAxisIdx })
+    const subSeries = def.buildSeries(subData, { compact, volumeCompare, realCount: data.length })
+    subSeries.forEach((s: any, si: number) => {
+      const extra: any = {}
+      // 预测区在每组副图上做浅灰底纹, 和真实区隔开
+      if (si === 0 && projectionShade) {
+        // projectionShade 本身已是 markArea 的 data 结构 [[start, end]]
+        extra.markArea = { silent: true, animation: false, data: projectionShade }
+      }
+      series.push({ ...s, ...extra, xAxisIndex: xAxisIdx, yAxisIndex: yAxisIdx })
     })
 
     curTop += INFO_BAR_H + def.height + SUB_GAP_PX
