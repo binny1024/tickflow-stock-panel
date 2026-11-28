@@ -27,6 +27,8 @@ export interface OverlayBar {
   low: number
   close: number
   volume?: number
+  /** 后端算好的筹码成本 COST(50)（/api/kline 的 cost50 列）；缺失时回退到本地近似 */
+  cost50?: number | null
 }
 
 export interface OverlayLine {
@@ -126,6 +128,21 @@ function chipMedianSeries(bars: OverlayBar[]): (number | '-')[] {
   return out
 }
 
+/**
+ * 成本线：优先后端 cost50（换手率衰减的筹码分布，见 backend/app/indicators/chips.py），
+ * 后端没给（例如实时兜底拉取的区间）时才退回前端成交量分箱近似。
+ */
+function costLine(bars: OverlayBar[]): OverlayLine {
+  const fromApi = bars.some(b => b.cost50 != null)
+  if (fromApi) {
+    return {
+      name: '中:COST50', color: COLOR.mid, dashed: true,
+      values: bars.map(b => (b.cost50 != null ? Number(b.cost50) : '-')),
+    }
+  }
+  return { name: '中(筹码近似)', color: COLOR.mid, dashed: true, values: chipMedianSeries(bars) }
+}
+
 export function hasTdxMainData(bars: OverlayBar[]): boolean {
   return bars.length >= 5
 }
@@ -140,7 +157,7 @@ export function tdxMainLines(bars: OverlayBar[]): OverlayLine[] {
     { name: 'M21', color: COLOR.ma21, values: rollingMean(close, 21) },
     { name: `高${m}`, color: COLOR.high, dashed: true, values: rollingExtreme(high, m, 'max') },
     { name: `低${m}`, color: COLOR.low, values: rollingExtreme(low, m, 'min') },
-    { name: '中(筹码近似)', color: COLOR.mid, dashed: true, values: chipMedianSeries(bars) },
+    costLine(bars),
   ]
 }
 

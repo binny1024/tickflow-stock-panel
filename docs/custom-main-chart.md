@@ -18,7 +18,7 @@
 | `M21:=MA(C,21),COLORMAGENTA` | `M21` 线 | |
 | `高:HHV(H,M)` | `高30` 线 | `M` 参数取常量 `TDX_MAIN_WINDOW = 30` |
 | `低:LLV(L,M)` | `低30` 线 | |
-| `中:COST(50)` | `中(筹码近似)` | 用窗口内成交量按 [low, high] 均摊的价格分布取中位，**不做通达信的换手率衰减**，仅作参考 |
+| `中:COST(50)` | `中:COST50`（后端算，换手率衰减） | 后端 `app/indicators/chips.py` 逐日迭代 `筹码×（1-换手率）+ 当日成交按[low,high]分摊`，取 50% 分位价，与 `levels.py` 的筹码模型一致；接口没给 `cost50` 时（实时兜底区间）前端退回成交量分箱近似，线名会变成`中(筹码近似)` |
 | `MAY_BUY` | `B` 标记 | `BARSLASTCOUNT(C<O)` 落在 (2, 8) 且 `C<MA21` |
 | `MVB:=HHV(V,600)/V<2` | `S` 标记 | 数据不足 600 根时退化为可用区间，少于 120 根不出信号 |
 | `STICKLINE` 红涨绿跌 | 已有 | 平台蜡烛本来就是红涨绿跌 |
@@ -29,6 +29,7 @@
 ## 代码位置
 
 - 计算：`frontend/src/custom/tdx-main/overlay.ts`（纯函数，无 React 依赖，可用 `node --experimental-strip-types` 直接跑单测）
+- 筹码成本：`backend/app/indicators/chips.py` 算 `cost50` 列，`backend/app/api/kline.py` 的 `/daily` 注入（取数起点前推 900 天预热，算完裁回请求区间；实测单请求 ~0.1s）
 - 绘制：`frontend/src/components/EChartsCandlestick.tsx` 的 `OVERLAY_INDICATORS` 注册 + 主图叠加循环
 - 标记：`frontend/src/components/StockDailyKChart.tsx` 的 `tdxMarkers`，与「TDX主图」开关联动
 
@@ -41,6 +42,8 @@
 - 加新标记：在 `tdxMainMarkers()` 里 push，`kind` 用 `buy`/`sell`/`neutral`，走平台既有的标记渲染（箭头 + 文字）
 
 ## 数据限制
+
+- 筹码成本依赖换手率衰减，起算点会影响结果：本地数据从 2026-03 起，成本线在区间前段会偏「近端成本」，历史补全后自然收敛
 
 - 前端只算当前图表已加载的区间（默认 6 个月，最多 2000 天），所以依赖长窗口的条件（`HHV(V,600)`）在短区间下是近似值
 - 只支持日线；分钟级主图用的是另外的组件（`EChartsIntraday` 等），没有接这层

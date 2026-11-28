@@ -26,6 +26,8 @@ export interface OHLC {
   kdj_j?: number | null
   boll_upper?: number | null
   boll_lower?: number | null
+  /** 筹码成本线 COST(50)，后端按换手率衰减模型逐日算出；缺失时前端用近似值兜底 */
+  cost50?: number | null
 }
 
 export interface ChartMarker {

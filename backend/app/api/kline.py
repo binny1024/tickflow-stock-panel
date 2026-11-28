@@ -346,7 +346,18 @@ def get_daily(
     stock_name = stock_info.get("name")
 
     # 从 enriched 表读取 (已含前复权 OHLCV + 技术指标 + 信号); ETF/指数走独立存储
-    df = repo.get_daily_asset(asset_type, symbol, start, end)
+    # 筹码成本线 COST50 是换手率衰减的逐日迭代，需要历史预热：先按更早起点取数，
+    # 算完 cost50 再裁回请求区间，避免在区间起点处筹码为零导致成本线失真。
+    chip_start = start - timedelta(days=900)
+    df = repo.get_daily_asset(asset_type, symbol, chip_start, end)
+    if not df.is_empty() and "date" in df.columns:
+        from app.indicators.chips import cost_series
+        try:
+            costs = cost_series(df, pct=50.0)
+            df = df.with_columns(pl.Series("cost50", costs, dtype=pl.Float64))
+            df = df.filter(pl.col("date") >= start)
+        except Exception as e:  # noqa: BLE001
+            logger.debug("筹码成本线计算失败 %s: %s", symbol, e)
 
     if df.is_empty():
         try:
