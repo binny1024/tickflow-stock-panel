@@ -38,6 +38,7 @@ from app.api import (
     strategy,
     watchlist,
 )
+from app.api import formula
 from app.api import auth as auth_api
 from app.api import settings as settings_api
 from app.api.routes import router as core_router
@@ -463,6 +464,7 @@ app.include_router(signals.router)
 app.include_router(monitor_rules.router)
 app.include_router(alerts.router)
 app.include_router(rps.router)
+app.include_router(formula.router)
 
 # 二次开发路由与小粒度策略在所有核心路由后注册, 禁止覆盖核心路径。
 extension_registry, extension_load_errors = configure_backend_extensions(app)

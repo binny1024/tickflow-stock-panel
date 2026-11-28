@@ -1939,6 +1939,28 @@ export const api = {
     }>(
       `/api/kline/chips/series?symbol=${encodeURIComponent(symbol)}&bins=${bins}&days=${days}`,
     ),
+  /** 通达信公式主图求值: 返回多条输出线 + 文字标注 + 不支持的函数警告 */
+  evalFormula: (body: { symbol: string; formula: string; days?: number; start?: string; end?: string }) =>
+    request<{
+      symbol: string
+      name?: string | null
+      dates: string[]
+      lines: { name: string; color?: string | null; style?: string; width?: number; values: (number | null)[] }[]
+      markers: { date: string; index: number; kind: string; text: string; icon?: number | null; price?: number | null }[]
+      warnings: string[]
+      names: string[]
+      bars: number
+    }>('/api/formula/eval', { method: 'POST', body: JSON.stringify(body) }),
+  /** 通达信公式选股: 同一公式跑遍股票池, 取最新一根K线的输出真值 */
+  screenFormula: (body: { formula: string; lookback?: number; limit?: number; pool?: string[]; as_of?: string }) =>
+    request<{
+      as_of: string
+      matched: number
+      errors: number
+      error_sample?: string | null
+      rows: { symbol: string; name?: string | null; date?: string | null; close?: number | null; score: number; outputs: Record<string, number | null> }[]
+    }>('/api/formula/screen', { method: 'POST', body: JSON.stringify(body) }),
+
   klineDailyBatch: (symbols: string[], days = 12) =>
     request<{ data: Record<string, KlineRow[]> }>('/api/kline/daily-batch', {
       method: 'POST',

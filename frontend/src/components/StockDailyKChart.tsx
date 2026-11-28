@@ -12,6 +12,7 @@ import {
   type ChartRange,
   type ChipDistribution,
   type ChipPercentKey,
+  type FormulaOverlay,
   type OHLC,
   type ProjectionBar,
   type StockInfo,
@@ -185,6 +186,12 @@ export function StockDailyKChart({
   const [showChips, setShowChips] = useState(true)
   // 筹码区间口径: 90% (默认) / 70%, 由右侧信息卡切换
   const [chipBand, setChipBand] = useState<ChipPercentKey>('90')
+  // ===== 公式主图: 用户贴通达信公式, 后端求值后画在主图 =====
+  const [formulaText, setFormulaText] = useState<string>(() => storage.stockFormulaMain.get('') ?? '')
+  const [formulaOpen, setFormulaOpen] = useState(false)
+  const [formulaDraft, setFormulaDraft] = useState<string>(() => storage.stockFormulaMain.get('') ?? '')
+  const [formulaWarn, setFormulaWarn] = useState<string[]>([])
+
   // 预测涨停K线根数: 0=关闭, 1~5 (localStorage 持久化)
   const [predictBars, setPredictBars] = useState<number>(() => {
     const saved = Number(storage.stockPredictBars.get(0))
@@ -303,6 +310,33 @@ export function StockDailyKChart({
     if (!d || !d.levels?.length) return undefined
     return d
   }, [chipsFromSeries, chipsQuery.data, showChips])
+  // 公式求值 (后端 /api/formula/eval), 只在粘贴了公式时请求
+  const formulaQ = useQuery({
+    queryKey: ['formula-eval', symbol, formulaText, dateRange.start, dateRange.end],
+    queryFn: () => api.evalFormula({ symbol, formula: formulaText, start: dateRange.start, end: dateRange.end }),
+    enabled: !!symbol && !!formulaText.trim() && rows.length > 0,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  // 按日期把公式结果对齐到当前 K 线行 (公式窗口与图表窗口可能不完全一致)
+  const formulaOverlay = useMemo<FormulaOverlay | undefined>(() => {
+    const d = formulaQ.data
+    if (!formulaText.trim() || !d?.lines?.length || rows.length === 0) return undefined
+    const rowIdx = new Map(rows.map((r, i) => [r.date, i]))
+    const lines = d.lines.map((l) => {
+      const values = new Array<number | null>(rows.length).fill(null)
+      d.dates.forEach((dt, k) => {
+        const i = rowIdx.get(dt)
+        if (i != null) values[i] = l.values[k] ?? null
+      })
+      return { name: l.name, color: l.color, style: l.style, width: l.width, values }
+    })
+    const markers = (d.markers ?? [])
+      .map((m) => ({ index: rowIdx.get(m.date) ?? -1, text: m.text, price: m.price }))
+      .filter((m) => m.index >= 0)
+    return { lines, markers }
+  }, [formulaQ.data, formulaText, rows])
+
   const stockInfo = kline.data?.stock_info
   const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? []), [kline.data?.rows])
   const projection = useMemo(() => buildProjection(rows, symbol, predictBars), [rows, symbol, predictBars])
@@ -373,6 +407,15 @@ export function StockDailyKChart({
               {ind.label}
             </button>
           ))}
+          <button
+            onClick={() => { setFormulaDraft(formulaText); setFormulaOpen(true); setFormulaWarn([]) }}
+            className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
+              formulaText.trim() ? 'bg-accent/20 text-accent' : 'bg-elevated text-muted hover:text-secondary'
+            }`}
+            title="粘贴通达信公式作为主图指标"
+          >
+            公式
+          </button>
           {activeIndicators.includes('vol') && (
             <div className="ml-0.5 flex h-5 items-center gap-1.5 border-l border-border/70 pl-2">
               <span className="text-[10px] text-muted">量比</span>
@@ -472,7 +515,81 @@ export function StockDailyKChart({
           chipBand={chipBand}
           onChipBandChange={setChipBand}
           onHoverDate={showChips ? handleHoverDate : undefined}
+          formulaOverlay={formulaOverlay}
         />
+      )}
+
+      {formulaOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          onClick={() => setFormulaOpen(false)}
+        >
+          <div
+            className="w-[720px] max-w-[92vw] rounded-lg border border-border bg-panel p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center gap-2">
+              <span className="text-sm font-semibold text-foreground">公式主图 · 通达信语法</span>
+              <span className="text-[10px] text-muted">支持 MA/EMA/SMA/REF/HHV/LLV/SUM/CROSS/COUNT/IF/STD/COST/WINNER/DRAWTEXT…</span>
+              <button className="ml-auto text-xs text-muted hover:text-foreground" onClick={() => setFormulaOpen(false)}>✕</button>
+            </div>
+            <textarea
+              value={formulaDraft}
+              onChange={(e) => setFormulaDraft(e.target.value)}
+              spellCheck={false}
+              placeholder={"例如：\nM5:MA(C,5),COLORRED;\nM21:MA(C,21),COLORMAGENTA;\n高:HHV(H,30),COLORYELLOW,DOTLINE;\n低:LLV(L,30),COLORGREEN;"}
+              className="h-64 w-full resize-y rounded border border-border bg-elevated p-2 font-mono text-[12px] leading-5 text-foreground outline-none focus:border-accent"
+            />
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {([
+                ['主图示例', 'M5:MA(C,5),COLORRED;\nM21:MA(C,21),COLORMAGENTA;\n高:HHV(H,30),COLORYELLOW,DOTLINE;\n低:LLV(L,30),COLORGREEN;\n中:COST(50),COLORWHITE,DOTLINE;\nB:=COUNT(C<O,3)>=2 AND C<M21;\nDRAWTEXT(B,0.95*C,\'B\');'],
+                ['薛斯通道', 'UP:HHV(H,20),COLORYELLOW;\nDN:LLV(L,20),COLORGREEN;\nMID:MA(C,20),COLORWHITE;'],
+                ['布林带', 'MID:MA(C,20),COLORWHITE;\nUP:MID+2*STD(C,20),COLORYELLOW;\nDN:MID-2*STD(C,20),COLORGREEN;'],
+              ] as [string, string][]).map(([label, text]) => (
+                <button
+                  key={label}
+                  onClick={() => setFormulaDraft(text)}
+                  className="rounded bg-elevated px-2 py-0.5 text-[10px] text-muted hover:text-foreground"
+                >
+                  {label}
+                </button>
+              ))}
+              {(formulaQ.isFetching) && <span className="text-[10px] text-muted">计算中…</span>}
+              {formulaQ.isError && (
+                <span className="text-[10px] text-danger">{(formulaQ.error as Error)?.message ?? '求值失败'}</span>
+              )}
+            </div>
+            {formulaWarn.length > 0 && (
+              <div className="mt-1 text-[10px] text-warning">已忽略：{formulaWarn.join('；')}</div>
+            )}
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                onClick={() => {
+                  const text = formulaDraft.trim()
+                  setFormulaText(text)
+                  storage.stockFormulaMain.set(text)
+                  setFormulaWarn(formulaQ.data?.warnings ?? [])
+                  if (text) setFormulaOpen(false)
+                }}
+                className="rounded bg-accent px-3 py-1 text-xs font-medium text-white hover:opacity-90"
+              >
+                应用
+              </button>
+              <button
+                onClick={() => {
+                  setFormulaDraft('')
+                  setFormulaText('')
+                  storage.stockFormulaMain.set('')
+                  setFormulaOpen(false)
+                }}
+                className="rounded bg-elevated px-3 py-1 text-xs text-muted hover:text-foreground"
+              >
+                清空 / 关闭公式
+              </button>
+              <span className="ml-auto text-[10px] text-muted">不支持的函数会在应用后提示，其余照常计算</span>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

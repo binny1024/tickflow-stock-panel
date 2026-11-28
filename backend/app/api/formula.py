@@ -1,0 +1,151 @@
+"""通达信公式 API: 主图叠加求值 + 公式选股。"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date, timedelta
+from typing import Optional
+
+import numpy as np
+import polars as pl
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel
+
+from app.indicators.tdx_formula import FormulaError, evaluate_formula
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/formula", tags=["formula"])
+
+_BAR_COLS = ["open", "high", "low", "close", "volume", "amount", "turnover_rate"]
+
+
+class EvalRequest(BaseModel):
+    symbol: str
+    formula: str
+    days: int = 400
+    start: Optional[date] = None
+    end: Optional[date] = None
+    market: str = "cn"
+    asset_type: Optional[str] = None
+
+
+class ScreenRequest(BaseModel):
+    formula: str
+    lookback: int = 120
+    limit: int = 60
+    pool: Optional[list[str]] = None
+    as_of: Optional[date] = None
+    asset_type: str = "stock"
+    market: str = "cn"
+
+
+def _bars_from_df(df: pl.DataFrame) -> tuple[dict[str, list], list[str]]:
+    cols = {}
+    for c in _BAR_COLS:
+        if c in df.columns:
+            cols[c] = [None if v is None else float(v) for v in df[c].to_list()]
+    dates = [str(d) for d in df["date"].to_list()] if "date" in df.columns else []
+    return cols, dates
+
+
+@router.post("/eval")
+def eval_formula(req: EvalRequest, request: Request):
+    """把一段通达信公式跑在某个标的的日线上, 返回多输出线 + 文字标注。"""
+    if not req.formula.strip():
+        raise HTTPException(400, "公式为空")
+    repo = request.app.state.repo
+    end = req.end or date.today()
+    start = req.start or (end - timedelta(days=max(req.days, 60) * 2))
+    asset_type = req.asset_type or repo.resolve_asset_type(req.symbol)
+    df = repo.get_daily_asset(asset_type, req.symbol, start, end, market=req.market)
+    if df.is_empty():
+        raise HTTPException(404, f"{req.symbol} 该区间没有日线数据")
+    df = df.sort("date")
+    bars, dates = _bars_from_df(df)
+    try:
+        result = evaluate_formula(req.formula, bars, dates)
+    except FormulaError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        logger.warning("公式求值失败 %s: %s", req.symbol, e)
+        raise HTTPException(400, f"公式求值失败: {e}") from e
+    name = None
+    try:
+        name = repo.get_name_map([req.symbol]).get(req.symbol)
+    except Exception:  # noqa: BLE001
+        pass
+    return {"symbol": req.symbol, "name": name, "dates": dates, **result}
+
+
+@router.post("/screen")
+def screen_by_formula(req: ScreenRequest, request: Request):
+    """公式选股: 对股票池里每只票跑同一公式, 取最新一根 K 线的输出真值。"""
+    if not req.formula.strip():
+        raise HTTPException(400, "公式为空")
+    from app.services.screener import ScreenerService
+
+    repo = request.app.state.repo
+    as_of = req.as_of or repo.latest_enriched_date(req.asset_type) or date.today()
+    lookback = max(40, min(req.lookback, 500))
+    try:
+        svc = ScreenerService(repo, asset_type=req.asset_type, market=req.market)
+        df = svc._load_enriched_history(as_of, lookback)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("公式选股历史加载失败: %s", e)
+        raise HTTPException(500, f"历史行情加载失败: {e}") from e
+    if df is None or df.is_empty():
+        raise HTTPException(404, "没有可用的行情快照")
+    if req.pool:
+        df = df.filter(pl.col("symbol").is_in(req.pool))
+
+    rows: list[dict] = []
+    errors = 0
+    last_msg = None
+    for (symbol,), g in df.sort(["symbol", "date"]).group_by(["symbol"], maintain_order=True):
+        bars, dates = _bars_from_df(g)
+        try:
+            res = evaluate_formula(req.formula, bars, dates)
+        except Exception as e:  # noqa: BLE001
+            errors += 1
+            last_msg = str(e)
+            continue
+        if not res["lines"]:
+            # 纯赋值公式没有输出线时, 用最后一个中间变量? 这里按无信号处理
+            continue
+        line = res["lines"][0]
+        last = line["values"][-1] if line["values"] else None
+        if last is None:
+            continue
+        try:
+            score = float(last)
+        except (TypeError, ValueError):
+            continue
+        if score <= 0:
+            continue
+        rows.append({
+            "symbol": symbol,
+            "date": dates[-1] if dates else None,
+            "close": bars["close"][-1] if bars.get("close") else None,
+            "score": round(score, 4),
+            "outputs": {l["name"]: l["values"][-1] for l in res["lines"]},
+        })
+
+    rows.sort(key=lambda r: (-(r["score"] or 0), r["symbol"]))
+    total = len(rows)
+    rows = rows[: max(1, min(req.limit, 300))]
+    names = {}
+    try:
+        names = repo.get_name_map([r["symbol"] for r in rows])
+    except Exception:  # noqa: BLE001
+        pass
+    for r in rows:
+        r["name"] = names.get(r["symbol"])
+
+    return {
+        "as_of": str(as_of),
+        "matched": total,
+        "errors": errors,
+        "error_sample": last_msg,
+        "rows": rows,
+    }

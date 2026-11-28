@@ -39,6 +39,9 @@ export const storage = {
   /** 个股日K「预测涨停」延伸根数 (0=关闭, 1~5) */
   stockPredictBars:     kv<number>('stock_predict_bars'),
 
+  /** 个股日K「公式主图」: 用户粘贴的通达信公式源码 (空=不启用) */
+  stockFormulaMain:     kv<string>('stock_formula_main'),
+
   /** 个股详情多日分时周期 */
   stockPreviewIntradayDays: kv<number>('stock_preview_intraday_days'),
 

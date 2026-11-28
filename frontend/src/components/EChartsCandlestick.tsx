@@ -400,6 +400,21 @@ export const OVERLAY_INDICATORS: { key: string; label: string }[] = [
   { key: TDX_MAIN_KEY, label: 'TDX主图' },
 ]
 
+/** 用户粘贴的通达信公式, 后端求值后按日期对齐送到主图 */
+export interface FormulaLine {
+  name: string
+  color?: string | null
+  style?: string
+  width?: number
+  values: (number | null)[]
+}
+
+export interface FormulaOverlay {
+  lines: FormulaLine[]
+  markers: { index: number; text: string; price?: number | null }[]
+  warnings?: string[]
+}
+
 interface Props {
   data: OHLC[]
   markers?: ChartMarker[]
@@ -430,6 +445,8 @@ interface Props {
   volumeCompare?: VolumeCompareConfig
   /** 追加在最后一根真实K线之后的「预测涨停」K线 */
   projection?: ProjectionBar[]
+  /** 通达信公式主图 (用户粘贴公式, 后端求值, 值已按 data 对齐) */
+  formulaOverlay?: FormulaOverlay
 }
 
 // 序列颜色 (双主题通用); 画布轴/网格/文字等主题相关色走 CT() 动态取
@@ -612,6 +629,7 @@ function buildOption(
   projection: ProjectionBar[] | undefined,
   chips: ChipDistribution | undefined,
   chipAxisRef: { yIdx: number | null },
+  formulaOverlay?: FormulaOverlay,
 ): EChartsOption {
   const candleData: any[] = data.map(d => [d.open, d.close, d.low, d.high])
   // 预测涨停K线: 半透明填充 + 同色描边, 与真实K线区分
@@ -990,6 +1008,52 @@ function buildOption(
     series.push(maLine('ma60', THEME.ma60, 'MA60'))
   }
 
+  // 公式主图: 用户粘贴的通达信公式 (后端求值), 线样式/颜色由公式修饰符决定
+  if (formulaOverlay && formulaOverlay.lines.length > 0) {
+    for (const line of formulaOverlay.lines) {
+      const styleType = line.style === 'dashed' ? 'dashed' : line.style === 'dotted' ? 'dotted' : 'solid'
+      series.push({
+        name: `公式·${line.name}`,
+        type: 'line',
+        data: line.values.map((v) => (v == null ? '-' : v)),
+        smooth: false,
+        symbol: 'none',
+        animation: false,
+        silent: true,
+        connectNulls: false,
+        z: 4,
+        lineStyle: { width: Math.max(1, Math.min(line.width ?? 1, 4)), color: line.color || '#E879F9', type: styleType },
+        itemStyle: { color: line.color || '#E879F9' },
+      })
+    }
+    const marks = (formulaOverlay.markers ?? []).filter(m => Number.isFinite(m.index))
+    if (marks.length > 0) {
+      series.push({
+        name: '公式标注',
+        type: 'scatter',
+        data: marks.map((m) => ({
+          value: [m.index, m.price ?? 0],
+          label: {
+            show: true,
+            position: 'top',
+            distance: 2,
+            formatter: m.text,
+            color: '#F5C542',
+            fontSize: 9,
+            fontFamily: 'JetBrains Mono, monospace',
+          },
+        })),
+        symbol: 'circle',
+        symbolSize: 1,
+        itemStyle: { color: 'transparent' },
+        animation: false,
+        silent: true,
+        z: 5,
+        labelLayout: { hideOverlap: true },
+      })
+    }
+  }
+
   // 通达信主图公式移植（M5/M21/30日高-低/筹码中位近似），按「TDX主图」开关激活
   if (activeIndicators.includes(TDX_MAIN_KEY) && hasTdxMainData(data)) {
     for (const line of tdxMainLines(data)) {
@@ -1133,6 +1197,7 @@ export function EChartsCandlestick({
   chips,
   chipBand = '90',
   onChipBandChange,
+  formulaOverlay,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
@@ -1164,6 +1229,8 @@ export function EChartsCandlestick({
   // 筹码换日期: 只按 series id 局部更新 + 180ms 补间, 不重建整个 option
   const chipsRef = useRef(chips)
   chipsRef.current = chips
+  const formulaOverlayRef = useRef(formulaOverlay)
+  formulaOverlayRef.current = formulaOverlay
   const chipsActive = !!(chips && chips.levels.length > 0)
   const chipBuiltRef = useRef<{ date: string | null } | null>(null)
   const chipPrevRef = useRef<{ prices: number[]; fracs: number[]; close: number | null } | null>(null)
@@ -1491,6 +1558,7 @@ export function EChartsCandlestick({
       projectionRef.current,
       chipsRef.current,
       chipAxisRef.current,
+      formulaOverlayRef.current,
     )
 
     chart.setOption(option, true)
@@ -1532,7 +1600,7 @@ export function EChartsCandlestick({
     if (infoEl) {
       infoEl.innerHTML = getInfoBarHTML()
     }
-  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chipsActive])
+  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chipsActive, formulaOverlay])
 
   // ===== 筹码按日期切换: 只更新该系列数据 + 180ms 补间 (不再全量 setOption) =====
   useEffect(() => {
