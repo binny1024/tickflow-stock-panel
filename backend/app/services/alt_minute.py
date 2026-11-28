@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import os
 import urllib.parse
 import urllib.request
@@ -137,8 +138,20 @@ def fetch_eastmoney(symbol: str, trade_date: date) -> pl.DataFrame:
     return _filter_date(_to_df(rows), trade_date)
 
 
+_CACHE: dict[tuple[str, date], tuple[float, pl.DataFrame, str]] = {}
+_CACHE_TTL = 45.0
+
+
 def fetch_minute(symbol: str, trade_date: date) -> tuple[pl.DataFrame, str]:
-    """依次尝试选股通 → 东财。返回 (df, source)。失败返回空表。"""
+    """依次尝试选股通 → 东财。返回 (df, source)。失败返回空表。
+
+    带 45s TTL 内存缓存: 前端在 K 线与分时之间来回切日期时会反复请求同一日,
+    命中缓存可避免重复打上游(上游单次 60~90ms, 但叠加串行等待后体感明显变慢)。
+    """
+    key = (symbol, trade_date)
+    hit = _CACHE.get(key)
+    if hit and time.monotonic() - hit[0] < _CACHE_TTL:
+        return hit[1], hit[2]
     for source, fetcher in (("xuangubao", fetch_xuangubao), ("eastmoney", fetch_eastmoney)):
         try:
             df = fetcher(symbol, trade_date)
@@ -146,5 +159,7 @@ def fetch_minute(symbol: str, trade_date: date) -> tuple[pl.DataFrame, str]:
             logger.warning("alt minute %s failed for %s %s: %s", source, symbol, trade_date, e)
             continue
         if not df.is_empty():
+            _CACHE[key] = (time.monotonic(), df, source)
             return df, source
+    _CACHE[key] = (time.monotonic(), pl.DataFrame(), "none")
     return pl.DataFrame(), "none"

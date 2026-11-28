@@ -170,7 +170,7 @@ export function StockPanel({
           extColumns={extColumns}
         />
 
-        {showIntraday && selectedDate && !intradayDismissed && (
+        {showIntraday && !intradayDismissed && (
           <div className="relative flex-1 min-w-0 border-l border-border pl-3">
             <button
               onClick={() => setIntradayDismissed(true)}

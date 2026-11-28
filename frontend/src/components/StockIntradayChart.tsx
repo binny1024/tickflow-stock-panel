@@ -34,18 +34,28 @@ export function StockIntradayChart({
   const qc = useQueryClient()
   const [minuteDismissed, setMinuteDismissed] = useState(false)
 
-  const minute = useQuery({
-    queryKey: QK.klineMinute(symbol, date ?? ''),
+  // 两个查询: latest 在打开面板时立即发出(与日K并行, 不必等 K线加载完再定日期);
+  // 选中的日期若正好是 latest 返回的交易日, 则直接复用, 不再重复请求同一天。
+  const latest = useQuery({
+    queryKey: QK.klineMinute(symbol, 'latest'),
+    queryFn: () => api.klineMinute(symbol, undefined),
+    enabled: !!symbol,
+    refetchInterval: date ? undefined : refetchIntervalMs,
+  })
+  const useDated = !!(date && latest.data?.date && date !== latest.data.date)
+  const dated = useQuery({
+    queryKey: QK.klineMinute(symbol, date ?? 'latest'),
     queryFn: () => api.klineMinute(symbol, date ?? undefined),
-    enabled: !!symbol && !!date,
+    enabled: !!symbol && useDated,
     refetchInterval: refetchIntervalMs,
   })
+  const minute = useDated ? dated : latest
 
   const fetchMinute = useMutation({
     mutationFn: () => api.syncMinuteSingle(symbol, undefined, date ?? undefined),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['kline-minute', symbol] })
-      qc.invalidateQueries({ queryKey: QK.klineMinute(symbol, date ?? '') })
+      qc.invalidateQueries({ queryKey: QK.klineMinute(symbol, date ?? 'latest') })
       setMinuteDismissed(false)
     },
   })
@@ -62,7 +72,7 @@ export function StockIntradayChart({
     onPriceHover?.(null)
   }, [date, onPriceHover])
 
-  if (!symbol || !date) return null
+  if (!symbol) return null
 
   return (
     <div className={className} style={{ height, flexShrink: 0 }}>
@@ -121,7 +131,7 @@ export function StockIntradayChart({
           data={minuteRows}
           height={height}
           prevClose={prevClose}
-          date={date}
+          date={minute.data?.date ?? date ?? undefined}
           priceLimit={minute.data?.price_limit ?? undefined}
           onPriceHover={onPriceHover}
           onPriceDoubleClick={onPriceDoubleClick}
