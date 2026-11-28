@@ -86,6 +86,14 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
   const [showMonitorEditor, setShowMonitorEditor] = useState(false)
   const [priceAlertDraft, setPriceAlertDraft] = useState<PriceAlertDraft | null>(null)
   const [maximized, setMaximized] = useState(false)
+  // 日K 高度跟随视口: 弹窗 96vh 减去顶部信息条/页签/内边距后几乎占满剩余空间
+  const [viewportH, setViewportH] = useState(() => (typeof window === 'undefined' ? 900 : window.innerHeight))
+  useEffect(() => {
+    const onResize = () => setViewportH(window.innerHeight)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const dailyChartHeight = Math.max(700, Math.round(viewportH * 0.96) - 210)
   const qc = useQueryClient()
   const backdrop = useDialogBackdrop(onClose)
 
@@ -475,8 +483,8 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
               {view === 'daily' ? (
                 <StockPanel
                   symbol={symbol}
-                  height={780}
-                  visibleBars={90}
+                  height={dailyChartHeight}
+                  visibleBars={120}
                   dateRange={dateRange}
                   priceLines={monitorPriceLines}
                   onPriceDoubleClick={openPriceAlert}
