@@ -49,6 +49,45 @@ export interface OverlayMarker {
 /** 通达信公式里的参数 M（HHV/LLV 的窗口），默认 30。 */
 export const TDX_MAIN_WINDOW = 30
 
+/** 内置 TDX 主图默认源码 —— 与用户在通达信里的指标一致, 参数 M/MB/LBS/TOP/JLD/T/FT 由参数表注入。
+ *  说明：FINANCE / CAPITAL / 板块字符串函数在本平台无数据源, 已在源码里去掉对应行,
+ *  保留的是能真正算出来的部分（均线、通道、成本线、B/S 标注、连板价）。 */
+export const TDX_MAIN_FORMULA = `{五日均价线} M5:=MA(C,5),COLORRED,LINETHICK1;
+{21日均线} M21:=MA(C,21),COLORMAGENTA,LINETHICK1;
+{最高价的最高价} HHV_H:=HHV(H,M);
+{最低价的最低价} LLV_L:=LLV(L,M);
+{K线价格最高价与最低价的平均值} AVE_C:=(HHV_H+LLV_L)/2;
+{收盘价上穿均价} CROSS_UP:=CROSS(C,AVE_C);
+{成交量比昨天的大} VV:=V/REF(V,1)>1.5;
+{当下收盘价的获利盘比例} CLOSE_HLP_RATE:=WINNER(C);
+{最高位到最低位} DIFF_HH_LL:=(HHV_H-LLV_L);
+{最高位到收盘价} DIFF_HH_C:=(HHV_H-C),NODRAW;
+{收盘价到最低价} DIFF_C_LL:=(C-LLV_L);
+{周期内幅度} HH_LL_RATE:=-DIFF_HH_LL/HHV_H;
+{回调或跌幅} HH_C_RATE:=-DIFF_HH_C/HHV_H;
+{反弹或涨幅} LL_C_RATE:=DIFF_C_LL/LLV_L;
+{ST 股} ST:=NAMELIKE('ST')=1 OR NAMELIKE('*ST')=1 OR NAMELIKE('SST')=1 OR NAMELIKE('S*ST')=1;
+{日涨跌幅} ZFV:=IF(CODELIKE('300'),0.2,IF(ST,0.05,0.1)),NODRAW;
+{连板价} LBV:=C*POW((1+ZFV),LBS);
+{连板价的获利盘比率差} REQ_RATE:=WINNER(C*POW((ZFV+1),1))-WINNER(C);
+{连续几日收盘价小于均价} LXSY:=BARSLASTCOUNT(C<O);
+LXSYD1:=2;
+LXSYD2:=MB;
+{买点} MAY_BUY:=LXSY>LXSYD1 AND LXSY<LXSYD2 AND C<M21;
+{一个板的市值} SHIZHI:=REF(C,1)*POW((1+ZFV),TOP);
+{显示} 值:SHIZHI,NODRAW,COLORWHITE;
+{成本线} 中:COST(50),COLORWHITE,LINETHICK1;
+{前高} 高:HHV_H,COLORRED;
+{前低} 低:LLV_L,COLORWHITE,COLOR40FF00;
+{连板价} B:LBV,NODRAW,COLORRED;
+回:HH_C_RATE,NODRAW,COLORWHITE;
+弹:LL_C_RATE,NODRAW,COLORRED;
+{量能} HV:=HHV(V,FT),NODRAW,COLORWHITE;
+MVB:=HV/V,NODRAW;
+{涨停板} ZTB:=(C/REF(C,1)>1.19 OR C/REF(C,1)>1.09 OR (C/REF(C,1)>1.0495 AND ST)) AND CLOSE=HIGH;
+{买点标注} DRAWTEXT(MAY_BUY,0.95*C,'B'),COLORRED;
+{出货嫌疑} DRAWTEXT(MVB<T,1.05*C,'S'),COLORGREEN;`
+
 /** 通达信「参数设置」里的一行：参数名 / 最小值 / 最大值 / 默认值。 */
 export interface TdxParam {
   name: string
@@ -78,6 +117,10 @@ export interface TdxMainConfig {
   showMarkers: boolean
   /** 用法注释（通达信指标信息页底部那栏） */
   note: string
+  /** 主图公式源码（通达信「源码编辑」那页, 由后端公式引擎执行, 参数按名字注入） */
+  formula: string
+  /** true = 用源码求值（参数真正生效）; false = 用前端移植版画线 */
+  useFormula: boolean
 }
 
 export const DEFAULT_TDX_MAIN_CONFIG: TdxMainConfig = {
@@ -88,6 +131,8 @@ export const DEFAULT_TDX_MAIN_CONFIG: TdxMainConfig = {
   showCost: true,
   showMarkers: true,
   note: '',
+  formula: TDX_MAIN_FORMULA,
+  useFormula: true,
 }
 
 /** 取参数值：找不到或非数字时回退默认，并夹在 [min, max] 内 */
@@ -121,7 +166,19 @@ export function normalizeTdxMainConfig(raw: Partial<TdxMainConfig> | null | unde
     showCost: raw?.showCost ?? d.showCost,
     showMarkers: raw?.showMarkers ?? d.showMarkers,
     note: raw?.note ?? d.note,
+    formula: typeof raw?.formula === 'string' && raw.formula.trim() ? raw.formula : d.formula,
+    useFormula: raw?.useFormula ?? d.useFormula,
   }
+}
+
+/** 参数表 -> 公式引擎的 params 映射（全部行都注入, 公式里没用到也没关系） */
+export function tdxParamsMap(config: Partial<TdxMainConfig> | undefined): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const p of config?.params ?? DEFAULT_TDX_PARAMS) {
+    const v = Number(p.value)
+    if (p.name && Number.isFinite(v)) out[p.name.toUpperCase()] = v
+  }
+  return out
 }
 
 /** 前端 OVERLAY 注册键。 */
@@ -223,6 +280,8 @@ export function hasTdxMainData(bars: OverlayBar[]): boolean {
 
 export function tdxMainLines(bars: OverlayBar[], config?: Partial<TdxMainConfig>): OverlayLine[] {
   const cfg = normalizeTdxMainConfig(config)
+  // 源码模式：线全部由后端公式引擎算出来（见 TDX_MAIN_FORMULA + tdxParamsMap），这里不再画线
+  if (cfg.useFormula) return []
   const close = bars.map(b => b.close)
   const high = bars.map(b => b.high)
   const low = bars.map(b => b.low)
@@ -250,6 +309,8 @@ function consecutiveDownCount(bars: OverlayBar[]): number[] {
 export function tdxMainMarkers(bars: OverlayBar[], config?: Partial<TdxMainConfig>): OverlayMarker[] {
   const cfg = normalizeTdxMainConfig(config)
   if (!cfg.showMarkers || bars.length < 5) return []
+  // 源码模式：B/S 由公式里的 DRAWTEXT 给出（同样受「显示标记」勾选控制），这里不再算
+  if (cfg.useFormula) return []
   const buyMin = 3
   const buyMax = Math.round(tdxParam(cfg, 'MB', 7))
   const sellRatio = Math.max(1.1, tdxParam(cfg, 'T', 2))

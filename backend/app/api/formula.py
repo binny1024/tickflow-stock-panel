@@ -65,18 +65,19 @@ def eval_formula(req: EvalRequest, request: Request):
         raise HTTPException(404, f"{req.symbol} 该区间没有日线数据")
     df = df.sort("date")
     bars, dates = _bars_from_df(df)
-    try:
-        result = evaluate_formula(req.formula, bars, dates, req.params or None)
-    except FormulaError as e:
-        raise HTTPException(400, str(e)) from e
-    except Exception as e:  # noqa: BLE001
-        logger.warning("公式求值失败 %s: %s", req.symbol, e)
-        raise HTTPException(400, f"公式求值失败: {e}") from e
     name = None
     try:
         name = repo.get_name_map([req.symbol]).get(req.symbol)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        result = evaluate_formula(req.formula, bars, dates, req.params or None,
+                                  code=req.symbol, name=name)
+    except FormulaError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        logger.warning("公式求值失败 %s: %s", req.symbol, e)
+        raise HTTPException(400, f"公式求值失败: {e}") from e
     return {"symbol": req.symbol, "name": name, "dates": dates, **result}
 
 

@@ -1,0 +1,96 @@
+{五日均价线} M5:=MA(C,5),COLORRED,LINETHICK1;
+{21日均线} M21:=MA(C,21),COLORMAGENTA,LINETHICK1;
+{声明变量:=--------BEGIN}
+亿:=100000000;
+千万:=10000000;
+{实际流通股数,单位'亿'}
+SJLT:=FINANCE(46)/亿;
+{最高价的最高价}
+HHV_H:=HHV(H,M);
+{最低价的最低价}
+LLV_L:=LLV(L,M);
+{收盘价的最高价}
+HHV_C:=HHV(C,M);
+{收盘价的最低价}
+LLV_C:=LLV(C,M);
+{K线价格最高价与最低价的平均值}
+AVE_C:=(HHV_H+LLV_L)/2;
+{收盘价上穿均价}
+CROSS_UP:=CROSS(C,AVE_C);
+{成交量比昨天的大}
+VV:=V/REF(V,1)>1.5;
+{当下收盘价的获利盘比例,可作为选股指标}
+CLOSE_HLP_RATE:=WINNER(C);
+{最高位到最低位}
+DIFF_HH_LL:=(HHV_H-LLV_L);
+{最高位到收盘价}
+DIFF_HH_C:=(HHV_H-C),NODRAW;
+{收盘价到最低价}
+DIFF_C_LL:=(C-LLV_L);
+{收盘价比最低价的涨幅}
+SP:=C/LLV_L>1.05;
+{周期内最值之间的幅度,由高到低的比率}
+HH_LL_RATE:=-DIFF_HH_LL/HHV_H;
+{周期内最值之间的幅度,由低到高比率}
+LL_HH_RATE:=DIFF_HH_LL/LLV_L;
+{回调或跌幅}
+HH_C_RATE:=-DIFF_HH_C/HHV_H;
+{反弹或涨幅}
+LL_C_RATE:=DIFF_C_LL/LLV_L;
+{ST 股}
+ST:=NAMELIKE('ST')=1 OR NAMELIKE('*ST')=1 OR NAMELIKE('SST')=1 OR NAMELIKE('S*ST')=1 OR NAMELIKE('S ST')=1;
+{日涨跌幅}
+ZFV:=IF(CODELIKE('300'),0.2,IF(ST,0.05,0.1)),NODRAW;
+LBV:=C*POW((1+ZFV),LBS);
+{ 2 天跌五个点}
+DBV:=C*POW((1-0.1),1);
+{连板价的获利盘的比率-当下获利盘的比率}
+REQ_RATE:=WINNER(C*POW((ZFV+1),1))-WINNER(C);
+{行业信息}
+ZH:=STRCAT(HYBLOCK,GNBLOCK);
+SBL:=STRCAT(HYBLOCK,GNBLOCK);
+{连续几日收盘价小于均价}
+LXSY:=BARSLASTCOUNT(C<O);
+LXSYD1:=2;
+LXSYD2:=8;
+{连续收阴的天数在 在D1和D2之间}
+MAY_BUY:=LXSY>LXSYD1 AND LXSY<LXSYD2 AND C<M21;
+{市值}
+SHIZHI:=SJLT*C;
+{声明变量--------END}
+{========== 增加：红涨绿跌 实心K线 ==========}
+STICKLINE(C>=O,C,O,3,0),COLORRED;
+STICKLINE(C<O,C,O,3,0),COLORGREEN;
+STICKLINE(C>=O,H,L,0,0),COLORRED;
+STICKLINE(C<O,H,L,0,0),COLORGREEN;
+{=========================================}
+{显示-------}
+{一个板的上方筹码}
+值:SHIZHI,NODRAW,COLORWHITE;
+股:=SJLT,NODRAW,COLORRED;
+中:COST(50),COLORWHITE,LINETHICK1;
+{前高}
+高:HHV_H,COLORRED;
+{前低}
+低:LLV_L,COLORWHITE,COLOR40FF00;
+B:LBV,NODRAW,COLORRED;
+回:HH_C_RATE,NODRAW,COLORWHITE;
+弹:LL_C_RATE,NODRAW,COLORRED;
+{图标,量太大给个警示图标}
+HV:=HHV(V,600),COLORWHITE,NODRAW;
+MVB:=HV/V,NODRAW;
+DH:=H+0.2;
+{画线------------}
+{涨停板}
+ZTB:=(C/REF(C,1)>1.19 OR C/REF(C,1)>1.09 OR (C/REF(C,1)>1.0495 AND ST)) AND CLOSE=HIGH;
+STICKLINE(ZTB,C,O,3,0),COLORYELLOW;
+{画图标买点指示}
+DRAWTEXT(MAY_BUY,0.95*C,'B'),COLORRED;
+{出货嫌疑}
+DRAWTEXT(MVB < 2,1.05*C,'S'),COLORGREEN;
+{连板推演}
+STICKLINE(ISLASTBAR AND LBS>0,H,LBV,1,0),COLORRED;
+LLV_L2:=LLV(C,M);
+GD:=FINANCE(8);
+流通总股:=CAPITAL*100;
+持:ROUND(流通总股 / GD),COLORRED,NODRAW;

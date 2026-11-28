@@ -19,7 +19,7 @@ import {
   type StockInfo,
   type VolumeCompareConfig,
 } from '@/components/EChartsCandlestick'
-import { TDX_MAIN_KEY, tdxMainMarkers, DEFAULT_TDX_MAIN_CONFIG, normalizeTdxMainConfig, type TdxMainConfig } from '@/custom/tdx-main/overlay'
+import { TDX_MAIN_KEY, tdxMainMarkers, tdxParamsMap, DEFAULT_TDX_MAIN_CONFIG, normalizeTdxMainConfig, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
 const SUB_INFO_H = 16
 const SUB_GAP = 4
@@ -359,6 +359,54 @@ export function StockDailyKChart({
   }, [formulaQ.data, formulaText, rows])
 
   const stockInfo = kline.data?.stock_info
+  // ===== 内置 TDX 主图：源码模式也走同一个公式引擎, 参数表按名字注入 =====
+  const tdxFormulaActive = Boolean(
+    symbol && rows.length > 0 && activeIndicators.includes(TDX_MAIN_KEY)
+    && tdxConfig.useFormula && tdxConfig.formula.trim(),
+  )
+  const tdxParams = useMemo(() => tdxParamsMap(tdxConfig), [tdxConfig])
+  const tdxQ = useQuery({
+    queryKey: ['tdx-formula-eval', symbol, tdxConfig.formula, tdxParams, dateRange.start, dateRange.end],
+    queryFn: () => api.evalFormula({
+      symbol,
+      formula: tdxConfig.formula,
+      start: dateRange.start,
+      end: dateRange.end,
+      params: tdxParams,
+    }),
+    enabled: tdxFormulaActive,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const tdxOverlay = useMemo<FormulaOverlay | undefined>(() => {
+    const d = tdxQ.data
+    if (!tdxFormulaActive || !d?.lines?.length || rows.length === 0) return undefined
+    const rowIdx = new Map(rows.map((r, i) => [r.date, i]))
+    const lines = d.lines.map((l) => {
+      const values = new Array<number | null>(rows.length).fill(null)
+      d.dates.forEach((dt, k) => {
+        const i = rowIdx.get(dt)
+        if (i != null) values[i] = l.values[k] ?? null
+      })
+      return { name: l.name, color: l.color, style: l.style, width: l.width, values }
+    })
+    const markers = tdxConfig.showMarkers
+      ? (d.markers ?? [])
+        .map((m) => ({ index: rowIdx.get(m.date) ?? -1, text: m.text, price: m.price }))
+        .filter((m) => m.index >= 0)
+      : []
+    return { lines, markers }
+  }, [tdxQ.data, tdxFormulaActive, rows, tdxConfig.showMarkers])
+  // 手动公式 + TDX 主图 两条叠加管线合并后交给图表
+  const mergedOverlay = useMemo<FormulaOverlay | undefined>(() => {
+    const parts = [formulaOverlay, tdxOverlay].filter(Boolean) as FormulaOverlay[]
+    if (!parts.length) return undefined
+    return {
+      lines: parts.flatMap((p) => p.lines),
+      markers: parts.flatMap((p) => p.markers ?? []),
+    }
+  }, [formulaOverlay, tdxOverlay])
+
   const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? []), [kline.data?.rows])
   const projection = useMemo(() => buildProjection(rows, symbol, predictBars), [rows, symbol, predictBars])
   // 通达信主图公式的信号标记（B/S），随「TDX主图」开关一起显隐
@@ -543,7 +591,7 @@ export function StockDailyKChart({
           chipBand={chipBand}
           onChipBandChange={setChipBand}
           onHoverDate={showChips ? handleHoverDate : undefined}
-          formulaOverlay={formulaOverlay}
+          formulaOverlay={mergedOverlay}
           tdxConfig={tdxConfig}
         />
       )}
@@ -651,6 +699,39 @@ export function StockDailyKChart({
                   {label}
                 </label>
               ))}
+            </div>
+
+            <div className="mt-3">
+              <div className="mb-1 flex items-center gap-2">
+                <span className="text-[11px] font-medium text-foreground">源码编辑</span>
+                <span className="text-[10px] text-muted">后端公式引擎执行，参数按名字注入（改哪个参数都会重算）</span>
+                <label className="ml-auto flex items-center gap-1.5 cursor-pointer text-[10px] text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={tdxCfgDraft.useFormula}
+                    onChange={(e) => setTdxCfgDraft(d => ({ ...d, useFormula: e.target.checked }))}
+                    className="accent-[color:var(--accent)]"
+                  />
+                  用源码求值
+                </label>
+              </div>
+              <textarea
+                value={tdxCfgDraft.formula}
+                onChange={(e) => setTdxCfgDraft(d => ({ ...d, formula: e.target.value }))}
+                spellCheck={false}
+                className="h-40 w-full resize-y rounded border border-border bg-elevated p-2 font-mono text-[11px] leading-5 text-foreground outline-none focus:border-accent"
+              />
+              {(tdxQ.data?.warnings?.length ?? 0) > 0 && (
+                <div className="mt-1 space-y-0.5 text-[10px] text-warning">
+                  {tdxQ.data?.warnings.map((w) => <div key={w}>· {w}</div>)}
+                </div>
+              )}
+              <button
+                onClick={() => setTdxCfgDraft(d => ({ ...d, formula: DEFAULT_TDX_MAIN_CONFIG.formula }))}
+                className="mt-1 text-[10px] text-muted hover:text-accent"
+              >
+                恢复官方公式
+              </button>
             </div>
 
             <div className="mt-3">

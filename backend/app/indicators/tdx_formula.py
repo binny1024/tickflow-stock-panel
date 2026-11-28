@@ -177,8 +177,8 @@ class _Parser:
                 self.i += 2
                 expr = self.parse_expr()
                 stmt = Statement(name=name, output=(nxt != ":="), expr=expr)
-                if stmt.output:
-                    self.parse_modifiers(stmt)
+                # 通达信里 `:=` 也能跟修饰词 (M5:=MA(C,5),COLORRED,LINETHICK1;), 一并吃掉
+                self.parse_modifiers(stmt)
                 return stmt
         expr = self.parse_expr()
         stmt = Statement(name=None, output=False, expr=expr)
@@ -197,8 +197,14 @@ class _Parser:
                     # COLORRGB(r,g,b) 这类调用: 跳过括号参数
                     while self.peek_value() not in {",", ";", None}:
                         self.next()
-                elif isinstance(mod, str) and re.fullmatch(r"#?\w+", mod):
-                    stmt.color = _COLOR_MODS.get(upper)
+                else:
+                    hexpart = upper[5:]
+                    if re.fullmatch(r"[0-9A-F]{6}", hexpart):
+                        # 通达信 COLORxxYYZZ 是 BGR 顺序
+                        b, g, r = hexpart[0:2], hexpart[2:4], hexpart[4:6]
+                        stmt.color = f"#{r}{g}{b}"
+                    elif _COLOR_MODS.get(upper):
+                        stmt.color = _COLOR_MODS[upper]
             elif upper in _STYLE_MODS:
                 stmt.style = _STYLE_MODS[upper]
             elif re.fullmatch(r"LINETHICK\d", upper):
@@ -207,8 +213,6 @@ class _Parser:
                 stmt.nodraw = True
             elif upper in {"VOLSTICK", "STICK", "CROSSDOTSTICK"}:
                 pass  # 蜡烛/柱状绘制在 K 线上已有, 忽略
-            elif upper.startswith("COLOR"):
-                stmt.color = _COLOR_MODS.get(upper)
             else:
                 # 未知修饰 (如 ALERT) 直接忽略
                 pass
@@ -404,7 +408,10 @@ def _series(names: dict, key: str) -> np.ndarray:
 
 
 class _Evaluator:
-    def __init__(self, n: int, columns: dict[str, np.ndarray], dates: list[str]):
+    def __init__(self, n: int, columns: dict[str, np.ndarray], dates: list[str], code: str = "", name: str = ""):
+        self.n = n
+        self.code = (code or "").upper()
+        self.stock_name = (name or "").upper()
         self.n = n
         self.cols = {k.upper(): v for k, v in columns.items()}
         self.dates = dates
@@ -439,6 +446,10 @@ class _Evaluator:
             if target == "VOLUME":
                 arr = arr / TURNOVER_UNIT
             return arr
+        # 通达信里以裸标识符出现的常量: 外部数据缺失时按 NaN 降级, 不炸整条公式
+        if key in {"CAPITAL", "VOLINST", "TOTALCAPITAL", "HSTOTAL"}:
+            self.warn(f"{key} 股本数据不在本平台行情里, 返回 NaN")
+            return np.full(self.n, np.nan)
         raise FormulaError(f"未知变量 {name} (行情里没有这个字段)")
 
     # --- 求值主循环 ---
@@ -562,6 +573,34 @@ class _Evaluator:
                     return np.full(self.n, np.nan)
                 return np.arange(self.n, dtype=float) - float(first[0])
             return out
+        if upper == "BARSLASTCOUNT":
+            cond = self.arg(args, 0)
+            out = np.zeros(self.n)
+            run = 0.0
+            for i, v in enumerate(cond):
+                run = run + 1.0 if (v and not np.isnan(v)) else 0.0
+                out[i] = run
+            return out
+        if upper == "ISLASTBAR":
+            out = np.zeros(self.n)
+            if self.n:
+                out[-1] = 1.0
+            return out
+        if upper in {"CODELIKE", "NAMELIKE"}:
+            if not args or args[0].kind != "str":
+                raise FormulaError(f"{name}() 需要字符串参数, 例如 CODELIKE('300')")
+            pattern = str(args[0].value).upper()
+            if upper == "CODELIKE":
+                hit = 1.0 if pattern and self.code.startswith(pattern) else 0.0
+            else:
+                hit = 1.0 if pattern and pattern in self.stock_name else 0.0
+            return np.full(self.n, hit)
+        if upper in {"CAPITAL"}:
+            self.warn("CAPITAL() 流通股本不在本平台行情里, 返回 NaN")
+            return np.full(self.n, np.nan)
+        if upper in {"STRCAT", "CON2STR", "STRCMP", "STRLEN", "STRFIND", "TOSTRING", "VAR2STR"}:
+            self.warn(f"{upper}() 是字符串函数, 本平台只画数值, 返回 NaN")
+            return np.full(self.n, np.nan)
         if upper in {"MAX", "MIN"}:
             a, b = self.arg(args, 0), self.arg(args, 1)
             return np.fmax(a, b) if upper == "MAX" else np.fmin(a, b)
@@ -647,6 +686,9 @@ class _Evaluator:
 
     # --- 绘图 ---
     def draw(self, upper: str, args: list[Expr]) -> None:
+        if upper == "DRAWTEXT_FIX":
+            self.warn("DRAWTEXT_FIX 固定位置文字暂不支持, 已忽略")
+            return
         if upper in {"STICKLINE", "DRAWLINE"}:
             self.warn(f"{upper} 暂不支持绘制, 已忽略")
             return
@@ -679,11 +721,14 @@ def evaluate_formula(
     bars: dict[str, list],
     dates: list[str] | None = None,
     params: dict[str, float] | None = None,
+    code: str | None = None,
+    name: str | None = None,
 ) -> dict:
     """把公式跑在一段 K 线上。
 
     bars: {"open"/"high"/"low"/"close"/"volume"/"amount"/...: list}
     dates: 与 bars 等长的日期字符串
+    code/name: 股票代码与名称, 供 CODELIKE()/NAMELIKE() 使用
     返回: {"lines": [...], "markers": [...], "warnings": [...], "names": [...]}
     """
     program = parse_formula(src)
@@ -693,7 +738,7 @@ def evaluate_formula(
     cols: dict[str, np.ndarray] = {}
     for k, v in bars.items():
         cols[k.upper()] = np.asarray([np.nan if x is None else float(x) for x in v], dtype=float)
-    ev = _Evaluator(n, cols, dates or [""] * n)
+    ev = _Evaluator(n, cols, dates or [""] * n, code=code or "", name=name or "")
     # 通达信「参数」: 外部传入的常量先注入环境, 公式里可直接引用 (如 MA(C,N))
     for pname, pval in (params or {}).items():
         try:
