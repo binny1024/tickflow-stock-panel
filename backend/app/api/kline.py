@@ -786,6 +786,31 @@ def get_minute_range(
     }
 
 
+def _live_minute_rows(symbol: str, trade_date: date, asset_type: str):
+    """本地无分钟数据时的补拉链: 选股通/东财(免费) → TickFlow(需 Pro+)。
+
+    返回 (df, source), source 取值 local/live/xuangubao/eastmoney/none。
+    """
+    import polars as pl
+    from app.services import alt_minute
+
+    if asset_type != "index":
+        try:
+            df, source = alt_minute.fetch_minute(symbol, trade_date)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("alt minute source failed for %s %s: %s", symbol, trade_date, e)
+            df, source = pl.DataFrame(), "none"
+        if not df.is_empty():
+            return df, source
+
+    try:
+        df = kline_sync.fetch_minute_single(symbol, trade_date, asset_type=asset_type)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("tickflow minute fetch failed for %s %s: %s", symbol, trade_date, e)
+        df = pl.DataFrame()
+    return df, ("live" if not df.is_empty() else "none")
+
+
 @router.get("/minute")
 def get_minute(
     request: Request,
@@ -824,7 +849,7 @@ def get_minute(
     if trade_date is None:
         # 本地无任何分钟K，尝试从 TickFlow 拉取当天
         trade_date = cn_today()
-        df = kline_sync.fetch_minute_single(symbol, trade_date, asset_type=asset_type)
+        df, src = _live_minute_rows(symbol, trade_date, asset_type)
         price_limit = _get_price_limit_info(
             repo, symbol, trade_date, asset_type, stock_name,
         )
@@ -833,7 +858,7 @@ def get_minute(
         ).get(trade_date)
         return {
             "symbol": symbol, "name": stock_name, "stock_info": stock_info,
-            "date": str(trade_date), "rows": df.to_dicts(), "source": "live",
+            "date": str(trade_date), "rows": df.to_dicts(), "source": src,
             "asset_type": asset_type,
             "price_limit": price_limit,
             "prev_close": prev_close,
@@ -875,12 +900,12 @@ def get_minute(
             "prev_close": prev_close,
         }
 
-    # 本地不完整或无数据 → 从 TickFlow 实时拉取
-    live_df = kline_sync.fetch_minute_single(symbol, trade_date, asset_type=asset_type)
+    # 本地不完整或无数据 → 选股通/东财补拉, 再回退 TickFlow(需 Pro+)
+    live_df, src = _live_minute_rows(symbol, trade_date, asset_type)
     return {
         "symbol": symbol, "name": stock_name, "stock_info": stock_info,
         "date": str(trade_date), "rows": live_df.to_dicts(),
-        "source": "live" if not live_df.is_empty() else "none",
+        "source": src,
         "asset_type": asset_type,
         "price_limit": price_limit,
         "prev_close": prev_close,

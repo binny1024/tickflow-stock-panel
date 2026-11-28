@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     # TickFlow
     tickflow_api_key: str = Field(default="", description="留空启用 free 模式")
 
+    # 备用分钟数据源(选股通/选股宝) 登录态 token
+    xuangutong_token: str = Field(default="", description="选股通 X-Ivanka-Token, 留空则只用东财")
+
     # AI
     ai_provider: str = "openai_compat"
     ai_base_url: str = "https://api.zhaji.dev/v1"
