@@ -28,6 +28,7 @@ class EvalRequest(BaseModel):
     end: Optional[date] = None
     market: str = "cn"
     asset_type: Optional[str] = None
+    params: dict[str, float] = {}
 
 
 class ScreenRequest(BaseModel):
@@ -38,6 +39,7 @@ class ScreenRequest(BaseModel):
     as_of: Optional[date] = None
     asset_type: str = "stock"
     market: str = "cn"
+    params: dict[str, float] = {}
 
 
 def _bars_from_df(df: pl.DataFrame) -> tuple[dict[str, list], list[str]]:
@@ -64,7 +66,7 @@ def eval_formula(req: EvalRequest, request: Request):
     df = df.sort("date")
     bars, dates = _bars_from_df(df)
     try:
-        result = evaluate_formula(req.formula, bars, dates)
+        result = evaluate_formula(req.formula, bars, dates, req.params or None)
     except FormulaError as e:
         raise HTTPException(400, str(e)) from e
     except Exception as e:  # noqa: BLE001
@@ -109,7 +111,7 @@ def screen_by_formula(req: ScreenRequest, request: Request):
     for (symbol,), g in df.sort(["symbol", "date"]).group_by(["symbol"], maintain_order=True):
         bars, dates = _bars_from_df(g)
         try:
-            res = evaluate_formula(req.formula, bars, dates)
+            res = evaluate_formula(req.formula, bars, dates, req.params or None)
         except Exception as e:  # noqa: BLE001
             errors += 1
             last_msg = str(e)

@@ -42,6 +42,18 @@ export const storage = {
   /** 个股日K「公式主图」: 用户粘贴的通达信公式源码 (空=不启用) */
   stockFormulaMain:     kv<string>('stock_formula_main'),
 
+  /** 公式主图的参数串, 如 N=20,M=60 */
+  stockFormulaParams:   kv<string>('stock_formula_params'),
+
+  /** 通达信公式收藏夹 (主图 / 选股 共用) */
+  stockFormulaLib:      kv<unknown[]>('stock_formula_lib'),
+
+  /** 最近用过的公式 (主图) */
+  stockFormulaRecentMain:   kv<unknown[]>('stock_formula_recent_main'),
+
+  /** 最近用过的公式 (选股) */
+  stockFormulaRecentScreen: kv<unknown[]>('stock_formula_recent_screen'),
+
   /** 个股详情多日分时周期 */
   stockPreviewIntradayDays: kv<number>('stock_preview_intraday_days'),
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { X, Play } from 'lucide-react'
 import { api } from '@/lib/api'
 import { toast } from '@/components/Toast'
+import { parseParams, listFormulas, listRecent, saveFormula, pushRecent } from '@/lib/formulaLib'
 
 type Row = {
   symbol: string
@@ -35,6 +36,9 @@ export function FormulaScreenerDialog({
   onPick: (symbol: string, name?: string) => void
 }) {
   const [text, setText] = useState('')
+  const [params, setParams] = useState('')
+  const [saveName, setSaveName] = useState('')
+  const [libTick, setLibTick] = useState(0)
   const [scope, setScope] = useState<'pool' | 'all'>('all')
   const [limit, setLimit] = useState(60)
   const [running, setRunning] = useState(false)
@@ -57,7 +61,9 @@ export function FormulaScreenerDialog({
         pool: scope === 'pool' && pool.length ? pool : undefined,
         as_of: asOf || undefined,
         asset_type: assetType,
+        params: parseParams(params),
       })
+      pushRecent('screen', text, params)
       setRes({ matched: r.matched, errors: r.errors, error_sample: r.error_sample, rows: r.rows, as_of: r.as_of })
       if (r.errors > 0) toast(`${r.errors} 只计算失败：${r.error_sample ?? ''}`, 'error')
     } catch (e: any) {
@@ -95,6 +101,65 @@ export function FormulaScreenerDialog({
             className="w-full h-28 px-3 py-2 rounded-btn bg-elevated border border-border font-mono text-xs text-foreground
               focus:outline-none focus:border-accent resize-y"
           />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-muted">参数</span>
+            <input
+              value={params}
+              onChange={e => setParams(e.target.value)}
+              placeholder="N=20,M=60（公式里直接写 MA(C,N)）"
+              className="h-6 w-56 px-2 rounded bg-elevated border border-border font-mono text-[11px] text-foreground
+                focus:outline-none focus:border-accent"
+            />
+            <span className="text-[11px] text-muted">名称</span>
+            <input
+              value={saveName}
+              onChange={e => setSaveName(e.target.value)}
+              placeholder="保存为…"
+              className="h-6 w-32 px-2 rounded bg-elevated border border-border text-[11px] text-foreground
+                focus:outline-none focus:border-accent"
+            />
+            <button
+              onClick={() => {
+                if (!text.trim()) return
+                saveFormula('screen', saveName, text, params)
+                setLibTick(v => v + 1)
+                setSaveName('')
+              }}
+              className="h-6 px-2 rounded bg-elevated text-[10px] text-secondary hover:text-accent transition-colors cursor-pointer"
+            >
+              保存到公式库
+            </button>
+          </div>
+          {(() => {
+            void libTick
+            const saved = listFormulas('screen')
+            const recent = listRecent('screen')
+            if (!saved.length && !recent.length) return null
+            return (
+              <div className="flex flex-wrap items-center gap-1">
+                {saved.map(f => (
+                  <button
+                    key={f.id}
+                    title={f.text}
+                    onClick={() => { setText(f.text); setParams(f.params); setSaveName(f.name) }}
+                    className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] text-accent hover:bg-accent/20"
+                  >
+                    ★ {f.name}
+                  </button>
+                ))}
+                {recent.slice(0, 4).map((f, i) => (
+                  <button
+                    key={f.id}
+                    title={f.text}
+                    onClick={() => { setText(f.text); setParams(f.params) }}
+                    className="max-w-[220px] truncate rounded-full border border-border bg-elevated px-2 py-0.5 text-[10px] text-muted hover:text-foreground"
+                  >
+                    最近 {i + 1}: {f.text.slice(0, 24)}
+                  </button>
+                ))}
+              </div>
+            )
+          })()}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] text-muted">示例</span>
             {PRESETS.map(p => (

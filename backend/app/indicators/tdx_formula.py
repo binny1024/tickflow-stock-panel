@@ -678,6 +678,7 @@ def evaluate_formula(
     src: str,
     bars: dict[str, list],
     dates: list[str] | None = None,
+    params: dict[str, float] | None = None,
 ) -> dict:
     """把公式跑在一段 K 线上。
 
@@ -693,6 +694,12 @@ def evaluate_formula(
     for k, v in bars.items():
         cols[k.upper()] = np.asarray([np.nan if x is None else float(x) for x in v], dtype=float)
     ev = _Evaluator(n, cols, dates or [""] * n)
+    # 通达信「参数」: 外部传入的常量先注入环境, 公式里可直接引用 (如 MA(C,N))
+    for pname, pval in (params or {}).items():
+        try:
+            ev.env[str(pname).strip().upper()] = np.full(n, float(pval))
+        except (TypeError, ValueError):
+            ev.warnings.append(f"参数 {pname}={pval} 不是数字, 已忽略")
 
     for st in program.statements:
         if st.expr.kind == "call" and str(st.expr.value).upper() in {

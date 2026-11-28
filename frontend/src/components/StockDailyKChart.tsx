@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, type KlineRow } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { storage } from '@/lib/storage'
+import { parseParams, listFormulas, listRecent, saveFormula, pushRecent } from '@/lib/formulaLib'
 import {
   EChartsCandlestick,
   OVERLAY_INDICATORS,
@@ -191,6 +192,9 @@ export function StockDailyKChart({
   const [formulaOpen, setFormulaOpen] = useState(false)
   const [formulaDraft, setFormulaDraft] = useState<string>(() => storage.stockFormulaMain.get('') ?? '')
   const [formulaWarn, setFormulaWarn] = useState<string[]>([])
+  const [formulaParams, setFormulaParams] = useState<string>(() => storage.stockFormulaParams.get('') ?? '')
+  const [formulaLibTick, setFormulaLibTick] = useState(0)
+  const [formulaSaveName, setFormulaSaveName] = useState('')
 
   // 预测涨停K线根数: 0=关闭, 1~5 (localStorage 持久化)
   const [predictBars, setPredictBars] = useState<number>(() => {
@@ -312,8 +316,14 @@ export function StockDailyKChart({
   }, [chipsFromSeries, chipsQuery.data, showChips])
   // 公式求值 (后端 /api/formula/eval), 只在粘贴了公式时请求
   const formulaQ = useQuery({
-    queryKey: ['formula-eval', symbol, formulaText, dateRange.start, dateRange.end],
-    queryFn: () => api.evalFormula({ symbol, formula: formulaText, start: dateRange.start, end: dateRange.end }),
+    queryKey: ['formula-eval', symbol, formulaText, formulaParams, dateRange.start, dateRange.end],
+    queryFn: () => api.evalFormula({
+      symbol,
+      formula: formulaText,
+      start: dateRange.start,
+      end: dateRange.end,
+      params: parseParams(formulaParams),
+    }),
     enabled: !!symbol && !!formulaText.trim() && rows.length > 0,
     staleTime: 5 * 60_000,
     retry: false,
@@ -540,6 +550,63 @@ export function StockDailyKChart({
               placeholder={"例如：\nM5:MA(C,5),COLORRED;\nM21:MA(C,21),COLORMAGENTA;\n高:HHV(H,30),COLORYELLOW,DOTLINE;\n低:LLV(L,30),COLORGREEN;"}
               className="h-64 w-full resize-y rounded border border-border bg-elevated p-2 font-mono text-[12px] leading-5 text-foreground outline-none focus:border-accent"
             />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="text-[10px] text-muted">参数</span>
+              <input
+                value={formulaParams}
+                onChange={(e) => setFormulaParams(e.target.value)}
+                placeholder="N=20,M=60（公式里可直接写 MA(C,N)）"
+                className="h-6 w-56 rounded border border-border bg-elevated px-2 font-mono text-[11px] text-foreground outline-none focus:border-accent"
+              />
+              <span className="text-[10px] text-muted">名称</span>
+              <input
+                value={formulaSaveName}
+                onChange={(e) => setFormulaSaveName(e.target.value)}
+                placeholder="保存为…"
+                className="h-6 w-32 rounded border border-border bg-elevated px-2 text-[11px] text-foreground outline-none focus:border-accent"
+              />
+              <button
+                onClick={() => {
+                  if (!formulaDraft.trim()) return
+                  saveFormula('main', formulaSaveName, formulaDraft, formulaParams)
+                  setFormulaLibTick(v => v + 1)
+                  setFormulaSaveName('')
+                }}
+                className="h-6 rounded bg-elevated px-2 text-[10px] text-secondary hover:text-accent"
+              >
+                保存到公式库
+              </button>
+            </div>
+            {(() => {
+              const saved = listFormulas('main')
+              const recent = listRecent('main')
+              void formulaLibTick
+              if (!saved.length && !recent.length) return null
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  {saved.map(f => (
+                    <button
+                      key={f.id}
+                      title={f.text}
+                      onClick={() => { setFormulaDraft(f.text); setFormulaParams(f.params); setFormulaSaveName(f.name) }}
+                      className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] text-accent hover:bg-accent/20"
+                    >
+                      ★ {f.name}
+                    </button>
+                  ))}
+                  {recent.slice(0, 4).map((f, i) => (
+                    <button
+                      key={f.id}
+                      title={f.text}
+                      onClick={() => { setFormulaDraft(f.text); setFormulaParams(f.params) }}
+                      className="max-w-[220px] truncate rounded-full border border-border bg-elevated px-2 py-0.5 text-[10px] text-muted hover:text-foreground"
+                    >
+                      最近 {i + 1}: {f.text.slice(0, 24)}
+                    </button>
+                  ))}
+                </div>
+              )
+            })()}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {([
                 ['主图示例', 'M5:MA(C,5),COLORRED;\nM21:MA(C,21),COLORMAGENTA;\n高:HHV(H,30),COLORYELLOW,DOTLINE;\n低:LLV(L,30),COLORGREEN;\n中:COST(50),COLORWHITE,DOTLINE;\nB:=COUNT(C<O,3)>=2 AND C<M21;\nDRAWTEXT(B,0.95*C,\'B\');'],
@@ -568,6 +635,8 @@ export function StockDailyKChart({
                   const text = formulaDraft.trim()
                   setFormulaText(text)
                   storage.stockFormulaMain.set(text)
+                  storage.stockFormulaParams.set(formulaParams)
+                  pushRecent('main', text, formulaParams)
                   setFormulaWarn(formulaQ.data?.warnings ?? [])
                   if (text) setFormulaOpen(false)
                 }}
@@ -580,6 +649,7 @@ export function StockDailyKChart({
                   setFormulaDraft('')
                   setFormulaText('')
                   storage.stockFormulaMain.set('')
+                  storage.stockFormulaParams.set('')
                   setFormulaOpen(false)
                 }}
                 className="rounded bg-elevated px-3 py-1 text-xs text-muted hover:text-foreground"
