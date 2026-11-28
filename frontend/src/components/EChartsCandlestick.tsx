@@ -45,6 +45,13 @@ export interface ChipDistribution {
   levels: ChipLevel[]
   peak_price?: number
   peak_pct?: number
+  /** 最新收盘价, 用于区分获利盘/套牢盘着色 */
+  close?: number | null
+  /** 获利盘占比 (筹码在现价下方的比例) */
+  profit_ratio?: number | null
+  cost5?: number | null
+  cost50?: number | null
+  cost95?: number | null
 }
 
 export interface ChartMarker {
@@ -707,7 +714,7 @@ function buildOption(
       gridIndex: chipGridIdx,
       min: lo - pad,
       max: hi + pad,
-      name: '筹码',
+      name: chips!.profit_ratio != null ? `筹码 获利${chips!.profit_ratio.toFixed(0)}%` : '筹码',
       nameLocation: 'end',
       nameGap: 4,
       nameTextStyle: { color: CT().text, fontSize: 9, fontFamily: 'JetBrains Mono, monospace' },
@@ -733,13 +740,26 @@ function buildOption(
       barWidth: 3,
       silent: true,
       itemStyle: {
+        // 现价下方 = 获利盘(红), 上方 = 套牢盘(蓝); 筹码峰加亮
         color: (params: any) => {
-          const price = params?.data?.[1]
+          const price = Number(params?.data?.[1])
+          const close = chips?.close
           const isPeak = chips?.peak_price != null && Number.isFinite(price)
             && Math.abs(price - chips.peak_price) <= 0.005
-          return isPeak ? 'rgba(250,204,21,0.95)' : 'rgba(96,165,250,0.65)'
+          const profit = Number.isFinite(close) && price <= close!
+          if (isPeak) return profit ? 'rgba(255,120,110,0.98)' : 'rgba(125,190,255,0.98)'
+          return profit ? 'rgba(240,68,56,0.62)' : 'rgba(96,165,250,0.60)'
         },
       },
+      markLine: chips!.close != null && Number.isFinite(chips!.close)
+        ? {
+            silent: true,
+            symbol: 'none',
+            data: [{ yAxis: chips!.close }],
+            lineStyle: { color: CT().text, type: 'dashed', width: 1, opacity: 0.85 },
+            label: { show: true, position: 'end', formatter: '现价', color: CT().text, fontSize: 9 },
+          }
+        : undefined,
       animation: false,
     })
   }

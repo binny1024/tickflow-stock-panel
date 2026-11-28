@@ -1903,6 +1903,12 @@ export const api = {
       levels: { price: number; pct: number }[]
       peak_price?: number
       peak_pct?: number
+      close?: number | null
+      profit_ratio?: number | null
+      cost5?: number | null
+      cost50?: number | null
+      cost95?: number | null
+      model?: 'triangular'
       source?: 'local' | 'none'
     }>(
       `/api/kline/chips?symbol=${encodeURIComponent(symbol)}${dateStr ? `&date=${encodeURIComponent(dateStr)}` : ''}`,
