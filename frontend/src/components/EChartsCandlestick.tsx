@@ -637,6 +637,7 @@ function buildOption(
   compact: boolean,
   activeIndicators: string[],
   containerHeight: number,
+  containerWidth: number,
   infoIdx: number,
   linkedPrice: number | null | undefined,
   volumeCompare: VolumeCompareConfig,
@@ -764,8 +765,23 @@ function buildOption(
   const projMin = Number.isFinite(pxLo) ? pxLo - pxPad : undefined
   const projMax = Number.isFinite(pxHi) ? pxHi + pxPad : undefined
 
-  // 主图右边界: 开预测区时再让出 12% 宽度 (筹码列 23% 之外)
-  const mainRight = projOn ? (chipsOn ? '34%' : '12%') : (chipsOn ? '23%' : right)
+  // 预测区宽度: 按「5~6 根真实蜡烛」的宽度算, 让预测K线和成交量柱跟真实柱一样粗
+  const W = Math.max(containerWidth || 0, 320)
+  const existRightPx = chipsOn ? W * 0.23 : right
+  const plotAvailPx = Math.max(W - left - existRightPx, 120)
+  const realSlots = 60 // 主图初始可见根数 (与 visibleBars 默认值一致)
+  const nProj = projection?.length ?? 0
+  const zonePx = projOn ? plotAvailPx * (nProj + 2) / (realSlots + nProj + 2) : 0
+  const zonePct = zonePx / W * 100
+  // 主图右边界: 开预测区时让出 zonePct + 一点间隔
+  const mainRight = chipsOn
+    ? `${23 + zonePct + 0.6}%`
+    : `${(right / W * 100) + zonePct + 0.6}%`
+  // 预测区: 卡在主图右侧、筹码列 (78%) 左侧
+  const projLeft = chipsOn ? `${78 - zonePct - 0.6}%` : `${100 - zonePct - 0.5}%`
+  const projRight = chipsOn ? '22%' : 4
+  // 预测K线/量柱的柱宽: 让柱体像素宽度 ≈ 真实柱 (0.6 个类目)
+  const projBarPct = nProj > 0 ? `${Math.max(18, (0.6 * nProj / (nProj + 2)) * 100)}%` : '40%'
 
   // ===== grid 0: K线主图 =====
   grids.push({ left, right: mainRight, top: topPad, height: candleAvail })
@@ -1146,8 +1162,6 @@ function buildOption(
   // ===== 预测区: 独立 grid, 卡在主图右侧、筹码列左侧, 预测K线再也不会压进筹码 =====
   if (projOn && projection) {
     const projGridIdx = grids.length
-    const projLeft = chipsOn ? '66%' : '88%'
-    const projRight = chipsOn ? '22%' : 8
     grids.push({
       left: projLeft, right: projRight, top: topPad, height: candleAvail,
       show: true, borderColor: 'rgba(148,163,184,0.3)', borderWidth: 1,
@@ -1161,7 +1175,7 @@ function buildOption(
     const projYIdx = yAxes.length
     yAxes.push({
       gridIndex: projGridIdx,
-      scale: false, min: projMin, max: projMax, boundaryGap: [0.03, 0.03],
+      scale: false, min: projMin, max: projMax, boundaryGap: [0, 0],
       axisLine: { show: false }, axisTick: { show: false },
       axisLabel: { show: false }, splitLine: { show: false },
     })
@@ -1190,7 +1204,7 @@ function buildOption(
           borderType: 'dashed',
         },
       })),
-      barWidth: '52%',
+      barWidth: projBarPct,
       animation: false,
       markPoint: { silent: true, animation: false, data: projMarkPoints },
     })
@@ -1224,7 +1238,7 @@ function buildOption(
       type: 'bar',
       xAxisIndex: projVolXIdx, yAxisIndex: projVolYIdx,
       data: projection.map(p => p.volume ?? 0),
-      barWidth: '52%',
+      barWidth: projBarPct,
       animation: false,
       itemStyle: {
         color: 'rgba(240,68,56,0.16)',
@@ -1239,7 +1253,7 @@ function buildOption(
   if (projOn && projection) {
     infoGraphics.push({
       type: 'text',
-      left: chipsOn ? '66%' : '88%',
+      left: chipsOn ? `${78 - zonePct - 0.6}%` : `${100 - zonePct - 0.5}%`,
       top: Math.max(topPad - 14, 0),
       style: {
         text: `预测区 · ${projection.length}板`,
@@ -1443,8 +1457,10 @@ export function EChartsCandlestick({
       const chgPct = (chg / prev.close * 100)
       html += `<span style="color:${clr};margin-left:8px">${isUp ? '+' : ''}${chgPct.toFixed(2)}%</span>`
     }
+    html += `<span style="color:${CT().text};margin-left:8px">量</span>`
+    html += `<span style="color:${CT().text}">${fmtVol(d.volume)}</span>`
     if (turnoverRate != null) {
-      html += `<span style="color:${CT().text}">换手</span>`
+      html += `<span style="color:${CT().text};margin-left:8px">换手</span>`
       html += `<span style="color:${CT().text}">${turnoverRate.toFixed(2)}%</span>`
     }
     html += `</div>`
@@ -1670,7 +1686,7 @@ export function EChartsCandlestick({
       ranges,
       priceLines,
       showMA, compactRef.current,
-      activeIndicators, chartHeight,
+      activeIndicators, chartHeight, chart.getWidth(),
       infoIdxRef.current,
       linkedPrice,
       volumeCompare,
