@@ -42,7 +42,7 @@ export function StockIntradayChart({
   })
 
   const fetchMinute = useMutation({
-    mutationFn: () => api.syncMinuteSingle(symbol),
+    mutationFn: () => api.syncMinuteSingle(symbol, undefined, date ?? undefined),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['kline-minute', symbol] })
       qc.invalidateQueries({ queryKey: QK.klineMinute(symbol, date ?? '') })

@@ -1983,11 +1983,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ ...(days ? { days } : {}), ...(extend ? { extend: true } : {}) }),
     }),
-  syncMinuteSingle: (symbol: string, days?: number) =>
-    request<{ status: string; symbol: string; rows: number }>('/api/kline/sync_minute_single', {
-      method: 'POST',
-      body: JSON.stringify({ symbol, ...(days != null ? { days } : {}) }),
-    }),
+  syncMinuteSingle: (symbol: string, days?: number, date?: string) =>
+    request<{ status: string; symbol: string; rows: number; source?: string; note?: string }>(
+      '/api/kline/sync_minute_single',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          symbol,
+          ...(days != null ? { days } : {}),
+          ...(date ? { date } : {}),
+        }),
+      },
+    ),
   clearMinute: () =>
     request<{ status: string; removed: number }>('/api/kline/clear_minute', {
       method: 'POST',

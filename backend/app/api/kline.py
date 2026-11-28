@@ -1077,7 +1077,48 @@ async def sync_minute_single(request: Request, body: dict):
         raise HTTPException(status_code=400, detail="指数分钟K不支持落库同步 (指数分钟数据走 /api/index/minute 实时读取)")
 
     if not _minute_allowed(capset):
-        raise HTTPException(status_code=403, detail="需要 Pro+ 权限")
+        # 免费档(自建部署)不再拦截: 直接走免费分时源(选股通/东财)取数, 只是不落库。
+        # 免费源只覆盖最近 5 个交易日, 更早的日期拿不到就返回 rows=0, 由前端展示说明。
+        import datetime as _dt
+
+        from app.services import alt_minute
+
+        raw_date = body.get("date")
+        target_days: list[date] = []
+        if raw_date:
+            try:
+                target_days = [date.fromisoformat(str(raw_date)[:10])]
+            except ValueError:
+                raise HTTPException(status_code=400, detail="date 格式应为 YYYY-MM-DD")
+        else:
+            want = requested_days if requested_days is not None else 5
+            want = min(max(want, 1), 5)
+            day = _dt.date.today()
+            while len(target_days) < want and (day - _dt.date.today()).days > -14:
+                if day.weekday() < 5:
+                    target_days.append(day)
+                day -= _dt.timedelta(days=1)
+
+        fetched = 0
+        hit_source = "none"
+        for d in target_days:
+            try:
+                df, src = alt_minute.fetch_minute(symbol, d)
+            except Exception as e:  # noqa: BLE001
+                logger.warning("free minute fetch failed for %s %s: %s", symbol, d, e)
+                df, src = None, "none"
+            if df is not None and not df.is_empty():
+                fetched += df.height
+                if hit_source == "none":
+                    hit_source = src
+
+        return {
+            "status": "free",
+            "symbol": symbol,
+            "rows": fetched,
+            "source": hit_source,
+            "note": "免费档: 已用选股通/东财实时取数, 未落库(免费源仅覆盖最近5个交易日)",
+        }
 
     days = requested_days if requested_days is not None else get_minute_sync_days()
     loop = asyncio.get_event_loop()
