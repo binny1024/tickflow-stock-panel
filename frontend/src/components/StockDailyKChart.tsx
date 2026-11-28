@@ -174,7 +174,8 @@ export function StockDailyKChart({
   onDataChange,
   extColumns,
 }: Props) {
-  const [activeIndicators, setActiveIndicators] = useState<string[]>(['vol'])
+  // 默认打开成交量副图 + 通达信主图(B点标注), 用户仍可在工具栏关闭
+  const [activeIndicators, setActiveIndicators] = useState<string[]>(['vol', TDX_MAIN_KEY])
   const [showMarkers, setShowMarkers] = useState(true)
   // 预测涨停K线根数: 0=关闭, 1~5 (localStorage 持久化)
   const [predictBars, setPredictBars] = useState<number>(() => {
