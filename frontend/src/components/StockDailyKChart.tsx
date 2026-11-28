@@ -11,6 +11,7 @@ import {
   type ChartPriceLine,
   type ChartRange,
   type ChipDistribution,
+  type ChipPercentKey,
   type OHLC,
   type ProjectionBar,
   type StockInfo,
@@ -182,6 +183,8 @@ export function StockDailyKChart({
   const [showMarkers, setShowMarkers] = useState(true)
   // 右侧筹码分布: 默认开启, 取最新交易日收盘后的分布
   const [showChips, setShowChips] = useState(true)
+  // 筹码区间口径: 90% (默认) / 70%, 由右侧信息卡切换
+  const [chipBand, setChipBand] = useState<ChipPercentKey>('90')
   // 预测涨停K线根数: 0=关闭, 1~5 (localStorage 持久化)
   const [predictBars, setPredictBars] = useState<number>(() => {
     const saved = Number(storage.stockPredictBars.get(0))
@@ -385,6 +388,8 @@ export function StockDailyKChart({
           volumeCompare={volumeCompare}
           projection={projection}
           chips={chipsData}
+          chipBand={chipBand}
+          onChipBandChange={setChipBand}
         />
       )}
     </div>

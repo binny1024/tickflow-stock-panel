@@ -453,6 +453,8 @@ const COMPACT_THRESHOLD = 60
 const INFO_BAR_H = 16
 /** 子图之间的间距 (px) */
 const SUB_GAP_PX = 4
+/** 右侧筹码信息卡高度 (px) */
+const CHIP_CARD_H = 88
 /** 右侧筹码信息卡宽度占比 */
 function buildSubInfoGraphics(
   data: OHLC[],
@@ -798,7 +800,6 @@ function buildOption(
         const width = Math.max(Math.min(pct / axisMax, 1) * plotW, 1)
         const yPx = apiRef.coord([0, price])[1]
         const h = band > 2 ? band - 1 : band
-        try { const w = window as any; (w.__chipsDbg ||= []).push({ price, pct, yPx, width: width, chartW: chartW }) } catch { /* ignore */ }
         return {
           type: 'rect',
           shape: { x: plotRight - width, y: yPx - h / 2, width, height: h },
@@ -1526,6 +1527,12 @@ export function EChartsCandlestick({
   const chipProfit = chips?.profit_ratio
   const chipAvgCost = chips?.avg_cost ?? chips?.cost50
   const fmt2 = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v.toFixed(2) : '--')
+  /* 卡片底边与主图底边对齐: 下方各副图占用高度之和 (INFO_BAR_H + height + SUB_GAP_PX) */
+  const subTotalHForCard = activeIndicators.reduce((sum, key) => {
+    const def = SUB_CHARTS.find(s => s.key === key)
+    return def ? sum + INFO_BAR_H + def.height + SUB_GAP_PX : sum
+  }, 0)
+  const chipCardBottom = 22 + subTotalHForCard + 6
 
   return (
     <div className="w-full">
@@ -1539,57 +1546,79 @@ export function EChartsCandlestick({
       <div className="relative w-full">
         <div ref={containerRef} className="w-full" style={{ height: chartHeight }} />
 
-        {/* 筹码信息卡 (筹码列顶部): 获利比例 / 均价 / 90%(70%) 区间, 避开下方密集筹码 */}
+        {/* 筹码信息卡 (筹码列右下): 获利比例条 / 现价获利盘 / 平均成本 / 90%·70% 口径 / 价格区间 / 集中度 */}
         {chips && chips.levels.length > 0 && (
           <div style={{
             position: 'absolute',
-            right: 42,
-            top: 10,
-            width: 'calc(20% - 16px)',
+            right: 16,
+            bottom: chipCardBottom,
+            width: 'calc(19% - 18px)',
+            height: CHIP_CARD_H,
             boxSizing: 'border-box',
-            padding: '4px 6px',
+            padding: '4px 7px',
             display: 'flex',
             flexDirection: 'column',
-            gap: 3,
-            background: 'rgba(20,20,24,0.82)',
+            justifyContent: 'space-between',
+            background: 'rgba(18,18,22,0.72)',
+            backdropFilter: 'blur(2px)',
             border: `1px solid ${CT().border}`,
             borderRadius: 4,
             fontFamily: 'JetBrains Mono, monospace',
-            fontSize: 9,
-            lineHeight: '11px',
+            fontSize: 10,
+            lineHeight: '12px',
             color: CT().text,
             zIndex: 6,
-            pointerEvents: 'none',
           }}>
-            <div style={{ display: 'flex', gap: 5 }}>
-              <span>获利</span>
-              <span style={{ color: THEME.bull, fontWeight: 600 }}>
-                {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
-              </span>
-              <span style={{ marginLeft: 'auto', color: CT().textStrong }}>{fmt2(chipAvgCost)}</span>
-              <span>均价</span>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                <span style={{ fontSize: 9 }}>获利比例</span>
+                <span style={{ marginLeft: 'auto', color: THEME.bull, fontWeight: 600 }}>
+                  {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
+                </span>
+              </div>
+              <div style={{ marginTop: 3, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.10)', overflow: 'hidden' }}>
+                <div style={{
+                  width: `${Math.max(0, Math.min(100, chipProfit ?? 0))}%`,
+                  height: '100%',
+                  background: THEME.bull,
+                  borderRadius: 2,
+                }} />
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, pointerEvents: 'auto' }}>
+
+            <div style={{ display: 'flex', gap: 4 }}>
+              <span>{fmt2(chips.close)}处获利盘</span>
+              <span style={{ color: CT().textStrong }}>{chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}</span>
+            </div>
+
+            <div style={{ display: 'flex', gap: 4 }}>
+              <span>平均成本</span>
+              <span style={{ color: CT().textStrong }}>{fmt2(chipAvgCost)}元</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               {(['90', '70'] as ChipPercentKey[]).map(band => (
                 <button
                   key={band}
                   type="button"
                   onClick={() => onChipBandChange?.(band)}
                   style={{
-                    height: 12, padding: '0 2px', borderRadius: 2, cursor: 'pointer',
-                    fontSize: 8, fontFamily: 'inherit', lineHeight: 1,
+                    height: 14, padding: '0 5px', borderRadius: 2, cursor: 'pointer',
+                    fontSize: 9, fontFamily: 'inherit', lineHeight: 1,
                     color: chipBand === band ? '#fff' : CT().text,
                     background: chipBand === band ? '#3B82F6' : 'transparent',
                     border: `1px solid ${chipBand === band ? '#3B82F6' : CT().border}`,
                   }}
-                >{band}%</button>
+                >{band}%筹码</button>
               ))}
-              <span style={{ color: CT().textStrong, fontSize: 9 }}>
+              <span style={{ marginLeft: 2 }}>价格区间</span>
+              <span style={{ color: CT().textStrong }}>
                 {chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}
               </span>
             </div>
-            <div style={{ display: 'flex', gap: 5 }}>
-              <span>集中</span>
+
+            <div style={{ display: 'flex', gap: 4 }}>
+              <span>集中度</span>
               <span style={{ color: CT().textStrong }}>
                 {chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}
               </span>
