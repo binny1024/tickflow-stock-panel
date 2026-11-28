@@ -28,6 +28,8 @@ export interface OHLC {
   boll_lower?: number | null
   /** 筹码成本线 COST(50)，后端按换手率衰减模型逐日算出；缺失时前端用近似值兜底 */
   cost50?: number | null
+  /** 当日是否涨停 (后端 signal_limit_up)，为 true 时该根蜡烛用黄色绘制 */
+  limitUp?: boolean
 }
 
 export interface ChipLevel {
@@ -649,7 +651,15 @@ function buildOption(
   projLayout?: { projGrid: number; volGrid: number; subGrids: number[]; chipGrid: number },
 ): EChartsOption {
   if (projLayout) { projLayout.projGrid = -1; projLayout.volGrid = -1; projLayout.subGrids = []; projLayout.chipGrid = -1 }
-  const candleData: any[] = data.map(d => [d.open, d.close, d.low, d.high])
+  const candleData: any[] = data.map(d => {
+    const value = [d.open, d.close, d.low, d.high]
+    // 涨停日: 用黄色蜡烛 (与「板」标记同色系), 其余按默认红涨绿跌
+    if (!d.limitUp) return value
+    return {
+      value,
+      itemStyle: { color: '#FACC15', borderColor: '#FACC15' },
+    }
+  })
 
   const hasMA = showMA && data.some(d => d.ma5 != null || d.ma10 != null || d.ma20 != null || d.ma60 != null)
 

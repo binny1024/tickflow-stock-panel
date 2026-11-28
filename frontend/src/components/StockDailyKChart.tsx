@@ -132,6 +132,7 @@ export function toOHLC(rows: KlineRow[]): OHLC[] {
       boll_upper: r.boll_upper != null ? Number(r.boll_upper) : null,
       boll_lower: r.boll_lower != null ? Number(r.boll_lower) : null,
       cost50: r.cost50 != null ? Number(r.cost50) : null,
+      limitUp: !!r.signal_limit_up,
     }))
 }
 

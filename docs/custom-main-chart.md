@@ -22,7 +22,7 @@
 | `MAY_BUY` | `B` 标记 | `BARSLASTCOUNT(C<O)` 落在 (2, 8) 且 `C<MA21` |
 | `MVB:=HHV(V,600)/V<2` | `S` 标记 | 数据不足 600 根时退化为可用区间，少于 120 根不出信号 |
 | `STICKLINE` 红涨绿跌 | 已有 | 平台蜡烛本来就是红涨绿跌 |
-| `ZTB` 涨停黄柱 | 未搬 | 平台用「板/炸」标记代替，未改蜡烛着色 |
+| `ZTB` 涨停黄柱 | 蜡烛着色 | 后端 `signal_limit_up` 经 `toOHLC` 传成 `limitUp`，`EChartsCandlestick` 对涨停日蜡烛单独下发 `itemStyle{color:'#FACC15'}`（黄色实心+黄描边）；炸板日仍是常规红色，另由「板/炸」标记提示 |
 | `DRAWTEXT_FIX` 行业/概念/平均成本 | 未搬 | 行业概念走 info bar 的板块信息；`COST` 见上 |
 | `FINANCE(...)`、`WINNER`、`SJLT/SHIZHI` | 未搬 | K 线接口不返回财务与流通股本派生列，`WINNER` 需要筹码引擎 |
 
@@ -106,3 +106,7 @@
 - 虚拟量口径：最近 5 日均量的 6 成作为基准，逐板按 0.85 递减，不低于 500 手（`buildProjection` 里算）
 
 验收截图：`docs/images/proj-zone.png`。
+
+## 涨停蜡烛着色
+
+真实日K里 `signal_limit_up = true` 的交易日，蜡烛整根画成黄色（`#FACC15` 实心 + 同色描边），对齐通达信 `ZTB` 涨停黄柱的视觉习惯；炸板日（`signal_broken_limit_up`）不染黄，仍按红涨绿跌，上面照旧有紫色「炸」标记。数据从 `/api/kline/daily` 的 `signal_limit_up` 列来，`StockDailyKChart` 的 `toOHLC` 里转成 `limitUp` 字段透传给 `EChartsCandlestick`。
