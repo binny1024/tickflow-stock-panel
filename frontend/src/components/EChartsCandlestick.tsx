@@ -646,7 +646,9 @@ function buildOption(
   chipAxisRef: { yIdx: number | null },
   formulaOverlay?: FormulaOverlay,
   tdxConfig?: TdxMainConfig,
+  projLayout?: { projGrid: number; volGrid: number; subGrids: number[]; chipGrid: number },
 ): EChartsOption {
+  if (projLayout) { projLayout.projGrid = -1; projLayout.volGrid = -1; projLayout.subGrids = []; projLayout.chipGrid = -1 }
   const candleData: any[] = data.map(d => [d.open, d.close, d.low, d.high])
 
   const hasMA = showMA && data.some(d => d.ma5 != null || d.ma10 != null || d.ma20 != null || d.ma60 != null)
@@ -765,23 +767,15 @@ function buildOption(
   const projMin = Number.isFinite(pxLo) ? pxLo - pxPad : undefined
   const projMax = Number.isFinite(pxHi) ? pxHi + pxPad : undefined
 
-  // 预测区宽度: 按「5~6 根真实蜡烛」的宽度算, 让预测K线和成交量柱跟真实柱一样粗
+  // 预测区初版布局 (占位), 真正的宽度/柱宽在渲染后用主图真实类目宽度精调 (applyProjLayout)
   const W = Math.max(containerWidth || 0, 320)
-  const existRightPx = chipsOn ? W * 0.23 : right
-  const plotAvailPx = Math.max(W - left - existRightPx, 120)
-  const realSlots = 60 // 主图初始可见根数 (与 visibleBars 默认值一致)
-  const nProj = projection?.length ?? 0
-  const zonePx = projOn ? plotAvailPx * (nProj + 2) / (realSlots + nProj + 2) : 0
-  const zonePct = zonePx / W * 100
-  // 主图右边界: 开预测区时让出 zonePct + 一点间隔
+  const zonePct = projOn ? 8 : 0
   const mainRight = chipsOn
     ? `${23 + zonePct + 0.6}%`
     : `${(right / W * 100) + zonePct + 0.6}%`
-  // 预测区: 卡在主图右侧、筹码列 (78%) 左侧
   const projLeft = chipsOn ? `${78 - zonePct - 0.6}%` : `${100 - zonePct - 0.5}%`
   const projRight = chipsOn ? '22%' : 4
-  // 预测K线/量柱的柱宽: 让柱体像素宽度 ≈ 真实柱 (0.6 个类目)
-  const projBarPct = nProj > 0 ? `${Math.max(18, (0.6 * nProj / (nProj + 2)) * 100)}%` : '40%'
+  const projBarPct = '40%'
 
   // ===== grid 0: K线主图 =====
   grids.push({ left, right: mainRight, top: topPad, height: candleAvail })
@@ -1096,6 +1090,7 @@ function buildOption(
     const gridIdx = i + 1
     const xAxisIdx = i + 1
     const yAxisIdx = i + 1
+    if (projLayout) projLayout.subGrids.push(gridIdx)
 
     const chartTop = curTop + INFO_BAR_H
     grids.push({
@@ -1148,6 +1143,7 @@ function buildOption(
   // ===== 筹码面板落地: 子图建完后再追加, 避免挤占子图写死的轴索引 =====
   if (chipPanePlan) {
     const chipGridIdx = grids.length
+    if (projLayout) projLayout.chipGrid = chipGridIdx
     grids.push({ left: '78%', right: 36, top: topPad, height: chipPanePlan.gridH })
     const chipYIdx = yAxes.length
     yAxes.push({ ...chipPanePlan.yAxisDef, gridIndex: chipGridIdx })
@@ -1162,6 +1158,7 @@ function buildOption(
   // ===== 预测区: 独立 grid, 卡在主图右侧、筹码列左侧, 预测K线再也不会压进筹码 =====
   if (projOn && projection) {
     const projGridIdx = grids.length
+    if (projLayout) projLayout.projGrid = projGridIdx
     grids.push({
       left: projLeft, right: projRight, top: topPad, height: candleAvail,
       show: true, borderColor: 'rgba(148,163,184,0.3)', borderWidth: 1,
@@ -1199,9 +1196,8 @@ function buildOption(
       data: projection.map(p => ({
         value: [p.open, p.close, p.low, p.high],
         itemStyle: {
-          color: 'rgba(240,68,56,0.18)', color0: 'rgba(240,68,56,0.18)',
+          color: THEME.bull, color0: THEME.bull,
           borderColor: THEME.bull, borderColor0: THEME.bull, borderWidth: 1,
-          borderType: 'dashed',
         },
       })),
       barWidth: projBarPct,
@@ -1212,6 +1208,7 @@ function buildOption(
     // 预测区的虚拟成交量柱: 垂直方向与第一组副图(成交量)对齐, 不再挤压预测K线
     const volTop = topPad + candleAvail + candleBottomPad + INFO_BAR_H
     const projVolGridIdx = grids.length
+    if (projLayout) projLayout.volGrid = projVolGridIdx
     const maxProjVol = Math.max(1, ...projection.map(p => p.volume ?? 0))
     grids.push({
       left: projLeft, right: projRight, top: volTop,
@@ -1241,8 +1238,8 @@ function buildOption(
       barWidth: projBarPct,
       animation: false,
       itemStyle: {
-        color: 'rgba(240,68,56,0.16)',
-        borderColor: THEME.bull, borderWidth: 1, borderType: 'dashed',
+        color: THEME.bull,
+        borderColor: THEME.bull, borderWidth: 1,
       },
     })
   }
@@ -1369,6 +1366,8 @@ export function EChartsCandlestick({
   const chipPrevRef = useRef<{ prices: number[]; fracs: number[]; close: number | null } | null>(null)
   const chipAnimRef = useRef<number | null>(null)
   const syncChipAxisRef = useRef<() => void>(() => {})
+  const projLayoutRef = useRef({ projGrid: -1, volGrid: -1, subGrids: [] as number[], chipGrid: -1 })
+  const applyProjLayoutRef = useRef<() => void>(() => {})
   const chartHeightRef = useRef(300)
   const subTotalHRef = useRef(0)
   const getInfoBarHTMLRef = useRef<() => string>(() => '')
@@ -1582,6 +1581,7 @@ export function EChartsCandlestick({
       if (!zoom) return
       userZoomRef.current = { start: zoom.start, end: zoom.end }
       syncChipAxisRef.current()
+      applyProjLayoutRef.current()
 
       const d = dataRef.current
       const total = d.length
@@ -1695,6 +1695,7 @@ export function EChartsCandlestick({
       chipAxisRef.current,
       formulaOverlayRef.current,
       tdxConfigRef.current,
+      projLayoutRef.current,
     )
 
     chart.setOption(option, true)
@@ -1730,6 +1731,42 @@ export function EChartsCandlestick({
       chart.setOption({ yAxis: patch }, { lazyUpdate: true })
     }
     syncChipAxisRef.current()
+
+    // 预测区精调: 用主图真实类目宽度算柱宽和区域宽度, 让预测K线跟真实蜡烛一模一样粗
+    applyProjLayoutRef.current = () => {
+      const ch = chartRef.current
+      const L = projLayoutRef.current
+      const proj = projectionRef.current
+      if (!ch || !proj || proj.length === 0 || L.projGrid < 0) return
+      let catW = 0
+      try {
+        const a = ch.convertToPixel({ xAxisIndex: 0 }, 0) as number
+        const b = ch.convertToPixel({ xAxisIndex: 0 }, 1) as number
+        catW = Math.abs(b - a)
+      } catch { return }
+      if (!Number.isFinite(catW) || catW <= 0) return
+      const fullW = ch.getWidth()
+      const zoneW = Math.max(catW * (proj.length + 1.4), 34)
+      const chipLeft = chipsRef.current && chipsRef.current.levels.length > 0 ? fullW * 0.78 : fullW - 8
+      const projLeft = chipLeft - zoneW
+      const mainRight = Math.max(fullW - projLeft - 6, 20)
+      const gridsOpt = (ch.getOption() as any)?.grid ?? []
+      const gridPatch: any[] = gridsOpt.map(() => ({}))
+      // 主图 + 各副图右边界统一
+      gridPatch[0] = { right: mainRight }
+      const subCount = L.subGrids.length
+      for (let i = 0; i < subCount; i++) gridPatch[L.subGrids[i]] = { right: mainRight }
+      if (L.projGrid >= 0) gridPatch[L.projGrid] = { left: projLeft, right: fullW - chipLeft }
+      if (L.volGrid >= 0) gridPatch[L.volGrid] = { left: projLeft, right: fullW - chipLeft }
+      ch.setOption({
+        grid: gridPatch,
+        series: [
+          { name: '预测K', barWidth: Math.max(2, catW * 0.6) },
+          { name: '预测量', barWidth: Math.max(2, catW * 0.6) },
+        ],
+      }, { lazyUpdate: true })
+    }
+    applyProjLayoutRef.current()
 
     // 初始信息栏
     const infoEl = infoBarRef.current
