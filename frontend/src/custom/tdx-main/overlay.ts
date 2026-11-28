@@ -48,12 +48,86 @@ export interface OverlayMarker {
 
 /** 通达信公式里的参数 M（HHV/LLV 的窗口），默认 30。 */
 export const TDX_MAIN_WINDOW = 30
+
+/** 通达信「参数设置」里的一行：参数名 / 最小值 / 最大值 / 默认值。 */
+export interface TdxParam {
+  name: string
+  min: number
+  max: number
+  value: number
+}
+
+/** 内置 TDX 主图的参数表，默认值与通达信指标信息里的参数设置一致 */
+export const DEFAULT_TDX_PARAMS: TdxParam[] = [
+  { name: 'M', min: 1, max: 2000, value: 21 },
+  { name: 'MB', min: 5, max: 2000, value: 7 },
+  { name: 'LBS', min: 0, max: 200, value: 1 },
+  { name: 'TOP', min: 1, max: 200, value: 1 },
+  { name: 'JLD', min: 5, max: 2000, value: 15 },
+  { name: 'T', min: 0, max: 200, value: 2 },
+  { name: 'FT', min: 1, max: 2000, value: 30 },
+]
+
+export interface TdxMainConfig {
+  /** 参数表（与通达信一致：名/最小/最大/当前值） */
+  params: TdxParam[]
+  showMa5: boolean
+  showMa21: boolean
+  showChannel: boolean
+  showCost: boolean
+  showMarkers: boolean
+  /** 用法注释（通达信指标信息页底部那栏） */
+  note: string
+}
+
+export const DEFAULT_TDX_MAIN_CONFIG: TdxMainConfig = {
+  params: DEFAULT_TDX_PARAMS,
+  showMa5: true,
+  showMa21: true,
+  showChannel: true,
+  showCost: true,
+  showMarkers: true,
+  note: '',
+}
+
+/** 取参数值：找不到或非数字时回退默认，并夹在 [min, max] 内 */
+export function tdxParam(config: Partial<TdxMainConfig> | undefined, name: string, fallback: number): number {
+  const row = config?.params?.find(p => p.name.toUpperCase() === name.toUpperCase())
+  if (!row) return fallback
+  const v = Number(row.value)
+  if (!Number.isFinite(v)) return fallback
+  const lo = Number.isFinite(Number(row.min)) ? Number(row.min) : -Infinity
+  const hi = Number.isFinite(Number(row.max)) ? Number(row.max) : Infinity
+  return Math.min(Math.max(v, lo), hi)
+}
+
+/** 修正越界/非法值，保证 UI 输入不会把图表算崩 */
+export function normalizeTdxMainConfig(raw: Partial<TdxMainConfig> | null | undefined): TdxMainConfig {
+  const d = DEFAULT_TDX_MAIN_CONFIG
+  const params = (Array.isArray(raw?.params) && raw!.params!.length ? raw!.params! : d.params)
+    .map(p => {
+      const min = Number.isFinite(Number(p.min)) ? Number(p.min) : 0
+      const maxRaw = Number.isFinite(Number(p.max)) ? Number(p.max) : 2000
+      const max = Math.max(maxRaw, min + 1)
+      const value = Math.min(Math.max(Number(p.value) || min, min), max)
+      return { name: String(p.name || '').trim().toUpperCase() || 'P', min, max, value }
+    })
+    .filter(p => p.name)
+  return {
+    params: params.length ? params : d.params,
+    showMa5: raw?.showMa5 ?? d.showMa5,
+    showMa21: raw?.showMa21 ?? d.showMa21,
+    showChannel: raw?.showChannel ?? d.showChannel,
+    showCost: raw?.showCost ?? d.showCost,
+    showMarkers: raw?.showMarkers ?? d.showMarkers,
+    note: raw?.note ?? d.note,
+  }
+}
+
 /** 前端 OVERLAY 注册键。 */
 export const TDX_MAIN_KEY = 'tdx_main'
 /** 筹码近似窗口（交易日）与分箱数。 */
 const CHIP_WINDOW = 240
-/** 出货嫌疑阈值：HHV(V,窗口)/V 小于该值即视为量能接近天量（通达信原值 2）。 */
-const VOLUME_NEAR_MAX_RATIO = 2
 const CHIP_BINS = 50
 
 const COLOR = {
@@ -147,18 +221,21 @@ export function hasTdxMainData(bars: OverlayBar[]): boolean {
   return bars.length >= 5
 }
 
-export function tdxMainLines(bars: OverlayBar[]): OverlayLine[] {
+export function tdxMainLines(bars: OverlayBar[], config?: Partial<TdxMainConfig>): OverlayLine[] {
+  const cfg = normalizeTdxMainConfig(config)
   const close = bars.map(b => b.close)
   const high = bars.map(b => b.high)
   const low = bars.map(b => b.low)
-  const m = TDX_MAIN_WINDOW
-  return [
-    { name: 'M5', color: COLOR.ma5, values: rollingMean(close, 5) },
-    { name: 'M21', color: COLOR.ma21, values: rollingMean(close, 21) },
-    { name: `高${m}`, color: COLOR.high, dashed: true, values: rollingExtreme(high, m, 'max') },
-    { name: `低${m}`, color: COLOR.low, values: rollingExtreme(low, m, 'min') },
-    costLine(bars),
-  ]
+  const m = Math.round(tdxParam(cfg, 'M', 21))
+  const lines: OverlayLine[] = []
+  if (cfg.showMa5) lines.push({ name: 'M5', color: COLOR.ma5, values: rollingMean(close, 5) })
+  if (cfg.showMa21) lines.push({ name: 'M21', color: COLOR.ma21, values: rollingMean(close, 21) })
+  if (cfg.showChannel) {
+    lines.push({ name: `高${m}`, color: COLOR.high, dashed: true, values: rollingExtreme(high, m, 'max') })
+    lines.push({ name: `低${m}`, color: COLOR.low, dashed: true, values: rollingExtreme(low, m, 'min') })
+  }
+  if (cfg.showCost) lines.push(costLine(bars))
+  return lines
 }
 
 /** 通达信 BARSLASTCOUNT(C<O)：截至当日连续收阴的根数。 */
@@ -170,8 +247,13 @@ function consecutiveDownCount(bars: OverlayBar[]): number[] {
   return out
 }
 
-export function tdxMainMarkers(bars: OverlayBar[]): OverlayMarker[] {
-  if (bars.length < TDX_MAIN_WINDOW) return []
+export function tdxMainMarkers(bars: OverlayBar[], config?: Partial<TdxMainConfig>): OverlayMarker[] {
+  const cfg = normalizeTdxMainConfig(config)
+  if (!cfg.showMarkers || bars.length < 5) return []
+  const buyMin = 3
+  const buyMax = Math.round(tdxParam(cfg, 'MB', 7))
+  const sellRatio = Math.max(1.1, tdxParam(cfg, 'T', 2))
+  const sellWin = Math.round(tdxParam(cfg, 'FT', 30))
   const close = bars.map(b => b.close)
   const volume = bars.map(b => b.volume ?? 0)
   const ma21 = rollingMean(close, 21)
@@ -182,7 +264,7 @@ export function tdxMainMarkers(bars: OverlayBar[]): OverlayMarker[] {
   for (let i = 0; i < bars.length; i++) {
     const cnt = downDays[i]
     const m21 = ma21[i]
-    if (cnt > 2 && cnt < 8 && m21 !== '-' && close[i] < (m21 as number)) {
+    if (cnt >= buyMin && cnt <= buyMax && m21 !== '-' && close[i] < (m21 as number)) {
       markers.push({ date: bars[i].date, kind: 'buy', label: 'B', color: COLOR.ma5 })
     }
   }
@@ -190,8 +272,8 @@ export function tdxMainMarkers(bars: OverlayBar[]): OverlayMarker[] {
   // S：当日量能接近回看窗口内的天量（MVB = HHV(V,N)/V < 2），窗口最多 600 根，
   //    数据不足 120 根时不给信号，避免用太短的窗口误判。
   // HHV(V,600) 是 600 日口径；本地数据不足 600 根时用可用区间近似，少于 120 根不出 S
-  const window = Math.min(600, bars.length)
-  if (window >= 120) {
+  const window = Math.min(sellWin, bars.length)
+  if (window >= 5) {
     let lastSIdx = -1000
     for (let i = 0; i < bars.length; i++) {
       // 截至当日、回看 window 根的成交量最大值
@@ -200,7 +282,7 @@ export function tdxMainMarkers(bars: OverlayBar[]): OverlayMarker[] {
       for (let j = from; j <= i; j++) hv = Math.max(hv, volume[j])
       const v = volume[i]
       // 同一个放量区间只标一次：距上一个 S 不足 10 根时不再重复标
-      if (v > 0 && hv / v < VOLUME_NEAR_MAX_RATIO && i - lastSIdx > 10) {
+      if (v > 0 && hv / v < sellRatio && i - lastSIdx > 10) {
         markers.push({ date: bars[i].date, kind: 'sell', label: 'S', color: '#12B76A', above: true })
         lastSIdx = i
       }

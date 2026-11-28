@@ -45,6 +45,9 @@ export const storage = {
   /** 公式主图的参数串, 如 N=20,M=60 */
   stockFormulaParams:   kv<string>('stock_formula_params'),
 
+  /** 内置 TDX 主图参数 (M 窗口 / 各线开关 / B·S 判定阈值) */
+  stockTdxMainConfig:   kv<Record<string, unknown>>('stock_tdx_main_config'),
+
   /** 通达信公式收藏夹 (主图 / 选股 共用) */
   stockFormulaLib:      kv<unknown[]>('stock_formula_lib'),
 

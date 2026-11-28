@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback, useMemo } from 'react'
 import { chartTheme, getTheme, useTheme } from '@/lib/theme'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
-import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines } from '@/custom/tdx-main/overlay'
+import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
 export interface OHLC {
   date: string
@@ -447,6 +447,7 @@ interface Props {
   projection?: ProjectionBar[]
   /** 通达信公式主图 (用户粘贴公式, 后端求值, 值已按 data 对齐) */
   formulaOverlay?: FormulaOverlay
+  tdxConfig?: TdxMainConfig
 }
 
 // 序列颜色 (双主题通用); 画布轴/网格/文字等主题相关色走 CT() 动态取
@@ -630,6 +631,7 @@ function buildOption(
   chips: ChipDistribution | undefined,
   chipAxisRef: { yIdx: number | null },
   formulaOverlay?: FormulaOverlay,
+  tdxConfig?: TdxMainConfig,
 ): EChartsOption {
   const candleData: any[] = data.map(d => [d.open, d.close, d.low, d.high])
   // 预测涨停K线: 半透明填充 + 同色描边, 与真实K线区分
@@ -1056,7 +1058,7 @@ function buildOption(
 
   // 通达信主图公式移植（M5/M21/30日高-低/筹码中位近似），按「TDX主图」开关激活
   if (activeIndicators.includes(TDX_MAIN_KEY) && hasTdxMainData(data)) {
-    for (const line of tdxMainLines(data)) {
+    for (const line of tdxMainLines(data, tdxConfig)) {
       series.push({
         name: line.name, type: 'line',
         data: line.values,
@@ -1198,6 +1200,7 @@ export function EChartsCandlestick({
   chipBand = '90',
   onChipBandChange,
   formulaOverlay,
+  tdxConfig,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
@@ -1231,6 +1234,8 @@ export function EChartsCandlestick({
   chipsRef.current = chips
   const formulaOverlayRef = useRef(formulaOverlay)
   formulaOverlayRef.current = formulaOverlay
+  const tdxConfigRef = useRef(tdxConfig)
+  tdxConfigRef.current = tdxConfig
   const chipsActive = !!(chips && chips.levels.length > 0)
   const chipBuiltRef = useRef<{ date: string | null } | null>(null)
   const chipPrevRef = useRef<{ prices: number[]; fracs: number[]; close: number | null } | null>(null)
@@ -1559,6 +1564,7 @@ export function EChartsCandlestick({
       chipsRef.current,
       chipAxisRef.current,
       formulaOverlayRef.current,
+      tdxConfigRef.current,
     )
 
     chart.setOption(option, true)
@@ -1600,7 +1606,7 @@ export function EChartsCandlestick({
     if (infoEl) {
       infoEl.innerHTML = getInfoBarHTML()
     }
-  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chipsActive, formulaOverlay])
+  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chipsActive, formulaOverlay, tdxConfig])
 
   // ===== 筹码按日期切换: 只更新该系列数据 + 180ms 补间 (不再全量 setOption) =====
   useEffect(() => {

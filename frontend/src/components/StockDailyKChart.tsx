@@ -19,7 +19,7 @@ import {
   type StockInfo,
   type VolumeCompareConfig,
 } from '@/components/EChartsCandlestick'
-import { TDX_MAIN_KEY, tdxMainMarkers } from '@/custom/tdx-main/overlay'
+import { TDX_MAIN_KEY, tdxMainMarkers, DEFAULT_TDX_MAIN_CONFIG, normalizeTdxMainConfig, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
 const SUB_INFO_H = 16
 const SUB_GAP = 4
@@ -194,6 +194,17 @@ export function StockDailyKChart({
   const [formulaWarn, setFormulaWarn] = useState<string[]>([])
   const [formulaParams, setFormulaParams] = useState<string>(() => storage.stockFormulaParams.get('') ?? '')
   const [formulaLibTick, setFormulaLibTick] = useState(0)
+  // 内置 TDX 主图参数（M 窗口 / 各线开关 / B·S 阈值）
+  const [tdxConfig, setTdxConfig] = useState<TdxMainConfig>(() =>
+    normalizeTdxMainConfig((storage.stockTdxMainConfig.get({}) ?? {}) as Partial<TdxMainConfig>),
+  )
+  const [tdxCfgOpen, setTdxCfgOpen] = useState(false)
+  const [tdxCfgDraft, setTdxCfgDraft] = useState<TdxMainConfig>(tdxConfig)
+  const applyTdxConfig = (next: TdxMainConfig) => {
+    const clean = normalizeTdxMainConfig(next)
+    setTdxConfig(clean)
+    storage.stockTdxMainConfig.set(clean as unknown as Record<string, unknown>)
+  }
   const [formulaSaveName, setFormulaSaveName] = useState('')
 
   // 预测涨停K线根数: 0=关闭, 1~5 (localStorage 持久化)
@@ -352,8 +363,8 @@ export function StockDailyKChart({
   const projection = useMemo(() => buildProjection(rows, symbol, predictBars), [rows, symbol, predictBars])
   // 通达信主图公式的信号标记（B/S），随「TDX主图」开关一起显隐
   const tdxMarkers = useMemo(
-    () => (activeIndicators.includes(TDX_MAIN_KEY) ? tdxMainMarkers(rows) : []),
-    [rows, activeIndicators],
+    () => (activeIndicators.includes(TDX_MAIN_KEY) ? tdxMainMarkers(rows, tdxConfig) : []),
+    [rows, activeIndicators, tdxConfig],
   )
   const allMarkers = useMemo(() => [
     ...(markers ?? []),
@@ -417,6 +428,13 @@ export function StockDailyKChart({
               {ind.label}
             </button>
           ))}
+          <button
+            onClick={() => { setTdxCfgDraft(tdxConfig); setTdxCfgOpen(true) }}
+            title="内置 TDX 主图参数"
+            className="px-1.5 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors bg-elevated text-muted hover:text-accent"
+          >
+            ⚙ TDX
+          </button>
           <button
             onClick={() => { setFormulaDraft(formulaText); setFormulaOpen(true); setFormulaWarn([]) }}
             className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
@@ -526,7 +544,142 @@ export function StockDailyKChart({
           onChipBandChange={setChipBand}
           onHoverDate={showChips ? handleHoverDate : undefined}
           formulaOverlay={formulaOverlay}
+          tdxConfig={tdxConfig}
         />
+      )}
+
+      {tdxCfgOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          onClick={() => setTdxCfgOpen(false)}
+        >
+          <div
+            className="w-[580px] max-w-[94vw] max-h-[88vh] overflow-y-auto rounded-lg border border-border bg-panel p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center gap-2">
+              <span className="text-sm font-semibold text-foreground">TDX 主图 · 指标信息</span>
+              <span className="text-[10px] text-muted">参数口径与通达信一致</span>
+              <button className="ml-auto text-xs text-muted hover:text-foreground" onClick={() => setTdxCfgOpen(false)}>✕</button>
+            </div>
+
+            <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+              <div className="flex items-center gap-1.5">
+                <span className="w-16 text-muted">指标类型</span>
+                <span className="rounded bg-accent/10 px-2 py-0.5 text-accent">技术</span>
+                <span className="rounded bg-elevated px-2 py-0.5 text-muted">选股</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-16 text-muted">画线方式</span>
+                <span className="rounded bg-accent/10 px-2 py-0.5 text-accent">主图叠加</span>
+                <span className="rounded bg-elevated px-2 py-0.5 text-muted">主图替换</span>
+                <span className="rounded bg-elevated px-2 py-0.5 text-muted">副图</span>
+              </div>
+            </div>
+
+            <div className="mt-3 mb-1.5 flex items-center gap-2">
+              <span className="text-[11px] font-medium text-foreground">参数设置</span>
+              <span className="text-[10px] text-muted">M=通道窗口　MB=连阴上限　T=天量比　FT=回看窗口</span>
+            </div>
+            <div className="overflow-hidden rounded border border-border">
+              <div className="grid grid-cols-[28px_1fr_1fr_1fr_1fr_22px] items-center gap-1 bg-elevated px-2 py-1 text-[10px] text-muted">
+                <span />
+                <span>参数名</span>
+                <span>最小值</span>
+                <span>最大值</span>
+                <span>默认值</span>
+                <span />
+              </div>
+              {tdxCfgDraft.params.map((row, idx) => (
+                <div key={row.name} className="grid grid-cols-[28px_1fr_1fr_1fr_1fr_22px] items-center gap-1 border-t border-border/60 px-2 py-1 text-[11px]">
+                  <span className="text-muted">{idx + 1}</span>
+                  <input
+                    value={row.name}
+                    onChange={(e) => setTdxCfgDraft(d => ({ ...d, params: d.params.map((p, i) => i === idx ? { ...p, name: e.target.value.toUpperCase() } : p) }))}
+                    className="h-6 min-w-0 rounded border border-border bg-elevated px-1.5 text-center font-mono text-foreground outline-none focus:border-accent"
+                  />
+                  <input
+                    type="number"
+                    value={row.min}
+                    onChange={(e) => setTdxCfgDraft(d => ({ ...d, params: d.params.map((p, i) => i === idx ? { ...p, min: Number(e.target.value) } : p) }))}
+                    className="h-6 min-w-0 rounded border border-border bg-elevated px-1.5 text-right font-mono text-foreground outline-none focus:border-accent"
+                  />
+                  <input
+                    type="number"
+                    value={row.max}
+                    onChange={(e) => setTdxCfgDraft(d => ({ ...d, params: d.params.map((p, i) => i === idx ? { ...p, max: Number(e.target.value) } : p) }))}
+                    className="h-6 min-w-0 rounded border border-border bg-elevated px-1.5 text-right font-mono text-foreground outline-none focus:border-accent"
+                  />
+                  <input
+                    type="number"
+                    value={row.value}
+                    onChange={(e) => setTdxCfgDraft(d => ({ ...d, params: d.params.map((p, i) => i === idx ? { ...p, value: Number(e.target.value) } : p) }))}
+                    className="h-6 min-w-0 rounded border border-border bg-elevated px-1.5 text-right font-mono text-foreground outline-none focus:border-accent"
+                  />
+                  <button
+                    title="删除该参数"
+                    onClick={() => setTdxCfgDraft(d => ({ ...d, params: d.params.filter((_, i) => i !== idx) }))}
+                    className="text-[10px] text-muted hover:text-danger"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              <button
+                onClick={() => setTdxCfgDraft(d => ({ ...d, params: [...d.params, { name: 'P', min: 0, max: 2000, value: 1 }] }))}
+                className="w-full border-t border-border/60 py-1 text-[10px] text-muted hover:text-accent"
+              >
+                + 添加参数
+              </button>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
+              {([
+                ['showMa5', 'M5 均线'],
+                ['showMa21', 'M21 均线'],
+                ['showChannel', '高低通道'],
+                ['showCost', 'COST(50)'],
+                ['showMarkers', 'B / S 标记'],
+              ] as [keyof TdxMainConfig, string][]).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-1.5 cursor-pointer text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(tdxCfgDraft[key])}
+                    onChange={(e) => setTdxCfgDraft(d => ({ ...d, [key]: e.target.checked } as TdxMainConfig))}
+                    className="accent-[color:var(--accent)]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            <div className="mt-3">
+              <div className="mb-1 text-[11px] text-muted">用法注释</div>
+              <textarea
+                value={tdxCfgDraft.note}
+                onChange={(e) => setTdxCfgDraft(d => ({ ...d, note: e.target.value }))}
+                placeholder="例如：M 为高低通道周期，MB 为连阴根数上限，T 为天量比，FT 为放量回看窗口"
+                className="h-16 w-full resize-y rounded border border-border bg-elevated p-2 text-[11px] text-foreground outline-none focus:border-accent"
+              />
+            </div>
+
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                onClick={() => { applyTdxConfig(tdxCfgDraft); setTdxCfgOpen(false) }}
+                className="rounded bg-accent px-3 py-1 text-xs font-medium text-white hover:opacity-90"
+              >
+                应用
+              </button>
+              <button
+                onClick={() => setTdxCfgDraft({ ...DEFAULT_TDX_MAIN_CONFIG, params: DEFAULT_TDX_MAIN_CONFIG.params.map(p => ({ ...p })) })}
+                className="rounded bg-elevated px-3 py-1 text-xs text-muted hover:text-foreground"
+              >
+                恢复默认
+              </button>
+              <span className="ml-auto text-[10px] text-muted">参数与开关写入本地，主图按此重算</span>
+            </div>
+          </div>
+        </div>
       )}
 
       {formulaOpen && (
