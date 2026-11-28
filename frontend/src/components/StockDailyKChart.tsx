@@ -11,6 +11,7 @@ import {
   type ChartPriceLine,
   type ChartRange,
   type OHLC,
+  type ProjectionBar,
   type StockInfo,
   type VolumeCompareConfig,
 } from '@/components/EChartsCandlestick'
@@ -26,6 +27,40 @@ function normalizeVolumeCompare(config: VolumeCompareConfig): VolumeCompareConfi
     enabled: config.enabled !== false,
     days: Math.max(1, Math.min(20, Math.round(Number(config.days) || 1))),
   }
+}
+
+/** 按板块推断涨停幅度: 创业板/科创板 20%, 北交所 30%, 其余 10% */
+function limitRatioFor(symbol: string): number {
+  if (symbol.endsWith('.BJ')) return 0.30
+  if (/^(300|301|688|689)/.test(symbol)) return 0.20
+  return 0.10
+}
+
+function roundPrice(v: number): number {
+  return Math.round(v * 100) / 100
+}
+
+/** 由最后一根真实K线推出 N 根「涨停板」预测K线(纯示意, 不是真实行情) */
+function buildProjection(rows: OHLC[], symbol: string, count: number): ProjectionBar[] {
+  if (count <= 0 || rows.length === 0) return []
+  const ratio = limitRatioFor(symbol)
+  const out: ProjectionBar[] = []
+  let prev = rows[rows.length - 1].close
+  for (let i = 1; i <= count; i += 1) {
+    const zt = roundPrice(prev * (1 + ratio))
+    const open = roundPrice(prev * (1 + ratio * 0.35))
+    const low = roundPrice(prev * (1 + ratio * 0.18))
+    out.push({
+      label: `预${i}`,
+      open,
+      high: zt,
+      low: Math.min(low, open),
+      close: zt,
+      limitPct: ratio,
+    })
+    prev = zt
+  }
+  return out
 }
 
 export interface StockDailyKChartResult {
@@ -141,6 +176,16 @@ export function StockDailyKChart({
 }: Props) {
   const [activeIndicators, setActiveIndicators] = useState<string[]>(['vol'])
   const [showMarkers, setShowMarkers] = useState(true)
+  // 预测涨停K线根数: 0=关闭, 1~5 (localStorage 持久化)
+  const [predictBars, setPredictBars] = useState<number>(() => {
+    const saved = Number(storage.stockPredictBars.get(0))
+    return Number.isFinite(saved) ? Math.max(0, Math.min(5, saved)) : 0
+  })
+  const updatePredictBars = useCallback((next: number) => {
+    const clamped = Math.max(0, Math.min(5, next))
+    setPredictBars(clamped)
+    storage.stockPredictBars.set(clamped)
+  }, [])
   const [volumeCompare, setVolumeCompare] = useState<VolumeCompareConfig>(() =>
     normalizeVolumeCompare(storage.stockVolumeCompare.get(DEFAULT_VOLUME_COMPARE)),
   )
@@ -158,6 +203,7 @@ export function StockDailyKChart({
   const rows = useMemo(() => toOHLC(kline.data?.rows ?? []), [kline.data?.rows])
   const stockInfo = kline.data?.stock_info
   const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? []), [kline.data?.rows])
+  const projection = useMemo(() => buildProjection(rows, symbol, predictBars), [rows, symbol, predictBars])
   // 通达信主图公式的信号标记（B/S），随「TDX主图」开关一起显隐
   const tdxMarkers = useMemo(
     () => (activeIndicators.includes(TDX_MAIN_KEY) ? tdxMainMarkers(rows) : []),
@@ -256,6 +302,20 @@ export function StockDailyKChart({
               </select>
             </div>
           )}
+          <div className="flex h-5 items-center gap-1 border-l border-border/70 pl-2">
+            <span className="text-[10px] text-muted" title="在最后一根真实K线后追加示意涨停K线, 纯预测不下单">预测</span>
+            <select
+              aria-label="预测涨停K线根数"
+              value={predictBars}
+              onChange={event => updatePredictBars(Number(event.target.value))}
+              className="h-5 rounded border border-border bg-base px-1 text-[10px] text-secondary outline-none"
+            >
+              <option value={0}>关</option>
+              {[1, 2, 3, 4, 5].map(n => (
+                <option key={n} value={n}>加{n}板</option>
+              ))}
+            </select>
+          </div>
           {showMarkerToggle && showLimitMarkers && (
             <button
               onClick={() => setShowMarkers(v => !v)}
@@ -293,6 +353,7 @@ export function StockDailyKChart({
           visibleBars={visibleBars}
           activeIndicators={activeIndicators}
           volumeCompare={volumeCompare}
+          projection={projection}
         />
       )}
     </div>

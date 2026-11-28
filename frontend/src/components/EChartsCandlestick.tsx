@@ -125,6 +125,18 @@ function fmtVolumeRatio(value: number | null, digits = 2): string {
   return value == null ? '—' : `${value.toFixed(digits)}x`
 }
 
+/** 追加在真实 K 线之后的「预测涨停」K 线 */
+export interface ProjectionBar {
+  /** x 轴类目名, 如 "预测1" */
+  label: string
+  open: number
+  high: number
+  low: number
+  close: number
+  /** 预测的涨停幅度, 仅用于 tooltip 展示 */
+  limitPct?: number
+}
+
 export const SUB_CHARTS: SubChartDef[] = [
   {
     key: 'vol',
@@ -343,6 +355,8 @@ interface Props {
   activeIndicators?: string[]
   /** 成交量柱相对前 N 个交易日均量的显示设置 */
   volumeCompare?: VolumeCompareConfig
+  /** 追加在最后一根真实K线之后的「预测涨停」K线 */
+  projection?: ProjectionBar[]
 }
 
 // 序列颜色 (双主题通用); 画布轴/网格/文字等主题相关色走 CT() 动态取
@@ -477,8 +491,23 @@ function buildOption(
   infoIdx: number,
   linkedPrice: number | null | undefined,
   volumeCompare: VolumeCompareConfig,
+  projection: ProjectionBar[] | undefined,
 ): EChartsOption {
-  const candleData = data.map(d => [d.open, d.close, d.low, d.high])
+  const candleData: any[] = data.map(d => [d.open, d.close, d.low, d.high])
+  // 预测涨停K线: 半透明填充 + 同色描边, 与真实K线区分
+  for (const p of projection ?? []) {
+    candleData.push({
+      value: [p.open, p.close, p.low, p.high],
+      itemStyle: {
+        color: 'rgba(240,68,56,0.22)',
+        color0: 'rgba(240,68,56,0.22)',
+        borderColor: THEME.bull,
+        borderColor0: THEME.bull,
+        borderWidth: 1,
+        opacity: 0.9,
+      },
+    })
+  }
 
   const hasMA = showMA && data.some(d => d.ma5 != null || d.ma10 != null || d.ma20 != null || d.ma60 != null)
 
@@ -574,10 +603,15 @@ function buildOption(
       }
     : undefined
 
+  // 预测K线会追加到 x 轴类目末尾, 让主图/子图共用同一套类目
+  const allDates = projection && projection.length > 0
+    ? [...dates, ...projection.map(p => p.label)]
+    : dates
+
   // ===== grid 0: K线主图 =====
   grids.push({ left, right, top: topPad, height: candleAvail })
   xAxes.push({
-    type: 'category', data: dates, boundaryGap: true,
+    type: 'category', data: allDates, boundaryGap: true,
     axisLine: { lineStyle: { color: CT().border } },
     axisLabel: { color: CT().text, fontSize: 10, fontFamily: 'JetBrains Mono, monospace' },
     axisTick: { show: false },
@@ -670,6 +704,25 @@ function buildOption(
     })
   }
 
+  // 预测K线的角标: 在每根预测K线顶部标「预测 N/涨停」
+  if (projection && projection.length > 0) {
+    projection.forEach(p => {
+      markPointData.push({
+        name: `预测-${p.label}`,
+        coord: [p.label, p.high],
+        symbol: 'none',
+        label: {
+          show: true,
+          formatter: p.limitPct ? `预测·+${(p.limitPct * 100).toFixed(0)}%` : '预测',
+          position: 'top', distance: 2,
+          color: THEME.bull, fontSize: 9,
+          fontFamily: 'JetBrains Mono, monospace',
+        },
+        z: 100, zlevel: 10,
+      })
+    })
+  }
+
   series.push({
     name: 'K', type: 'candlestick', data: candleData,
     animation: false,
@@ -745,7 +798,7 @@ function buildOption(
     })
 
     xAxes.push({
-      type: 'category', gridIndex: gridIdx, data: dates, boundaryGap: true,
+      type: 'category', gridIndex: gridIdx, data: allDates, boundaryGap: true,
       axisLine: { show: false }, axisLabel: { show: false },
       axisTick: { show: false }, splitLine: { show: false },
       axisPointer: { label: { show: false } },
@@ -835,6 +888,7 @@ export function EChartsCandlestick({
   visibleBars = 60,
   activeIndicators = [],
   volumeCompare = { enabled: true, days: 1 },
+  projection,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
@@ -857,6 +911,8 @@ export function EChartsCandlestick({
   activeIndicatorsRef.current = activeIndicators
   const volumeCompareRef = useRef(volumeCompare)
   volumeCompareRef.current = volumeCompare
+  const projectionRef = useRef(projection)
+  projectionRef.current = projection
   const chartHeightRef = useRef(300)
   const subTotalHRef = useRef(0)
   const getInfoBarHTMLRef = useRef<() => string>(() => '')
@@ -993,6 +1049,28 @@ export function EChartsCandlestick({
         if (val == null) continue
         const d = dataRef.current
         const idx = typeof val === 'number' ? val : d.findIndex(x => x.date === val)
+        // 悬停到预测K线: 显示预测值, 并标注「预测」防止误读成真实行情
+        const proj = projectionRef.current
+        const projIdx = proj && proj.length > 0
+          ? (typeof val === 'string' ? proj.findIndex(p => p.label === val) : val - d.length)
+          : -1
+        if (projIdx >= 0 && proj && projIdx < proj.length) {
+          const pb = proj[projIdx]
+          const infoEl = infoBarRef.current
+          if (infoEl) {
+            const clr = pb.close >= pb.open ? THEME.bull : THEME.bear
+            const pct = pb.limitPct ? `+${(pb.limitPct * 100).toFixed(0)}%` : ''
+            infoEl.innerHTML = `<div style="display:flex;align-items:center;gap:6px;padding:0 8px;font:11px 'JetBrains Mono',monospace;height:20px;flex-wrap:wrap">`
+              + `<span style="color:${THEME.bull};font-weight:600">预测·${pb.label}</span>`
+              + `<span style="color:${CT().text}">开</span><span style="color:${clr}">${pb.open.toFixed(2)}</span>`
+              + `<span style="color:${CT().text}">高</span><span style="color:${THEME.bull}">${pb.high.toFixed(2)}</span>`
+              + `<span style="color:${CT().text}">低</span><span style="color:${THEME.bear}">${pb.low.toFixed(2)}</span>`
+              + `<span style="color:${CT().text}">收</span><span style="color:${clr};font-weight:600">${pb.close.toFixed(2)}</span>`
+              + `<span style="color:${clr}">${pct}</span>`
+              + `<span style="color:${CT().text}">(示意, 非真实行情)</span></div>`
+          }
+          return
+        }
         if (idx >= 0 && idx < d.length) {
           if (infoIdxRef.current === idx) return
           infoIdxRef.current = idx
@@ -1152,6 +1230,7 @@ export function EChartsCandlestick({
       infoIdxRef.current,
       linkedPrice,
       volumeCompare,
+      projectionRef.current,
     )
 
     chart.setOption(option, true)
@@ -1169,7 +1248,7 @@ export function EChartsCandlestick({
     if (infoEl) {
       infoEl.innerHTML = getInfoBarHTML()
     }
-  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme])
+  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection])
 
   // 渲染信息栏容器 (内容由 JS 直接写入)
   const initialHTML = useMemo(() => {
