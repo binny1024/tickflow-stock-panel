@@ -414,6 +414,8 @@ interface Props {
   symbol?: string
   linkedPrice?: number | null
   onDateClick?: (date: string) => void
+  /** 十字光标切到某根K线时回调该日期, 供外部按日期拉取筹码分布 */
+  onHoverDate?: (date: string) => void
   onPriceDoubleClick?: (price: number, currentPrice: number) => void
   /** 默认可见蜡烛根数, 默认 60 */
   visibleBars?: number
@@ -1086,6 +1088,7 @@ export function EChartsCandlestick({
   symbol: _symbol,
   linkedPrice,
   onDateClick,
+  onHoverDate,
   onPriceDoubleClick,
   visibleBars = 60,
   activeIndicators = [],
@@ -1103,6 +1106,8 @@ export function EChartsCandlestick({
   onDateClickRef.current = onDateClick
   const onPriceDoubleClickRef = useRef(onPriceDoubleClick)
   onPriceDoubleClickRef.current = onPriceDoubleClick
+  const onHoverDateRef = useRef(onHoverDate)
+  onHoverDateRef.current = onHoverDate
   // 主题: buildOption/信息栏内部通过 CT() 动态取调色板, 这里只负责切换时触发重建
   const theme = useTheme()
 
@@ -1282,6 +1287,7 @@ export function EChartsCandlestick({
         if (idx >= 0 && idx < d.length) {
           if (infoIdxRef.current === idx) return
           infoIdxRef.current = idx
+          onHoverDateRef.current?.(d[idx].date)
 
           // 直接更新信息栏 DOM (通过 ref 读取最新的生成函数)
           const infoEl = infoBarRef.current
@@ -1571,7 +1577,9 @@ export function EChartsCandlestick({
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                <span style={{ fontSize: 9 }}>获利比例</span>
+                <span style={{ fontSize: 9 }}>
+                  {chips.date ? `${chips.date.slice(5)} 获利` : '获利比例'}
+                </span>
                 <span style={{ marginLeft: 'auto', color: THEME.bull, fontWeight: 600 }}>
                   {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
                 </span>

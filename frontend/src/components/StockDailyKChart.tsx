@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, type KlineRow } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { storage } from '@/lib/storage'
@@ -211,11 +211,28 @@ export function StockDailyKChart({
 
   const rows = useMemo(() => toOHLC(kline.data?.rows ?? []), [kline.data?.rows])
   const latestDate = rows.length > 0 ? rows[rows.length - 1].date : null
+  // 筹码跟着十字光标走: 悬停哪根 K 线就取那天收盘后的分布 (防抖 120ms)
+  const [chipDate, setChipDate] = useState<string | null>(null)
+  const chipTimerRef = useRef<number | null>(null)
+  const handleHoverDate = useCallback((date: string) => {
+    if (chipTimerRef.current != null) window.clearTimeout(chipTimerRef.current)
+    chipTimerRef.current = window.setTimeout(() => {
+      setChipDate(prev => (prev === date ? prev : date))
+    }, 120)
+  }, [])
+  useEffect(() => () => {
+    if (chipTimerRef.current != null) window.clearTimeout(chipTimerRef.current)
+  }, [])
+  // 换标的 / 换区间时回到最新交易日
+  useEffect(() => { setChipDate(null) }, [symbol, dateRange.start, dateRange.end])
+
+  const chipKeyDate = chipDate ?? latestDate
   const chipsQuery = useQuery({
-    queryKey: ['kline-chips', symbol, latestDate],
-    queryFn: () => api.klineChips(symbol, latestDate),
-    enabled: !!symbol && !!latestDate && showChips,
-    staleTime: 60_000,
+    queryKey: ['kline-chips', symbol, chipKeyDate],
+    queryFn: () => api.klineChips(symbol, chipKeyDate!),
+    enabled: !!symbol && !!chipKeyDate && showChips,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
   })
   const chipsData = useMemo<ChipDistribution | undefined>(() => {
     const d = chipsQuery.data
@@ -390,6 +407,7 @@ export function StockDailyKChart({
           chips={chipsData}
           chipBand={chipBand}
           onChipBandChange={setChipBand}
+          onHoverDate={showChips ? handleHoverDate : undefined}
         />
       )}
     </div>
