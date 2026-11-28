@@ -93,7 +93,8 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  const dailyChartHeight = Math.max(700, Math.round(viewportH * 0.96) - 210)
+  // 主图不再占满: 约占视口 40%, 其余空间留给成交量/MACD/RSI/KDJ 四个副图
+  const dailyChartHeight = Math.max(300, Math.round(viewportH * 0.40))
   const qc = useQueryClient()
   const backdrop = useDialogBackdrop(onClose)
 
