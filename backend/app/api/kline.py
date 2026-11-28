@@ -316,6 +316,41 @@ def _get_previous_closes(
     return result
 
 
+@router.get("/chips")
+def get_chips(
+    request: Request,
+    symbol: str = Query(..., description="标的代码,如 000001.SZ"),
+    date_str: Optional[str] = Query(None, alias="date", description="截止日期 YYYY-MM-DD, 默认最新"),
+    bins: int = Query(100, ge=40, le=200, description="价格桶数量"),
+):
+    """某只股票某一日收盘后的筹码分布 (换手率衰减模型)。
+
+    返回价格桶与持仓占比, 供日K 右侧画筹码分布柱。历史不足时返回空 levels。
+    """
+    from app.indicators.chips import chip_levels
+
+    repo = request.app.state.repo
+    end = date.fromisoformat(date_str) if date_str else date.today()
+    start = end - timedelta(days=900)
+    asset_type = repo.resolve_asset_type(symbol)
+    df = repo.get_daily_asset(asset_type, symbol, start, end)
+    if df.is_empty():
+        return {"symbol": symbol, "date": None, "levels": [], "source": "none"}
+    try:
+        if "date" in df.columns:
+            df = df.sort("date")
+        dist = chip_levels(df, bins=bins)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("筹码分布计算失败 %s: %s", symbol, e)
+        dist = None
+    if not dist:
+        return {"symbol": symbol, "date": None, "levels": [], "source": "none"}
+    last_date = None
+    if "date" in df.columns and df.height:
+        last_date = str(df["date"][-1])
+    return {"symbol": symbol, "date": last_date, "source": "local", **dist}
+
+
 @router.get("/daily")
 def get_daily(
     request: Request,

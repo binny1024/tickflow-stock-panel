@@ -30,6 +30,23 @@ export interface OHLC {
   cost50?: number | null
 }
 
+export interface ChipLevel {
+  /** 价位 (元) */
+  price: number
+  /** 该价位持仓占总筹码的百分比 0~100 */
+  pct: number
+}
+
+/** 右侧筹码分布数据 (来自 GET /api/kline/chips) */
+export interface ChipDistribution {
+  date?: string | null
+  min?: number
+  max?: number
+  levels: ChipLevel[]
+  peak_price?: number
+  peak_pct?: number
+}
+
 export interface ChartMarker {
   date: string
   kind: 'buy' | 'sell' | 'neutral'
@@ -380,6 +397,8 @@ interface Props {
   visibleBars?: number
   /** 已激活的子图 key 列表 (含 vol, 按点击顺序) */
   activeIndicators?: string[]
+  /** 右侧筹码分布 (传入即绘制, 为空时不占位) */
+  chips?: ChipDistribution
   /** 成交量柱相对前 N 个交易日均量的显示设置 */
   volumeCompare?: VolumeCompareConfig
   /** 追加在最后一根真实K线之后的「预测涨停」K线 */
@@ -519,6 +538,8 @@ function buildOption(
   linkedPrice: number | null | undefined,
   volumeCompare: VolumeCompareConfig,
   projection: ProjectionBar[] | undefined,
+  chips: ChipDistribution | undefined,
+  chipAxisRef: { yIdx: number | null },
 ): EChartsOption {
   const candleData: any[] = data.map(d => [d.open, d.close, d.low, d.high])
   // 预测涨停K线: 半透明填充 + 同色描边, 与真实K线区分
@@ -635,8 +656,12 @@ function buildOption(
     ? [...dates, ...projection.map(p => p.label)]
     : dates
 
+  // 右侧筹码分布: 存在时给主图右侧让出一块竖向区域
+  const chipsOn = !!(chips && chips.levels.length > 0)
+  chipAxisRef.yIdx = null
+
   // ===== grid 0: K线主图 =====
-  grids.push({ left, right, top: topPad, height: candleAvail })
+  grids.push({ left, right: chipsOn ? '17%' : right, top: topPad, height: candleAvail })
   xAxes.push({
     type: 'category', data: allDates, boundaryGap: true,
     axisLine: { lineStyle: { color: CT().border } },
@@ -656,6 +681,68 @@ function buildOption(
     axisLabel: { color: CT().text, fontSize: 10, fontFamily: 'JetBrains Mono, monospace' },
   })
   xAxisIndices.push(0)
+
+  // ===== 右侧筹码分布 (独立 grid, 与主图共用价格区间) =====
+  if (chipsOn) {
+    let lo = Infinity
+    let hi = -Infinity
+    for (const d of data) {
+      if (Number.isFinite(d.low)) lo = Math.min(lo, d.low)
+      if (Number.isFinite(d.high)) hi = Math.max(hi, d.high)
+    }
+    for (const p of projection ?? []) {
+      lo = Math.min(lo, p.low)
+      hi = Math.max(hi, p.high)
+    }
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) {
+      lo = chips!.min ?? 0
+      hi = chips!.max ?? 1
+    }
+    const pad = Math.max((hi - lo) * 0.03, hi * 0.001)
+    const chipGridIdx = grids.length
+    grids.push({ left: '83%', right: 10, top: topPad, height: candleAvail })
+    chipAxisRef.yIdx = yAxes.length
+    yAxes.push({
+      type: 'value',
+      gridIndex: chipGridIdx,
+      min: lo - pad,
+      max: hi + pad,
+      name: '筹码',
+      nameLocation: 'end',
+      nameGap: 4,
+      nameTextStyle: { color: CT().text, fontSize: 9, fontFamily: 'JetBrains Mono, monospace' },
+      axisLine: { show: false }, axisTick: { show: false },
+      splitLine: { lineStyle: { color: CT().grid } },
+      axisLabel: { show: false },
+    })
+    const maxPct = Math.max(...chips!.levels.map(l => l.pct), 1)
+    const chipXIdx = xAxes.length
+    xAxes.push({
+      type: 'value',
+      gridIndex: chipGridIdx,
+      min: 0,
+      max: maxPct * 1.02,
+      show: false,
+    })
+    series.push({
+      name: '筹码',
+      type: 'bar',
+      xAxisIndex: chipXIdx,
+      yAxisIndex: chipAxisRef.yIdx,
+      data: chips!.levels.map(l => [l.pct, l.price]),
+      barWidth: 3,
+      silent: true,
+      itemStyle: {
+        color: (params: any) => {
+          const price = params?.data?.[1]
+          const isPeak = chips?.peak_price != null && Number.isFinite(price)
+            && Math.abs(price - chips.peak_price) <= 0.005
+          return isPeak ? 'rgba(250,204,21,0.95)' : 'rgba(96,165,250,0.65)'
+        },
+      },
+      animation: false,
+    })
+  }
 
   const markAreaData = (ranges ?? [])
     .filter(r => dateIndexMap.has(r.start) && dateIndexMap.has(r.end))
@@ -902,6 +989,7 @@ export function EChartsCandlestick({
   activeIndicators = [],
   volumeCompare = { enabled: true, days: 1 },
   projection,
+  chips,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
@@ -926,6 +1014,9 @@ export function EChartsCandlestick({
   volumeCompareRef.current = volumeCompare
   const projectionRef = useRef(projection)
   projectionRef.current = projection
+  // 筹码分布 y 轴索引 (随主图缩放同步价格区间)
+  const chipAxisRef = useRef<{ yIdx: number | null }>({ yIdx: null })
+  const syncChipAxisRef = useRef<() => void>(() => {})
   const chartHeightRef = useRef(300)
   const subTotalHRef = useRef(0)
   const getInfoBarHTMLRef = useRef<() => string>(() => '')
@@ -1135,6 +1226,7 @@ export function EChartsCandlestick({
       const zoom = opt?.dataZoom?.[0]
       if (!zoom) return
       userZoomRef.current = { start: zoom.start, end: zoom.end }
+      syncChipAxisRef.current()
 
       const d = dataRef.current
       const total = d.length
@@ -1244,6 +1336,8 @@ export function EChartsCandlestick({
       linkedPrice,
       volumeCompare,
       projectionRef.current,
+      chips,
+      chipAxisRef.current,
     )
 
     chart.setOption(option, true)
@@ -1256,12 +1350,28 @@ export function EChartsCandlestick({
       chart.dispatchAction({ type: 'dataZoom', start: initialZoom.start, end: initialZoom.end })
     }
 
+    // 筹码分布价格轴跟随主图当前区间 (主图 scale+boundaryGap 3%)
+    syncChipAxisRef.current = () => {
+      const idx = chipAxisRef.current.yIdx
+      if (idx == null) return
+      const model: any = (chart as any).getModel?.()
+      const ext = model?.getComponent('yAxis', 0)?.axis?.scale?.getExtent?.()
+      if (!ext || !Number.isFinite(ext[0]) || !Number.isFinite(ext[1])) return
+      const pad = Math.max((ext[1] - ext[0]) * 0.03, ext[1] * 0.001)
+      const yLen = ((chart.getOption() as any)?.yAxis?.length ?? idx + 1)
+      const patch = Array.from({ length: yLen }, (_, i) => (
+        i === idx ? { min: ext[0] - pad, max: ext[1] + pad } : {}
+      ))
+      chart.setOption({ yAxis: patch }, { lazyUpdate: true })
+    }
+    syncChipAxisRef.current()
+
     // 初始信息栏
     const infoEl = infoBarRef.current
     if (infoEl) {
       infoEl.innerHTML = getInfoBarHTML()
     }
-  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection])
+  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chips])
 
   // 渲染信息栏容器 (内容由 JS 直接写入)
   const initialHTML = useMemo(() => {

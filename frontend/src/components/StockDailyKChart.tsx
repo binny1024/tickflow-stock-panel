@@ -10,6 +10,7 @@ import {
   type ChartMarker,
   type ChartPriceLine,
   type ChartRange,
+  type ChipDistribution,
   type OHLC,
   type ProjectionBar,
   type StockInfo,
@@ -179,6 +180,8 @@ export function StockDailyKChart({
     'vol', 'macd', 'rsi', 'kdj', 'boll', TDX_MAIN_KEY,
   ])
   const [showMarkers, setShowMarkers] = useState(true)
+  // 右侧筹码分布: 默认开启, 取最新交易日收盘后的分布
+  const [showChips, setShowChips] = useState(true)
   // 预测涨停K线根数: 0=关闭, 1~5 (localStorage 持久化)
   const [predictBars, setPredictBars] = useState<number>(() => {
     const saved = Number(storage.stockPredictBars.get(0))
@@ -204,6 +207,18 @@ export function StockDailyKChart({
   })
 
   const rows = useMemo(() => toOHLC(kline.data?.rows ?? []), [kline.data?.rows])
+  const latestDate = rows.length > 0 ? rows[rows.length - 1].date : null
+  const chipsQuery = useQuery({
+    queryKey: ['kline-chips', symbol, latestDate],
+    queryFn: () => api.klineChips(symbol, latestDate),
+    enabled: !!symbol && !!latestDate && showChips,
+    staleTime: 60_000,
+  })
+  const chipsData = useMemo<ChipDistribution | undefined>(() => {
+    const d = chipsQuery.data
+    if (!showChips || !d || !d.levels?.length) return undefined
+    return d as ChipDistribution
+  }, [chipsQuery.data, showChips])
   const stockInfo = kline.data?.stock_info
   const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? []), [kline.data?.rows])
   const projection = useMemo(() => buildProjection(rows, symbol, predictBars), [rows, symbol, predictBars])
@@ -305,6 +320,18 @@ export function StockDailyKChart({
               </select>
             </div>
           )}
+          <button
+            type="button"
+            onClick={() => setShowChips(v => !v)}
+            title="在K线右侧显示最新交易日的筹码分布 (换手率衰减模型)"
+            className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
+              showChips
+                ? 'bg-accent/20 text-accent'
+                : 'bg-elevated text-muted hover:text-secondary'
+            }`}
+          >
+            筹码
+          </button>
           <div className="flex h-5 items-center gap-1 border-l border-border/70 pl-2">
             <span className="text-[10px] text-muted" title="在最后一根真实K线后追加示意涨停K线, 纯预测不下单">预测</span>
             <select
@@ -357,6 +384,7 @@ export function StockDailyKChart({
           activeIndicators={activeIndicators}
           volumeCompare={volumeCompare}
           projection={projection}
+          chips={chipsData}
         />
       )}
     </div>

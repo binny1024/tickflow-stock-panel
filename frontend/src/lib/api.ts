@@ -1892,6 +1892,21 @@ export const api = {
         : `/api/kline/daily?symbol=${encodeURIComponent(symbol)}&days=${days}`)
       + (extColumns ? `&ext_columns=${encodeURIComponent(extColumns)}` : ''),
     ),
+  /** 某日收盘后的筹码分布 (换手率衰减模型), 右侧筹码分布柱用 */
+  klineChips: (symbol: string, dateStr?: string | null) =>
+    request<{
+      symbol: string
+      date: string | null
+      min?: number
+      max?: number
+      bins?: number
+      levels: { price: number; pct: number }[]
+      peak_price?: number
+      peak_pct?: number
+      source?: 'local' | 'none'
+    }>(
+      `/api/kline/chips?symbol=${encodeURIComponent(symbol)}${dateStr ? `&date=${encodeURIComponent(dateStr)}` : ''}`,
+    ),
   klineDailyBatch: (symbols: string[], days = 12) =>
     request<{ data: Record<string, KlineRow[]> }>('/api/kline/daily-batch', {
       method: 'POST',

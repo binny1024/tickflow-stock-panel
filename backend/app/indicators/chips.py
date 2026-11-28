@@ -88,3 +88,57 @@ def cost_series(
         out.append(round(price, 2))
 
     return out
+
+
+def chip_levels(
+    df: pl.DataFrame,
+    bins: int = 100,
+) -> dict | None:
+    """返回最后一日收盘后的筹码分布 (价格桶 + 持仓占比)。
+
+    与 ``cost_series`` 同一套换手率衰减模型，只是不取分位数而是返回整条分布曲线，
+    供前端在日K 右侧画"筹码分布"横向柱。df 需按日期升序。
+    """
+    if df.is_empty() or not {"high", "low", "volume"} <= set(df.columns):
+        return None
+    hi = float(df["high"].max())
+    lo = float(df["low"].min())
+    if not (hi > lo > 0) or df.height < 20:
+        return None
+
+    step = (hi - lo) / bins
+    turnovers = df["turnover_rate"].to_list() if "turnover_rate" in df.columns else [0.0] * df.height
+    chips = [0.0] * bins
+    for i in range(df.height):
+        decay = 1.0 - max(0.0, min(float(turnovers[i] or 0), 100.0)) / 100.0
+        if decay < 1.0:
+            for k in range(bins):
+                chips[k] *= decay
+        v = float(df["volume"][i] or 0)
+        h = float(df["high"][i]); l = float(df["low"][i])
+        if v <= 0 or h <= 0 or l <= 0:
+            continue
+        k_low = max(min(int((l - lo) / step), bins - 1), 0)
+        k_high = max(min(int((h - lo) / step), bins - 1), 0)
+        if k_low > k_high:
+            k_low, k_high = k_high, k_low
+        share = v / (k_high - k_low + 1)
+        for k in range(k_low, k_high + 1):
+            chips[k] += share
+
+    total = sum(chips)
+    if total <= 0:
+        return None
+    peak = max(range(bins), key=lambda k: chips[k])
+    levels = [
+        {"price": round(lo + (k + 0.5) * step, 2), "pct": round(chips[k] / total * 100, 4)}
+        for k in range(bins) if chips[k] > 0
+    ]
+    return {
+        "min": round(lo, 2),
+        "max": round(hi, 2),
+        "bins": bins,
+        "levels": levels,
+        "peak_price": round(lo + (peak + 0.5) * step, 2),
+        "peak_pct": round(chips[peak] / total * 100, 2),
+    }
