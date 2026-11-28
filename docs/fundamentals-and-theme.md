@@ -25,6 +25,17 @@ backend/.venv/bin/python scripts/fetch_concept_snapshot.py     # 约 40~60 秒�
 原同花顺概念源 `shy313.com`（`ext_gn_ths` / `ext_hy_ths` 预设）现在返回 **403 Forbidden**，
 仅放宽证书校验（`services/ext_presets.py` 里 `verify=False`）也救不回来，已放弃该源，改走东财。
 
+## 概念/行业预设也已切到东财（2026-11-29）
+
+`ext_gn_ths` / `ext_hy_ths` 两个内置预设不再指向 shy313，`pull.url` 改为内部协议
+`em://concepts` / `em://industries`，由 `ext_presets.fetch_eastmoney_rows()` 展开抓取：
+
+1. 板块列表：`push2.eastmoney.com/api/qt/clist/get?fs=m:90+t:3`（概念）/ `t:2`（行业），按 `total` 翻页；
+2. 板块成分：`fs=b:BKxxxx`，**东财单页最多 100 行**，必须按 `total` 翻页（否则大板块被截到 100，实测「先进封装」115 只丢 15 只）；
+3. 按股票反转聚合 → `所属概念` 分号拼接 / `所属同花顺行业` 横杠拼接（列名保持不变，下游分析菜单零改动）。
+
+并发 12，全量约 4 s，产出约 5660 只标的。老配置在启动时自动迁移（只改 URL，定时/启用状态保留）。
+
 ## 策略新增的参数
 
 | 参数 | 默认 | 含义 |

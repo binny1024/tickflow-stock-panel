@@ -1,20 +1,24 @@
-"""内置扩展数据预设 — 概念/行业首次启动自动拉取。
+"""内置扩展数据预设 — 概念/行业数据。
 
 设计原则:
-  - 扩展数据通用逻辑零改动 (ExtConfig / fetch_and_ingest / API / 前端均不动)
+  - 扩展数据通用逻辑零改动 (ExtConfig / API / 前端均不动)
   - 仅在本模块做「接口结构 → 本地 schema」的转换
   - 「已存在则跳过」: 绝不覆盖用户已有数据, 老用户零影响
   - 拉取失败只记 warning, 不阻断启动 (保持「没数据也能跑」)
 
-种子数据来源 (概念/行业各自独立配置):
-  - 概念: https://shy313.com/api/plugins/market_flow/exports/ths-concepts
-  - 行业: https://shy313.com/api/plugins/market_flow/exports/ths-industries
-作者更新数据只需改接口上的 JSON, 用户下次拉取自动同步, 无需发版。
+种子数据来源 (2026-11 起改为东方财富公开行情接口, 免鉴权):
+  - 概念: https://push2.eastmoney.com/api/qt/clist/get?fs=m:90+t:3  (概念板块列表)
+          逐板块取成分 fs=b:BKxxxx, 再按股票聚合
+  - 行业: 同上, fs=m:90+t:2 (行业板块列表)
+原先的同花顺镜像 shy313.com 已对该接口返回 403「当前用户未获此接口权限」,
+故预设 URL 改为内部协议 em://concepts / em://industries, 由 fetch_eastmoney_rows()
+落地抓取, 通用定时拉取与「获取数据」按钮都走同一分支。
 
 接入点: app.main.lifespan → ensure_builtin_presets(store.data_dir)
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 from pathlib import Path
@@ -29,9 +33,23 @@ from app.services.ext_data import (
 
 logger = logging.getLogger(__name__)
 
-# 种子数据源 (概念/行业各自独立配置, 作者维护)
-_CONCEPT_DATA_URL = "https://shy313.com/api/plugins/market_flow/exports/ths-concepts"
-_INDUSTRY_DATA_URL = "https://shy313.com/api/plugins/market_flow/exports/ths-industries"
+# 种子数据源: 内部协议, 由 fetch_eastmoney_rows() 展开为多请求抓取
+_CONCEPT_DATA_URL = "em://concepts"
+_INDUSTRY_DATA_URL = "em://industries"
+# 旧版第三方镜像 (已 403); 启动时把老配置迁移到新协议
+_LEGACY_PRESET_URL_PREFIX = "https://shy313.com/api/plugins/market_flow/exports/"
+
+# 东方财富行情接口 (公开, 免 token)
+EM_QUOTE_ENDPOINT = "https://push2.eastmoney.com/api/qt/clist/get"
+EM_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+    ),
+    "Referer": "https://quote.eastmoney.com/",
+}
+# 板块列表筛选: t:3=概念板块, t:2=行业板块
+EM_BOARD_FILTER = {"concepts": "m:90+t:3", "industries": "m:90+t:2"}
 
 
 # ---------------------------------------------------------------------------
@@ -55,7 +73,7 @@ def _concept_preset() -> ExtConfig:
             ExtField("股票简称", "string", "股票简称"),
             ExtField("所属概念", "string", "所属概念"),
         ],
-        description="同花顺概念分类 (首次启动自动拉取, 可在扩展数据页手动更新)",
+        description="东方财富概念板块 (免鉴权公开接口, 可在扩展数据页手动更新)",
         symbol_map={"type": "mapped", "col": "股票代码"},
         code_map={"type": "computed", "from": "symbol", "method": "strip_exchange"},
         pull=PullConfig(
@@ -84,7 +102,7 @@ def _industry_preset() -> ExtConfig:
             ExtField("股票简称", "string", "股票简称"),
             ExtField("所属同花顺行业", "string", "所属同花顺行业"),
         ],
-        description="同花顺行业分类 (首次启动自动拉取, 可在扩展数据页手动更新)",
+        description="东方财富行业板块 (多级行业链, 免鉴权公开接口, 可在扩展数据页手动更新)",
         symbol_map={"type": "mapped", "col": "股票代码"},
         code_map={"type": "computed", "from": "symbol", "method": "strip_exchange"},
         pull=PullConfig(
@@ -210,12 +228,149 @@ async def _seed_one(config: ExtConfig, flatten, data_dir: Path) -> int:
     """拉取 + 转换 + 写入单个预设。返回写入行数。"""
     from datetime import date
 
-    raw = await _fetch_json(config.pull.url)
+    if config.pull.url.startswith("em://"):
+        raw = await fetch_eastmoney_rows(config.pull.url)
+    else:
+        raw = await _fetch_json(config.pull.url)
     rows = flatten(raw)
     if not rows:
         raise ValueError(f"接口返回 0 行: {config.pull.url}")
     n = rows_to_parquet(rows, config, data_dir, snapshot_date=date.today())
     return n
+
+
+# ---------------------------------------------------------------------------
+# 东方财富概念/行业抓取
+# ---------------------------------------------------------------------------
+
+def _em_symbol(code: object) -> str:
+    """东财裸代码 → 带后缀 symbol (6→.SH, 0/3→.SZ, 4/8/9→.BJ)。"""
+    c = str(code or "").strip()
+    if not c:
+        return ""
+    if c.startswith("6"):
+        return f"{c}.SH"
+    if c.startswith(("0", "3")):
+        return f"{c}.SZ"
+    if c.startswith(("4", "8", "9")):
+        return f"{c}.BJ"
+    return c
+
+
+async def _em_get(client, params: dict, *, tries: int = 3) -> dict:
+    """请求东财 clist 接口, 返回 data 段。带重试与限流退避。"""
+    last: Exception | None = None
+    for i in range(tries):
+        try:
+            resp = await client.get(EM_QUOTE_ENDPOINT, params=params)
+            resp.raise_for_status()
+            payload = resp.json()
+            data = payload.get("data") if isinstance(payload, dict) else None
+            if not isinstance(data, dict):
+                raise ValueError("东财接口返回 data 为空")
+            return data
+        except Exception as e:  # noqa: BLE001
+            last = e
+            await asyncio.sleep(0.4 * (i + 1))
+    raise RuntimeError(f"东财接口请求失败: {last}")
+
+
+async def _em_boards(client, fs: str) -> list[tuple[str, str]]:
+    """翻页取板块列表 [(BK代码, 板块名)]。"""
+    boards: list[tuple[str, str]] = []
+    page = 1
+    while True:
+        data = await _em_get(client, {
+            "pn": page, "pz": 100, "po": 1, "np": 1,
+            "fltt": 2, "invt": 2, "fid": "f3",
+            "fs": fs, "fields": "f12,f14",
+        })
+        diff = data.get("diff") or []
+        for item in diff:
+            code = str(item.get("f12") or "").strip()
+            name = str(item.get("f14") or "").strip()
+            if code and name:
+                boards.append((code, name))
+        total = int(data.get("total") or 0)
+        if not diff or len(boards) >= total:
+            break
+        page += 1
+        if page > 30:  # 防御: 板块数异常时不死循环
+            break
+    return boards
+
+
+async def _em_members(client, board_code: str, sem: asyncio.Semaphore) -> list[dict]:
+    """取单个板块成分股 (东财单页最多 100 行, 必须翻页)。"""
+    rows: list[dict] = []
+    page = 1
+    async with sem:
+        while True:
+            data = await _em_get(client, {
+                "pn": page, "pz": 100, "po": 1, "np": 1,
+                "fltt": 2, "invt": 2, "fid": "f12",
+                "fs": f"b:{board_code}", "fields": "f12,f13,f14",
+            })
+            diff = data.get("diff") or []
+            rows.extend(diff)
+            total = int(data.get("total") or 0)
+            if not diff or len(rows) >= total:
+                break
+            page += 1
+            if page > 60:  # 防御: 单板块 >6000 只属异常
+                break
+    return rows
+
+
+async def fetch_eastmoney_rows(url: str) -> list[dict]:
+    """展开 em:// 预设: 拉全部板块 → 拉成分 → 按股票聚合。
+
+    Returns:
+        [{"symbol": "600519.SH", "name": "贵州茅台", "concepts": [...]}]
+        行业预设返回键名 industries。
+    """
+    kind = url.split("://", 1)[1] if "://" in url else ""
+    fs = EM_BOARD_FILTER.get(kind)
+    if fs is None:
+        raise ValueError(f"未知的东财预设: {url}")
+
+    import httpx
+
+    async with httpx.AsyncClient(
+        timeout=30, headers=EM_HEADERS, follow_redirects=True,
+    ) as client:
+        boards = await _em_boards(client, fs)
+        if not boards:
+            raise ValueError("东财板块列表为空")
+        sem = asyncio.Semaphore(12)
+        member_lists = await asyncio.gather(*[
+            _em_members(client, code, sem) for code, _ in boards
+        ])
+
+    agg: dict[str, dict] = {}
+    for (_, board_name), members in zip(boards, member_lists):
+        for row in members:
+            symbol = _em_symbol(row.get("f12"))
+            if not symbol:
+                continue
+            rec = agg.setdefault(symbol, {
+                "symbol": symbol,
+                "name": str(row.get("f14") or ""),
+                "items": [],
+            })
+            if board_name not in rec["items"]:
+                rec["items"].append(board_name)
+
+    key = "concepts" if kind == "concepts" else "industries"
+    out = [
+        {"symbol": rec["symbol"], "name": rec["name"], key: rec["items"]}
+        for rec in agg.values()
+    ]
+    logger.info(
+        "东财 %s 抓取完成: %d 个板块 → %d 只标的",
+        kind, len(boards), len(out),
+    )
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -245,7 +400,21 @@ async def ensure_builtin_presets(data_dir: Path) -> None:
     for config in _presets():
         existing = store.get(config.id)
         if existing is not None:
-            # 用户已有此表 (老用户 / 自己重建过) → 一律不动
+            # 老配置若还指向已 403 的同花顺镜像, 只改 URL 迁移到东财协议;
+            # 其余字段(定时/启用状态/用户改动)原样保留。
+            if (existing.pull and existing.pull.url
+                    and existing.pull.url.startswith(_LEGACY_PRESET_URL_PREFIX)):
+                try:
+                    old_url = existing.pull.url
+                    existing.pull.url = config.pull.url
+                    store.upsert(existing)
+                    logger.info(
+                        "内置扩展表 %s 数据源已迁移: %s → %s",
+                        config.id, old_url, config.pull.url,
+                    )
+                except Exception as e:
+                    logger.warning("内置扩展表 %s 迁移失败: %s", config.id, e)
+            # 用户已有此表 (老用户 / 自己重建过) → 不覆盖其他配置
             continue
         try:
             store.upsert(config)

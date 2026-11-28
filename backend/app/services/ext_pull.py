@@ -115,28 +115,37 @@ async def fetch_and_ingest(
     if not pull or not pull.url:
         raise ValueError("拉取未配置或 URL 为空")
 
-    async with httpx.AsyncClient(timeout=30) as client:
-        headers = pull.headers or {}
-        kwargs: dict[str, Any] = {"headers": headers}
+    rows: list[dict]
+    if pull.url.startswith("em://"):
+        # 内置东财协议 (概念/行业): 多请求抓取, 不走单 URL 通用分支
+        from app.services.ext_presets import fetch_eastmoney_rows
 
-        if pull.method.upper() == "POST" and pull.body:
-            kwargs["content"] = pull.body
-            if "content-type" not in {k.lower() for k in headers}:
-                kwargs["headers"]["Content-Type"] = "application/json"
+        rows = await fetch_eastmoney_rows(pull.url)
+        if not rows:
+            raise ValueError("东财抓取结果为 0 行")
+    else:
+        async with httpx.AsyncClient(timeout=30) as client:
+            headers = pull.headers or {}
+            kwargs: dict[str, Any] = {"headers": headers}
 
-        resp = await client.request(pull.method.upper(), pull.url, **kwargs)
-        resp.raise_for_status()
+            if pull.method.upper() == "POST" and pull.body:
+                kwargs["content"] = pull.body
+                if "content-type" not in {k.lower() for k in headers}:
+                    kwargs["headers"]["Content-Type"] = "application/json"
 
-    # 解析 JSON
-    try:
-        data = resp.json()
-    except Exception as e:
-        raise ValueError(f"响应不是有效 JSON: {e}") from e
+            resp = await client.request(pull.method.upper(), pull.url, **kwargs)
+            resp.raise_for_status()
 
-    # 提取行
-    rows = _extract_rows(data, pull.response_path)
-    if not rows:
-        raise ValueError("提取到的行数为 0")
+        # 解析 JSON
+        try:
+            data = resp.json()
+        except Exception as e:
+            raise ValueError(f"响应不是有效 JSON: {e}") from e
+
+        # 提取行
+        rows = _extract_rows(data, pull.response_path)
+        if not rows:
+            raise ValueError("提取到的行数为 0")
 
     # 内置预设 (概念/行业): 应用结构转换, 让产出 schema 与分析页一致。
     # 否则 raw 接口列 (concepts/industries 数组、name) 会直接覆盖正确的 part.parquet,
