@@ -668,7 +668,7 @@ function buildOption(
   chipAxisRef.yIdx = null
 
   // ===== grid 0: K线主图 =====
-  grids.push({ left, right: chipsOn ? '17%' : right, top: topPad, height: candleAvail })
+  grids.push({ left, right: chipsOn ? '23%' : right, top: topPad, height: candleAvail })
   xAxes.push({
     type: 'category', data: allDates, boundaryGap: true,
     axisLine: { lineStyle: { color: CT().border } },
@@ -707,7 +707,7 @@ function buildOption(
     }
     const pad = Math.max((hi - lo) * 0.03, hi * 0.001)
     const chipGridIdx = grids.length
-    grids.push({ left: '83%', right: 10, top: topPad, height: candleAvail })
+    grids.push({ left: '78%', right: 10, top: topPad, height: candleAvail })
     chipAxisRef.yIdx = yAxes.length
     yAxes.push({
       type: 'value',
@@ -731,49 +731,61 @@ function buildOption(
       max: maxPct * 1.02,
       show: false,
     })
+    const band = Math.max(2, Math.floor(candleAvail / Math.max(chips!.levels.length, 1)))
+    const chipColor = (price: number) => {
+      const close = chips?.close
+      const isPeak = chips?.peak_price != null && Number.isFinite(price)
+        && Math.abs(price - chips.peak_price) <= 0.005
+      const profit = close != null && Number.isFinite(close) && price <= close
+      if (isPeak) return profit ? 'rgba(255,120,110,0.98)' : 'rgba(125,190,255,0.98)'
+      return profit ? 'rgba(240,68,56,0.62)' : 'rgba(96,165,250,0.60)'
+    }
+    // 横向柱: 用 custom 系列自己画矩形 (bar 系列在双 value 轴上会竖着画)
     series.push({
       name: '筹码',
-      type: 'bar',
+      type: 'custom',
       xAxisIndex: chipXIdx,
       yAxisIndex: chipAxisRef.yIdx,
-      data: chips!.levels.map(l => [l.pct, l.price]),
-      barWidth: Math.max(2, Math.min(4, Math.floor(candleAvail / Math.max(chips!.levels.length, 1)) + 1)),
       silent: true,
-      itemStyle: {
-        // 现价下方 = 获利盘(红), 上方 = 套牢盘(蓝); 筹码峰加亮
-        color: (params: any) => {
-          const price = Number(params?.data?.[1])
-          const close = chips?.close
-          const isPeak = chips?.peak_price != null && Number.isFinite(price)
-            && Math.abs(price - chips.peak_price) <= 0.005
-          const profit = Number.isFinite(close) && price <= close!
-          if (isPeak) return profit ? 'rgba(255,120,110,0.98)' : 'rgba(125,190,255,0.98)'
-          return profit ? 'rgba(240,68,56,0.62)' : 'rgba(96,165,250,0.60)'
-        },
-      },
-      markLine: {
-        silent: true,
-        symbol: 'none',
-        label: { show: true, position: 'end', fontSize: 9 },
-        data: [
-          ...(chips!.close != null && Number.isFinite(chips!.close)
-            ? [{
-                yAxis: chips!.close,
-                lineStyle: { color: CT().text, type: 'dashed', width: 1, opacity: 0.85 },
-                label: { formatter: '现价', color: CT().text },
-              }]
-            : []),
-          ...(chips!.cost50 != null && Number.isFinite(chips!.cost50)
-            ? [{
-                yAxis: chips!.cost50,
-                lineStyle: { color: '#FACC15', type: 'dashed', width: 1, opacity: 0.8 },
-                label: { formatter: '成本50', color: '#FACC15' },
-              }]
-            : []),
-        ],
-      },
+      clip: true,
       animation: false,
+      data: chips!.levels.map((l, i2) => [i2, l.pct, l.price]),
+      renderItem: (_params: any, apiRef: any) => {
+        const pct = Number(apiRef.value(1))
+        const price = Number(apiRef.value(2))
+        const rightPx = apiRef.coord([maxPct * 1.02, price])[0]
+        const width = Math.max(apiRef.size([pct, 0])[0], 1)
+        const yPx = apiRef.coord([0, price])[1]
+        return {
+          type: 'rect',
+          shape: { x: rightPx - width, y: yPx - band / 2, width, height: band },
+          style: { fill: chipColor(price) },
+        }
+      },
     })
+    // 现价 / 成本50 参考线 (横贯筹码区)
+    const refLines = [
+      { value: chips!.close, label: '现价', color: CT().text },
+      { value: chips!.cost50, label: '成本50', color: '#FACC15' },
+    ].filter(r => r.value != null && Number.isFinite(r.value))
+    for (const r of refLines) {
+      series.push({
+        name: r.label,
+        type: 'line',
+        xAxisIndex: chipXIdx,
+        yAxisIndex: chipAxisRef.yIdx,
+        data: [[0, r.value], [maxPct * 1.02, r.value]],
+        symbol: 'none',
+        silent: true,
+        animation: false,
+        lineStyle: { color: r.color, type: 'dashed', width: 1, opacity: 0.85 },
+        endLabel: {
+          show: true, formatter: r.label, color: r.color,
+          fontSize: 9, fontFamily: 'JetBrains Mono, monospace',
+        },
+        z: 3,
+      })
+    }
   }
 
   const markAreaData = (ranges ?? [])
