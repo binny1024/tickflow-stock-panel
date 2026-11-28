@@ -40,6 +40,8 @@ interface Props {
   refetchIntervalMs?: number
   /** 只渲染信息条, 隐藏图表 (用于分时 tab 共享信息条) */
   infoBarOnly?: boolean
+  /** 日K初始可见根数; 不传时按是否并排分时取 40/60 */
+  visibleBars?: number
 }
 
 export { getDefaultRange }
@@ -65,6 +67,7 @@ export function StockPanel({
   watchlistPending,
   refetchIntervalMs,
   infoBarOnly = false,
+  visibleBars: visibleBarsProp,
 }: Props) {
   const [linkedPrice, setLinkedPrice] = useState<number | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -166,7 +169,7 @@ export function StockPanel({
           onDateClick={handleDateClick}
           onPriceDoubleClick={onPriceDoubleClick}
           onDataChange={setDailyResult}
-          visibleBars={showIntraday ? 40 : 60}
+          visibleBars={visibleBarsProp ?? (showIntraday ? 40 : 60)}
           extColumns={extColumns}
         />
 

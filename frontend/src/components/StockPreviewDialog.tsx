@@ -471,11 +471,12 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
 
             {/* 图表内容 */}
             <div className="flex-1 overflow-auto p-4">
+              {/* 日K为主视图: 不再并排分时, 单图拉高拉宽 (分时改走「分时」tab) */}
               {view === 'daily' ? (
                 <StockPanel
                   symbol={symbol}
-                  height={640}
-                  showIntraday
+                  height={780}
+                  visibleBars={90}
                   dateRange={dateRange}
                   priceLines={monitorPriceLines}
                   onPriceDoubleClick={openPriceAlert}
