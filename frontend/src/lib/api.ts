@@ -1545,6 +1545,34 @@ export interface StrategyAlertEvent {
 }
 
 // ===== API surface =====
+// ===== Margin (融资融券) =====
+export interface MarginMarketRow {
+  date: string
+  rz_balance: number | null
+  rq_balance: number | null
+  total_balance: number | null
+  rz_pct_float_mv: number | null
+  float_market_value: number | null
+  rz_buy: number | null
+  rz_repay: number | null
+}
+export interface MarginMarketResponse {
+  latest: (MarginMarketRow & { total_change: number | null }) | null
+  rows: MarginMarketRow[]
+  range: { start: string; end: string }
+}
+export interface MarginStockRow {
+  date: string
+  symbol: string
+  name: string
+  rz_balance: number | null
+  rq_balance: number | null
+  total_balance: number | null
+  rz_pct_float_mv: number | null
+  close: number | null
+  change_pct: number | null
+}
+
 export const api = {
   health: () => request<{ status: string; version: string; mode: string }>('/health'),
 
@@ -2635,6 +2663,12 @@ export const api = {
     ),
 
   // ===== Financials =====
+  marginMarket: (days = 180) => request<MarginMarketResponse>(`/api/margin/market?days=${days}`),
+  marginStock: (symbol?: string, limit = 20) =>
+    request<{ date: string | null; rows: MarginStockRow[] }>(
+      `/api/margin/stock?limit=${limit}${symbol ? `&symbol=${encodeURIComponent(symbol)}` : ''}`,
+    ),
+  marginRefresh: () => request<{ status: string; market: number; stock: number }>('/api/margin/refresh', { method: 'POST' }),
   financialStatus: () =>
     request<FinancialStatus>('/api/financials/status'),
 

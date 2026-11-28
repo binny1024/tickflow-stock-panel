@@ -26,6 +26,7 @@ from app.api import (
     intraday,
     kline,
     market_recap,
+    margin,
     mining,
     monitor_rules,
     overview,
@@ -456,6 +457,7 @@ app.include_router(pipeline.router)
 app.include_router(data.router)
 app.include_router(ext_data.router)
 app.include_router(financials.router)
+app.include_router(margin.router)
 app.include_router(stock_analysis.router)
 app.include_router(market_recap.router)
 app.include_router(settings_api.router)

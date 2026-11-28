@@ -43,11 +43,17 @@ def _get_symbols(data_dir: Path) -> list[str]:
 
 
 def _financial_is_custom() -> bool:
-    """当前财务数据源是否走 custom (用于绕过 TickFlow Expert 套餐门槛)。"""
+    """当前财务数据源是否绕开 TickFlow Expert 套餐门槛。
+
+    - eastmoney: 内置东财公开接口源 (免鉴权), 视为可用
+    - 其它非 tickflow: 需要 custom 源声明了 financial dataset
+    """
     from app.services import preferences
     provider = preferences.get_financial_provider()
     if provider == "tickflow":
         return False
+    if provider == "eastmoney":
+        return True
     from app.data_providers import custom as custom_sources
     return custom_sources.provider_has_dataset(provider, "financial")
 
@@ -59,6 +65,13 @@ def _fetch_table(
     latest_only: bool = True,
 ) -> pl.DataFrame:
     """通过当前财务数据源拉取一张标准化财务表。"""
+    from app.services import preferences
+    if preferences.get_financial_provider() == "eastmoney":
+        from app.services.eastmoney_financials import fetch_table as em_fetch
+        from app.services.eastmoney_financials import recent_quarters
+        periods = recent_quarters()[:1] if latest_only else recent_quarters()
+        return em_fetch(table, periods)
+
     is_custom = _financial_is_custom()
     if not is_custom and not capset.has(Cap.FINANCIAL):
         logger.info("sync_%s skipped: no FINANCIAL capability", table)
@@ -234,6 +247,14 @@ def sync_shares(data_dir: Path, capset: CapabilitySet) -> int:
 
 def sync_all(data_dir: Path, capset: CapabilitySet) -> dict[str, int]:
     """同步所有财务表。返回 {table: rows}。"""
+    from app.services import preferences
+    if preferences.get_financial_provider() == "eastmoney":
+        from app.services.eastmoney_financials import sync_all as em_sync
+        results = em_sync(data_dir)
+        _refresh_financials_views(data_dir)
+        logger.info("东财财务全量同步完成: %s", results)
+        return results
+
     if not capset.has(Cap.FINANCIAL) and not _financial_is_custom():
         logger.info("sync_all financials skipped: no FINANCIAL capability")
         return {}

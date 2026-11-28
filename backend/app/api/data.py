@@ -122,6 +122,21 @@ def _safe_aggregate(repo, view: str) -> dict | None:
     }
 
 
+def _count_parquet_rows(root: Path) -> int:
+    """按分区目录读 parquet 元数据统计总行数 (不读数据本体, 260 个分区 ~0.2s)。"""
+    total = 0
+    try:
+        import pyarrow.parquet as pq
+    except Exception:  # noqa: BLE001
+        return 0
+    for part in root.glob("date=*/part.parquet"):
+        try:
+            total += pq.ParquetFile(part).metadata.num_rows
+        except Exception:  # noqa: BLE001
+            continue
+    return total
+
+
 def _safe_aggregate_daily(repo, view: str = "kline_daily") -> dict | None:
     """日K轻量统计 — 零数据扫描。
 
@@ -142,7 +157,7 @@ def _safe_aggregate_daily(repo, view: str = "kline_daily") -> dict | None:
     symbols = _count_instruments_symbols(repo)
 
     return {
-        "rows": 0,
+        "rows": _count_parquet_rows(daily_dir),
         "earliest_date": dates[0],
         "latest_date": dates[-1],
         "symbols_covered": symbols,
@@ -180,7 +195,7 @@ def _safe_aggregate_enriched(repo) -> dict | None:
     symbols = _count_instruments_symbols(repo)
 
     return {
-        "rows": 0,
+        "rows": _count_parquet_rows(enriched_dir),
         "fields": fields,
         "earliest_date": dates[0],
         "latest_date": dates[-1],

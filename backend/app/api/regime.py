@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Any
 
 import polars as pl
@@ -360,7 +360,23 @@ def regime_mainline(
         filter_cfg = preferences.get_mainline_filter_config()
     except Exception:
         filter_cfg = {"min_members": 4, "max_members": 600, "blacklist": []}
-    df = load_mainline_history(_data_dir(request), kind)
+    data_dir = _data_dir(request)
+    df = load_mainline_history(data_dir, kind)
+    if df.is_empty():
+        # 首次访问/历史缺失: 懒回填最近 180 天, 避免页面空白无数据可用。
+        try:
+            from app.services import market_mainline
+
+            today = date.today()
+            start_d = today - timedelta(days=180)
+            computed = market_mainline.compute_mainline_range(
+                request.app.state.repo, data_dir, start_d, today, kind=kind,
+            )
+            if not computed.is_empty():
+                market_mainline.upsert_mainline_history(data_dir, computed)
+                df = load_mainline_history(data_dir, kind)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("主线懒回填失败: %s", e)
     if df.is_empty():
         return {"rows": [], "leaders": [], "membership_note": MEMBERSHIP_NOTE, "filter": filter_cfg}
     if start:

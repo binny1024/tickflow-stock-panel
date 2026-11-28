@@ -217,7 +217,7 @@ def get_minute_sync_segment_days() -> int:
 
 # ===== 数据源选择 (默认 TickFlow；第一阶段仅日K切换入口) =====
 
-_ALLOWED_DATA_PROVIDERS = {"tickflow"}
+_ALLOWED_DATA_PROVIDERS = {"tickflow", "eastmoney"}
 DATA_SOURCE_JOB_TIMEOUT_MIN_S = 60
 
 
@@ -277,7 +277,8 @@ def get_realtime_data_provider() -> str:
 
 
 def get_financial_provider() -> str:
-    provider = str(load().get("financial_data_provider", "tickflow") or "tickflow").lower()
+    # 默认东财: TickFlow 财务需 Expert 套餐, 本地部署默认走免鉴权公开源
+    provider = str(load().get("financial_data_provider", "eastmoney") or "eastmoney").lower()
     return provider if provider in _allowed_data_providers() else "tickflow"
 
 

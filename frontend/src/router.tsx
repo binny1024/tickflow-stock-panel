@@ -21,6 +21,7 @@ const Backtest = lazyWithReload(() => import('./pages/Backtest').then(m => ({ de
 const Mining = lazyWithReload(() => import('./pages/Mining').then(m => ({ default: m.Mining })))
 const Financials = lazyWithReload(() => import('./pages/Financials').then(m => ({ default: m.Financials })))
 const Data = lazyWithReload(() => import('./pages/Data').then(m => ({ default: m.Data })))
+const Margin = lazyWithReload(() => import('./pages/Margin').then(m => ({ default: m.Margin })))
 const Monitor = lazyWithReload(() => import('./pages/Monitor').then(m => ({ default: m.Monitor })))
 const Dashboard = lazyWithReload(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
 const AnalysisDetail = lazyWithReload(() => import('./pages/AnalysisDetail').then(m => ({ default: m.AnalysisDetail })))
@@ -52,6 +53,7 @@ const CORE_ROUTE_PATHS = new Set([
   '/backtest',
   '/mining',
   '/financials',
+  '/margin',
   '/data',
   '/monitor',
   '/limit-ladder',
@@ -125,6 +127,7 @@ export const router = createBrowserRouter([
       { path: 'backtest', element: <Backtest /> },
       { path: 'mining', element: <Mining /> },
       { path: 'financials', element: <Financials /> },
+      { path: 'margin', element: <Margin /> },
       { path: 'data', element: <Data /> },
       { path: 'monitor', element: <Monitor /> },
       { path: 'limit-ladder', element: <LimitUpLadder /> },
