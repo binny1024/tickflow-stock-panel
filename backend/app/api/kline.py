@@ -786,10 +786,13 @@ def get_minute_range(
     }
 
 
-def _live_minute_rows(symbol: str, trade_date: date, asset_type: str):
+def _live_minute_rows(symbol: str, trade_date: date, asset_type: str, allow_tickflow: bool = True):
     """本地无分钟数据时的补拉链: 选股通/东财(免费) → TickFlow(需 Pro+)。
 
     返回 (df, source), source 取值 local/live/xuangubao/eastmoney/none。
+
+    allow_tickflow=False 时直接跳过 TickFlow: 免费档调它必然失败(还带一次远程往返,
+    实测最坏 4.8s), 是"点一下等好久"的主因。
     """
     import polars as pl
     from app.services import alt_minute
@@ -802,6 +805,9 @@ def _live_minute_rows(symbol: str, trade_date: date, asset_type: str):
             df, source = pl.DataFrame(), "none"
         if not df.is_empty():
             return df, source
+
+    if not allow_tickflow:
+        return pl.DataFrame(), "none"
 
     try:
         df = kline_sync.fetch_minute_single(symbol, trade_date, asset_type=asset_type)
@@ -849,7 +855,7 @@ def get_minute(
     if trade_date is None:
         # 本地无任何分钟K，尝试从 TickFlow 拉取当天
         trade_date = cn_today()
-        df, src = _live_minute_rows(symbol, trade_date, asset_type)
+        df, src = _live_minute_rows(symbol, trade_date, asset_type, _minute_allowed(request.app.state.capabilities))
         price_limit = _get_price_limit_info(
             repo, symbol, trade_date, asset_type, stock_name,
         )
@@ -901,7 +907,7 @@ def get_minute(
         }
 
     # 本地不完整或无数据 → 选股通/东财补拉, 再回退 TickFlow(需 Pro+)
-    live_df, src = _live_minute_rows(symbol, trade_date, asset_type)
+    live_df, src = _live_minute_rows(symbol, trade_date, asset_type, _minute_allowed(request.app.state.capabilities))
     return {
         "symbol": symbol, "name": stock_name, "stock_info": stock_info,
         "date": str(trade_date), "rows": live_df.to_dicts(),

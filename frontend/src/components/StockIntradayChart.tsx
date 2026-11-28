@@ -48,6 +48,8 @@ export function StockIntradayChart({
     queryFn: () => api.klineMinute(symbol, date ?? undefined),
     enabled: !!symbol && useDated,
     refetchInterval: refetchIntervalMs,
+    // 切换日期时保留上一帧, 避免图表闪成"分时加载中"的空白
+    placeholderData: (prev: typeof latest.data) => prev,
   })
   const minute = useDated ? dated : latest
 
