@@ -59,3 +59,17 @@ ssh as "cd /opt/tickflow/frontend && pnpm build && systemctl restart tickflow"
 - TickFlow API Key 目前为空（Free 模式），与本地一致；如需解锁全量数据，在 `.env` 填 `TICKFLOW_API_KEY` 后重启；
 - 内存余量约 1G，盘后 15:30 管道运行时压力最大，建议观察 `journalctl` 有无 OOM；必要时停止 rustdesk/apphub 等非必要容器；
 - 磁盘 17G 可用，data 会随日K增长，建议后续挂独立盘或定期清理 `data/backtest_results`、`ai_cache`。
+
+## 全量重算压测（2026-11-29）
+
+在 AS 服务器上执行 `POST /api/kline/rebuild_enriched`：
+
+- 耗时 **10 秒**，242 个交易日、133 万行全部重算；
+- 进程 RSS 峰值 **1.61GB**（基线 1.5GB），系统可用内存最低 ~1.0G，未触发 OOM，swap 没有明显增长；
+- 重算后 `/api/data/status` 行数一致，连板梯队、日K、财务接口均正常。
+
+首次触发时被覆盖保护拦下：`cn` 目录里残留 18 个「只有港美股行情」的 0 行分区（元旦、春节、清明等 A 股休市日），
+全量产出不含这些日期，于是报「缺少已有日期分区，拒绝覆盖」。已做两件事：
+
+1. 删除这 18 个空分区（日K + enriched 各一份）；
+2. `run_pipeline` 覆盖检查改为只统计非空分区，并顺手清掉 0 行目录，避免其它实例再被拦。

@@ -1563,11 +1563,23 @@ def run_pipeline(data_dir: Path | None = None,
 
     # 全量模式: 按日期分区写入
     if not symbols and date_buffers:
-        existing_dates = {
-            p.name.removeprefix("date=")
-            for p in base.glob("date=*")
-            if p.is_dir()
-        }
+        # 只把「非空」分区当作已有日期: 节假日只有港美股交易日时, cn 目录会留下
+        # 0 行分区(清理港美股数据后尤其明显), 它们不应阻止全量重建, 顺手清掉。
+        existing_dates = set()
+        for p in base.glob("date=*"):
+            if not p.is_dir():
+                continue
+            part = p / "part.parquet"
+            try:
+                import pyarrow.parquet as _pq
+                n = _pq.ParquetFile(part).metadata.num_rows
+            except Exception:
+                n = 1
+            if n > 0:
+                existing_dates.add(p.name.removeprefix("date="))
+            else:
+                import shutil
+                shutil.rmtree(p, ignore_errors=True)
         rebuilt_dates = set(date_buffers)
         missing_dates = existing_dates - rebuilt_dates
         if missing_dates:
