@@ -47,7 +47,8 @@ export { getDefaultRange }
 export function StockPanel({
   symbol,
   height = 520,
-  showIntraday = true,
+  // 分钟K取数需 Pro+ 权限(kline.minute.batch)，默认关闭；如需恢复传 showIntraday
+  showIntraday = false,
   className,
   onSelectDate,
   dateRange: externalDateRange,
