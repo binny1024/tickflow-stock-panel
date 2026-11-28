@@ -35,7 +35,14 @@ def _get_symbols(data_dir: Path) -> list[str]:
     if not inst_path.exists():
         return []
     try:
-        df = pl.read_parquet(inst_path, columns=["symbol"])
+        cols = ["symbol", "market"]
+        try:
+            df = pl.read_parquet(inst_path, columns=cols)
+        except Exception:
+            df = pl.read_parquet(inst_path, columns=["symbol"])
+        # 财务数据只覆盖 A 股 (instruments 同时含 HK/US, 会导致每次同步都当作"新标的"重拉全史)
+        if "market" in df.columns:
+            df = df.filter(pl.col("market") == "cn")
         return df["symbol"].to_list()
     except Exception as e:
         logger.warning("读取 instruments 失败: %s", e)
@@ -201,6 +208,13 @@ def _sync_history_table_for_symbols(
     existing = get_financial_df(data_dir, table)
     if existing.is_empty() or not {"symbol", "period_end"} <= set(existing.columns):
         return _sync_table(table, symbols, data_dir, capset, latest_only=False)
+
+    # 东财是"按报告期全市场"批量接口, 为少量缺失标的补全历史等于把 8 期全市场重拉一遍
+    # (约 96s)。改为只拉最新一期合并, 缺失标的历史从下一次全量同步起补齐。
+    from app.services import preferences
+    if preferences.get_financial_provider() == "eastmoney":
+        latest = _fetch_table(table, symbols, capset, latest_only=True)
+        return _write_table(table, _merge_report_history(existing, latest), data_dir)
 
     existing_symbols = set(existing["symbol"].drop_nulls().to_list())
     missing_symbols = [symbol for symbol in symbols if symbol not in existing_symbols]
