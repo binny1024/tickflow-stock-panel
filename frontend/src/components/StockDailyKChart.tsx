@@ -14,6 +14,7 @@ import {
   type StockInfo,
   type VolumeCompareConfig,
 } from '@/components/EChartsCandlestick'
+import { TDX_MAIN_KEY, tdxMainMarkers } from '@/lib/custom-main-overlay'
 
 const SUB_INFO_H = 16
 const SUB_GAP = 4
@@ -156,10 +157,16 @@ export function StockDailyKChart({
   const rows = useMemo(() => toOHLC(kline.data?.rows ?? []), [kline.data?.rows])
   const stockInfo = kline.data?.stock_info
   const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? []), [kline.data?.rows])
+  // 通达信主图公式的信号标记（B/S），随「TDX主图」开关一起显隐
+  const tdxMarkers = useMemo(
+    () => (activeIndicators.includes(TDX_MAIN_KEY) ? tdxMainMarkers(rows) : []),
+    [rows, activeIndicators],
+  )
   const allMarkers = useMemo(() => [
     ...(markers ?? []),
+    ...tdxMarkers,
     ...(showLimitMarkers ? limitMarkers : []),
-  ], [limitMarkers, markers, showLimitMarkers])
+  ], [limitMarkers, markers, tdxMarkers, showLimitMarkers])
 
   const toggleIndicator = useCallback((key: string) => {
     setActiveIndicators(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])

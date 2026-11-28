@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback, useMemo } from 'react'
 import { chartTheme, getTheme, useTheme } from '@/lib/theme'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
+import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines } from '@/lib/custom-main-overlay'
 
 export interface OHLC {
   date: string
@@ -316,6 +317,7 @@ export const INDICATORS = SUB_CHARTS.filter(s => s.key !== 'vol')
 /** 主图叠加指标 (画在 K 线上方, 不占副图空间) */
 export const OVERLAY_INDICATORS: { key: string; label: string }[] = [
   { key: 'boll', label: 'BOLL' },
+  { key: TDX_MAIN_KEY, label: 'TDX主图' },
 ]
 
 interface Props {
@@ -705,6 +707,21 @@ function buildOption(
     })
     series.push(bollLine('boll_upper', '#E879F9', 'BOLL上'))
     series.push(bollLine('boll_lower', '#E879F9', 'BOLL下'))
+  }
+
+  // 通达信主图公式移植（M5/M21/30日高-低/筹码中位近似），按「TDX主图」开关激活
+  if (activeIndicators.includes(TDX_MAIN_KEY) && hasTdxMainData(data)) {
+    for (const line of tdxMainLines(data)) {
+      series.push({
+        name: line.name, type: 'line',
+        data: line.values,
+        smooth: false, symbol: 'none', animation: false,
+        silent: true,
+        connectNulls: false,
+        lineStyle: { width: 1, color: line.color, type: line.dashed ? 'dashed' as const : 'solid' as const },
+        itemStyle: { color: line.color },
+      })
+    }
   }
 
   // ===== 子图区域 =====
