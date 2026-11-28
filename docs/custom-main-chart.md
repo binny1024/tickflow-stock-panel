@@ -70,3 +70,21 @@
 | LBS / TOP / JLD | 暂存（移植版暂未使用），可在用法注释里记录原公式含义 |
 
 存储键 `stock_tdx_main_config`，改动后主图即时重算。
+
+### 源码模式（默认开启）
+
+「⚙ TDX」弹窗里多了一栏「源码编辑」：勾选「用源码求值」后，主图交给后端公式引擎（`/api/formula/eval`）执行，参数表里的每一行按名字注入成常量，改哪个参数都会重新求值。
+
+- 默认源码 `TDX_MAIN_FORMULA`（`frontend/src/custom/tdx-main/overlay.ts`）由用户在通达信里的原公式裁剪而来，去掉了本平台没有数据源的部分（`FINANCE`、`CAPITAL`、`HYBLOCK/GNBLOCK`、`DRAWTEXT_FIX`）
+- 原始整段公式留档在 `docs/tdx-main-source.txt`，需要逐行对照时看这个
+- 原公式的实际情况：`MB`/`T`/`FT`/`TOP`/`JLD` 在源码里是注释掉的或是常量，真正参与计算的只有 `M`（`HHV(H,M)`/`LLV(L,M)`）和 `LBS`（连板价 `LBV`）。默认源码把 `MB`、`T`、`FT` 按注释里的原意接了回去（`LXSYD2:=MB`、`HHV(V,FT)`、`MVB<T`），这样参数表才有反馈
+- 弹窗里橙色字是公式引擎的告警（例如 `WINNER()` 用成本分位近似、`FINANCE()` 返回 NaN），不影响其它线
+- 关闭「用源码求值」则退回前端移植版画线（`tdxMainLines` / `tdxMainMarkers`），只剩 M/MB/T/FT 有效
+
+显示勾选在源码模式下只管移植版：源码模式下线的显隐看公式里的 `NODRAW` / 是否有输出，「B / S 标记」仍然管 `DRAWTEXT` 标注是否显示。
+
+### 公式引擎为这份源码补的能力
+
+- `:=` 后面允许跟 `COLORxxx` / `LINETHICKn` / `NODRAW` 修饰，`COLOR40FF00` 这类六位十六进制按 BGR 解析
+- 新增 `BARSLASTCOUNT`（连续满足条件的根数）、`ISLASTBAR`、`CODELIKE('300')`、`NAMELIKE('ST')`（要 `/api/formula/eval` 传 `symbol`，后端顺带取到名称）
+- `CAPITAL`、`STRCAT/CON2STR` 等字符串族、`DRAWTEXT_FIX`、`STICKLINE` 目前是 NaN + warning：不炸公式，但画不出来

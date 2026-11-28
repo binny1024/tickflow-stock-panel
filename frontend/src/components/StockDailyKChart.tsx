@@ -682,6 +682,9 @@ export function StockDailyKChart({
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
+              {tdxCfgDraft.useFormula && (
+                <span className="text-[10px] text-muted">源码模式下，线的显隐由公式里的 NODRAW / 输出决定，下面勾选只管移植版画线</span>
+              )}
               {([
                 ['showMa5', 'M5 均线'],
                 ['showMa21', 'M21 均线'],
@@ -689,12 +692,13 @@ export function StockDailyKChart({
                 ['showCost', 'COST(50)'],
                 ['showMarkers', 'B / S 标记'],
               ] as [keyof TdxMainConfig, string][]).map(([key, label]) => (
-                <label key={key} className="flex items-center gap-1.5 cursor-pointer text-secondary">
+                <label key={key} className={`flex items-center gap-1.5 cursor-pointer ${key === 'showMarkers' ? 'text-secondary' : tdxCfgDraft.useFormula ? 'text-muted' : 'text-secondary'}`}>
                   <input
                     type="checkbox"
                     checked={Boolean(tdxCfgDraft[key])}
+                    disabled={key !== 'showMarkers' && tdxCfgDraft.useFormula}
                     onChange={(e) => setTdxCfgDraft(d => ({ ...d, [key]: e.target.checked } as TdxMainConfig))}
-                    className="accent-[color:var(--accent)]"
+                    className="accent-[color:var(--accent)] disabled:opacity-40"
                   />
                   {label}
                 </label>
