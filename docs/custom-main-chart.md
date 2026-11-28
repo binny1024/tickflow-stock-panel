@@ -88,3 +88,5 @@
 - `:=` 后面允许跟 `COLORxxx` / `LINETHICKn` / `NODRAW` 修饰，`COLOR40FF00` 这类六位十六进制按 BGR 解析
 - 新增 `BARSLASTCOUNT`（连续满足条件的根数）、`ISLASTBAR`、`CODELIKE('300')`、`NAMELIKE('ST')`（要 `/api/formula/eval` 传 `symbol`，后端顺带取到名称）
 - `CAPITAL`、`STRCAT/CON2STR` 等字符串族、`DRAWTEXT_FIX`、`STICKLINE` 目前是 NaN + warning：不炸公式，但画不出来
+
+验收截图：`docs/images/tdx-main-chart.png`（源码模式主图，M=5 通道收紧）、`docs/images/tdx-main-dialog.png`（指标信息 + 源码编辑）。
