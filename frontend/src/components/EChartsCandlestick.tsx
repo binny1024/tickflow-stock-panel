@@ -1269,10 +1269,58 @@ function buildOption(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross', crossStyle: { color: CT().crosshair } },
-      backgroundColor: 'transparent',
-      borderWidth: 0,
-      textStyle: { fontSize: 0 },
-      formatter: () => '',
+      backgroundColor: 'rgba(13,18,28,0.94)',
+      borderColor: 'rgba(148,163,184,0.35)',
+      borderWidth: 1,
+      padding: [8, 10],
+      confine: true,
+      transitionDuration: 0.08,
+      extraCssText: 'border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,0.45);pointer-events:none;backdrop-filter:blur(2px);',
+      textStyle: { color: CT().text, fontSize: 11, fontFamily: 'JetBrains Mono, monospace' },
+      formatter: (params: any) => {
+        const list = Array.isArray(params) ? params : [params]
+        const kp = list.find((p: any) => p?.seriesName === 'K' || p?.seriesName === '预测K')
+        if (!kp) return ''
+        const row = (k: string, v: string, c: string) =>
+          `<div style="display:flex;justify-content:space-between;gap:16px;line-height:1.55">`
+          + `<span style="color:${CT().text};opacity:.62">${k}</span>`
+          + `<span style="color:${c};font-weight:600">${v}</span></div>`
+
+        if (kp.seriesName === '预测K') {
+          const pb = projection?.[kp.dataIndex]
+          if (!pb) return ''
+          const pct = pb.limitPct ? `+${(pb.limitPct * 100).toFixed(2)}%` : ''
+          return `<div style="min-width:132px">`
+            + `<div style="color:${THEME.bull};font-weight:700;margin-bottom:4px">预测·${pb.label}<span style="opacity:.6;font-weight:400"> · 示意</span></div>`
+            + row('开', pb.open.toFixed(2), CT().text)
+            + row('高', pb.high.toFixed(2), THEME.bull)
+            + row('低', pb.low.toFixed(2), THEME.bear)
+            + row('收', pb.close.toFixed(2), THEME.bull)
+            + row('涨幅', pct, THEME.bull)
+            + row('量', fmtVol(pb.volume), CT().text)
+            + `</div>`
+        }
+
+        const idx = kp.dataIndex
+        const d = data[idx]
+        if (!d) return ''
+        const prev = idx > 0 ? data[idx - 1] : null
+        const chg = prev ? d.close - prev.close : 0
+        const isUp = chg >= 0
+        const clr = isUp ? THEME.bull : THEME.bear
+        const chgPct = prev ? `${isUp ? '+' : ''}${(chg / prev.close * 100).toFixed(2)}%` : ''
+        const amp = d.low > 0 ? `${((d.high - d.low) / d.low * 100).toFixed(2)}%` : ''
+        return `<div style="min-width:136px">`
+          + `<div style="color:${CT().text};font-weight:700;margin-bottom:4px">${d.date}</div>`
+          + row('开', d.open.toFixed(2), d.open >= d.close ? THEME.bear : THEME.bull)
+          + row('高', d.high.toFixed(2), THEME.bull)
+          + row('低', d.low.toFixed(2), THEME.bear)
+          + row('收', d.close.toFixed(2), clr)
+          + row('涨跌', chgPct, clr)
+          + row('振幅', amp, CT().text)
+          + row('量', fmtVol(d.volume), CT().text)
+          + `</div>`
+      },
     },
     axisPointer: {
       link: [{ xAxisIndex: xAxisIndices }],
