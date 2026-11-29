@@ -94,3 +94,35 @@ ssh as "cd /opt/tickflow/frontend && pnpm build && systemctl restart tickflow"
 - `fallocate -l 2G /swapfile2 && mkswap && swapon`，`/etc/fstab` 已登记，重启自动挂载；
 - 当前 swap 总量 **6G**（4G + 2G），`vm.swappiness=10`（偏保守，尽量不用 swap，只在峰值兜底）；
 - 扩容后未重启服务，`swapon --show` 显示两个 swap 文件均 active。
+
+## enriched 批次调小至 500（2026-11-29，长期保持）
+
+`SYM_BATCH` 取自偏好 `enriched_batch_size`（`preferences.get_enriched_batch_size()`，默认 1000，可设 10–6000）。
+服务器上通过接口写入 **500**，写入位置 `data/preferences.json`，重启服务/重启机器都不丢：
+
+```bash
+curl -b cookie -X PUT https://as.kfxh.work/api/settings/preferences/enriched-batch-size \
+  -H 'Content-Type: application/json' -d '{"size":500}'
+# 复核：GET /api/settings → enriched_batch_size
+```
+
+500 时 5895 只拆成 **12 批**（原 1000 为 6 批）。同条件完整管道复测对比：
+
+| 批次 | 耗时 | RSS 峰值 | 峰值较基线增量 | 系统可用内存最低 |
+| --- | --- | --- | --- | --- |
+| 1000 | 136s | 2101MB | ~650MB（基线 1.5G） | 543MB |
+| 500 | 87s | 2264MB | ~251MB（基线 2013MB） | 636MB |
+
+500 的绝对峰值看着更高，是因为上一轮跑完常驻内存（2013MB）没回落，采样起点就已在 2G；
+按**增量**看，单批内存需求降了约 60%，可用内存余量也更宽。结论：长期保持 500，代码默认值仍留 1000 作为未配置时的兜底。
+
+## 内核内存参数取舍（结论）
+
+- `vm.swappiness=10` 已生效且合适：这是「回收文件页 vs 换出匿名页」的权重，不是使用阈值；
+  跑大 parquet 的场景宁愿丢 page cache 也不愿同步换入换出，保持 10。
+- **zswap 值得开**：服务器 swap 已真实用掉 ~1.6G，`/sys/module/zswap/parameters/enabled=N`，模块在但未启用。
+  开启后匿名页先压缩进内存池（`lz4` + `max_pool_percent=20`），挡掉大部分 `/swapfile` 写盘。
+  该参数**只能启动时生效**，需改 GRUB 后重启；重启会连带停 rustdesk/apphub/mika-relay 等容器，需挑窗口执行。
+- **zram 不需要**：它与 zswap 功能重叠（都是内存中压缩），但会占用一块「内存型块设备」并挤掉磁盘 swap；
+  当前已在用磁盘 swap，zswap 更透明，二选一即可。
+- 「swap 必须 ≥ 内存」只对休眠（suspend-to-disk）成立，云主机不做休眠，不适用。
