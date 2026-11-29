@@ -485,7 +485,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 <StockPanel
                   symbol={symbol}
                   height={dailyChartHeight}
-                  visibleBars={120}
+                  visibleBars={250}
                   dateRange={dateRange}
                   priceLines={monitorPriceLines}
                   onPriceDoubleClick={openPriceAlert}
