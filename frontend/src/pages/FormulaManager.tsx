@@ -374,7 +374,7 @@ export function FormulaManager() {
 
       {/* 编辑器 */}
       {draft && (
-        <div className="fixed inset-0 z-[9995] grid place-items-center bg-black/55 p-4 backdrop-blur-sm" onClick={() => setDraft(null)}>
+        <div className="fixed inset-0 z-[9995] grid place-items-center bg-black/55 p-4 backdrop-blur-sm">
           <div
             className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-card border border-border bg-surface shadow-2xl"
             onClick={e => e.stopPropagation()}

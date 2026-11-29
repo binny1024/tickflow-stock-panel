@@ -16,7 +16,6 @@ import { PriceAlertDialog } from '@/components/stock-analysis/PriceAlertDialog'
 import { buildMonitorPriceLines } from '@/lib/price-alerts'
 import { usePreferences, useQuoteStatus } from '@/lib/useSharedQueries'
 import { setFocusSymbol, clearFocusSymbol } from '@/lib/useQuoteStream'
-import { useDialogBackdrop } from '@/lib/useDialogBackdrop'
 import { storage } from '@/lib/storage'
 import { ExtensionSlot } from '@/extensions/ExtensionSlot'
 
@@ -112,7 +111,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
   // 主图让位给信息条: 约占视口 30%, 信息条（基本面）更突出, 余下给成交量/MACD/RSI/KDJ 副图
   const dailyChartHeight = Math.max(240, Math.round(viewportH * 0.30))
   const qc = useQueryClient()
-  const backdrop = useDialogBackdrop(onClose)
+  // 遮罩点击不关闭：弹窗内操作很多，误点外面会丢状态，只保留右上角关闭按钮
 
   const watchlist = useQuery({
     queryKey: QK.watchlist,
@@ -226,7 +225,6 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            {...backdrop}
           />
 
           {/* 弹窗主体 */}

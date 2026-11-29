@@ -81,7 +81,7 @@ export function FormulaScreenerDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div
         className="w-[900px] max-w-[94vw] max-h-[86vh] flex flex-col rounded-xl border border-border bg-surface shadow-2xl"
         onClick={e => e.stopPropagation()}
