@@ -903,6 +903,8 @@ export function StrategyBacktest() {
   const signalNames = useSignalNames()
   const [saved] = useState(() => storage.strategyBacktestLast.get(null))
   const [selectedStrategy, setSelectedStrategy] = useState<string | null>(saved?.selectedStrategy ?? null)
+  // 点击策略后的即时反馈：配置详情在飞时给被点的卡片显示 spinner，避免"点了没反应"
+  const [pendingStrategy, setPendingStrategy] = useState<string | null>(null)
   const [strategyGroup, setStrategyGroup] = useState<StrategyGroup>('all')
   const [symbols, setSymbols] = useState(saved?.symbols ?? '')
   const [assetType, setAssetType] = useState<'stock' | 'etf'>(saved?.assetType ?? 'stock')
@@ -1352,6 +1354,10 @@ export function StrategyBacktest() {
         maxHoldDaysValue !== '' ? `最长 ${maxHoldDaysValue}天` : '不限持仓',
       ].join(' · ')
     : '选择策略后可调整参数 / 过滤 / 买卖触发器 / 评分 / 风控'
+  // 策略详情加载结束后清掉卡片 spinner
+  useEffect(() => {
+    if (pendingStrategy && !strategyDetail.isFetching) setPendingStrategy(null)
+  }, [pendingStrategy, strategyDetail.isFetching])
   const selectedStrategyName = detail?.name ?? strategyList.find(st => st.id === selectedStrategy)?.name ?? '未选择策略'
   const selectedStrategySource = detail?.source ?? strategyList.find(st => st.id === selectedStrategy)?.source
   const stockPoolCount = symbols.split(',').map(s => s.trim()).filter(Boolean).length
@@ -1406,7 +1412,14 @@ export function StrategyBacktest() {
       <section className="space-y-3 border-b xl:border-b-0 xl:border-r border-border bg-base/25 px-3 py-3 xl:overflow-y-auto">
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-medium text-secondary">选择策略</label>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-secondary">
+              选择策略
+              {strategyDetail.isFetching && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-normal text-accent/80">
+                  <Loader2 className="h-2.5 w-2.5 animate-spin" /> 载入中…
+                </span>
+              )}
+            </label>
             {/* 分钟K成交 */}
             <div className="flex items-center gap-1">
               <Gauge className={`h-3 w-3 ${highGranularity ? 'text-amber-400' : 'text-muted/50'}`} />
@@ -1466,24 +1479,32 @@ export function StrategyBacktest() {
             {!strategies.isLoading && filteredStrategyList.length === 0 && (
               <span className="text-xs text-muted px-2 py-1">当前分组暂无策略</span>
             )}
-            {filteredStrategyList.map(st => (
-              <button
-                key={st.id}
-                onClick={() => setSelectedStrategy(st.id)}
-                className={`px-2 py-1 rounded-btn text-[11px] border transition-all duration-150 ease-smooth cursor-pointer
-                  ${selectedStrategy === st.id
-                    ? 'border-accent/50 bg-accent/10 text-accent shadow-[0_0_10px_rgba(59,130,246,0.1)]'
-                    : 'border-border bg-base text-secondary hover:border-accent/40'
-                  }`}
-              >
-                <span className="font-medium">{st.name}</span>
-                {st.source && st.source !== 'builtin' && (
-                  <span className={`ml-1 text-[8px] px-1 py-px rounded border ${BADGE_CLS_MAP[st.source] ?? ''}`}>
-                    {SRC_MAP[st.source] ?? ''}
-                  </span>
-                )}
-              </button>
-            ))}
+            {filteredStrategyList.map(st => {
+              const isSel = selectedStrategy === st.id
+              const isLoadingThis = isSel && (pendingStrategy === st.id ? strategyDetail.isFetching : strategyDetail.isFetching)
+              return (
+                <button
+                  key={st.id}
+                  onClick={() => { setPendingStrategy(st.id); setSelectedStrategy(st.id) }}
+                  aria-pressed={isSel}
+                  title={isSel && isLoadingThis ? '正在载入策略配置…' : st.name}
+                  className={`group inline-flex items-center gap-1 px-2 py-1 rounded-btn text-[11px] border transition-all duration-150 ease-smooth cursor-pointer
+                    active:scale-[0.97] hover:-translate-y-[1px]
+                    ${isSel
+                      ? 'border-accent/50 bg-accent/10 text-accent shadow-[0_0_10px_rgba(59,130,246,0.12)]'
+                      : 'border-border bg-base text-secondary hover:border-accent/40 hover:text-foreground hover:shadow-sm'
+                    }`}
+                >
+                  {isSel && isLoadingThis && <Loader2 className="h-3 w-3 animate-spin shrink-0" />}
+                  <span className="font-medium">{st.name}</span>
+                  {st.source && st.source !== 'builtin' && (
+                    <span className={`ml-0.5 text-[8px] px-1 py-px rounded border ${BADGE_CLS_MAP[st.source] ?? ''}`}>
+                      {SRC_MAP[st.source] ?? ''}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
             </div>
           </div>
         </div>

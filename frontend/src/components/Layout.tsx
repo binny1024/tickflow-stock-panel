@@ -63,6 +63,7 @@ import { setCurrentTotal as setAlertTotal, useUnreadAlerts } from '@/lib/monitor
 import { useMarket } from '@/lib/market'
 import { ExtensionSlot } from '@/extensions/ExtensionSlot'
 import { getFrontendExtensionNavigation } from '@/extensions/registry'
+import { FontScaleControl } from './FontScaleControl'
 
 // 品牌色 — 只用于 logo / brand 区域,不影响功能语义色
 const BRAND = '#8B5CF6'
@@ -930,6 +931,7 @@ export function Layout() {
         </Suspense>
       </motion.main>
       <ToastContainer />
+      <FontScaleControl />
       <AlertToastContainer />
       <AiAnalysisHost />
       <AiReportBubble />
