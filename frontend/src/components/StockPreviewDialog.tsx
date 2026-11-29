@@ -93,9 +93,9 @@ function fmtAbnormalCalcTime(asofSec: number): string {
 export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props) {
   const [view, setView] = useState<PreviewView>('daily')
   const [intradayDays, setIntradayDays] = useState(loadIntradayDays)
-  // 弹窗默认回看 2020 年起，可左右滑动浏览历史年份
+  // 弹窗默认显示近一年日K，需要更早历史时点预设或拖日期
   const [dateRange, setDateRange] = useState(() => ({
-    start: LONG_HISTORY_START,
+    start: presetStart(12),
     end: new Date().toISOString().slice(0, 10),
   }))
   const [showMonitorEditor, setShowMonitorEditor] = useState(false)

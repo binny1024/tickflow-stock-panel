@@ -132,7 +132,9 @@ export function toOHLC(rows: KlineRow[]): OHLC[] {
       boll_upper: r.boll_upper != null ? Number(r.boll_upper) : null,
       boll_lower: r.boll_lower != null ? Number(r.boll_lower) : null,
       cost50: r.cost50 != null ? Number(r.cost50) : null,
-      limitUp: !!r.signal_limit_up,
+      // 日K 原始接口不一定返回 signal_limit_up, 但 consecutive_limit_ups 一定在:
+      // >0 就是当天涨停 (主板/创业板/科创板阈值后端已按板块算好)
+      limitUp: !!r.signal_limit_up || Number(r.consecutive_limit_ups ?? 0) > 0,
     }))
 }
 
@@ -142,8 +144,8 @@ function buildLimitUpMarkers(rows: KlineRow[]): ChartMarker[] {
     const date = typeof r.date === 'string' ? r.date.slice(0, 10) : String(r.date)
     if (r.signal_broken_limit_up) {
       markers.push({ date, kind: 'neutral', above: true, color: '#8B5CF6', label: '炸' })
-    } else if (r.signal_limit_up) {
-      const boards: number = r.consecutive_limit_ups ?? 1
+    } else if (r.signal_limit_up || Number(r.consecutive_limit_ups ?? 0) > 0) {
+      const boards: number = Number(r.consecutive_limit_ups ?? 0) || 1
       markers.push({ date, kind: 'buy', above: true, color: '#FACC15', label: boards <= 1 ? '板' : String(boards) })
     }
   }
@@ -154,7 +156,8 @@ export function getDefaultRange(): { start: string; end: string } {
   const now = new Date()
   const end = now.toISOString().slice(0, 10)
   const s = new Date(now)
-  s.setMonth(s.getMonth() - 6)
+  // 默认近一年: 半年看不出一轮行情, 长周期由预设/日期控件按需拉
+  s.setMonth(s.getMonth() - 12)
   const start = s.toISOString().slice(0, 10)
   return { start, end }
 }

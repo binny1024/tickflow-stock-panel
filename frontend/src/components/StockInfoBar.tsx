@@ -290,11 +290,22 @@ export function StockInfoBar({
 
   // 「筹码」并进「规模」行：两组字段都不长, 合成一行少占一栏高度
   const mergedRows = (() => {
-    const scale = groupedRows.find(r => r.gi === 0)
-    const holder = groupedRows.find(r => r.gi === 4)
-    if (!scale || !holder) return groupedRows
-    const merged = { gi: 0, label: '筹码/规模', fields: [...holder.fields, ...scale.fields] }
-    return groupedRows.map(r => (r === scale ? merged : r)).filter(r => r !== holder)
+    let rows = groupedRows
+    // 筹码并入规模: 一行放得下, 省一行高度给 K 线
+    const scale = rows.find(r => r.gi === 0)
+    const holder = rows.find(r => r.gi === 4)
+    if (scale && holder) {
+      const merged = { gi: 0, label: '筹码/规模', fields: [...holder.fields, ...scale.fields] }
+      rows = rows.map(r => (r === scale ? merged : r)).filter(r => r !== holder)
+    }
+    // 行情并入成交: 开高低/涨停价/反弹回撤 与 换手/量/振幅 同属当日盘面数据
+    const quote = rows.find(r => r.gi === 2)
+    const volume = rows.find(r => r.gi === 1)
+    if (quote && volume) {
+      const merged = { gi: 2, label: '行情/成交', fields: [...quote.fields, ...volume.fields] }
+      rows = rows.map(r => (r === quote ? merged : r)).filter(r => r !== volume)
+    }
+    return rows
   })()
 
   // 渲染单个字段（builtin / ext 通用）
