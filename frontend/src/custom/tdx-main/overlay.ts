@@ -46,8 +46,8 @@ export interface OverlayMarker {
   above?: boolean
 }
 
-/** 通达信公式里的参数 M（HHV/LLV 的窗口），默认 30。 */
-export const TDX_MAIN_WINDOW = 30
+/** 通达信公式里的参数 M（HHV/LLV 的窗口），默认 200（与参数表默认值一致）。 */
+export const TDX_MAIN_WINDOW = 200
 
 /** 内置 TDX 主图默认源码 —— 与用户在通达信里的指标一致, 参数 M/MB/LBS/TOP/JLD/T/FT 由参数表注入。
  *  说明：FINANCE / CAPITAL / 板块字符串函数在本平台无数据源, 已在源码里去掉对应行,
@@ -98,7 +98,7 @@ export interface TdxParam {
 
 /** 内置 TDX 主图的参数表，默认值与通达信指标信息里的参数设置一致 */
 export const DEFAULT_TDX_PARAMS: TdxParam[] = [
-  { name: 'M', min: 1, max: 2000, value: 21 },
+  { name: 'M', min: 1, max: 2000, value: 200 },
   { name: 'MB', min: 5, max: 2000, value: 7 },
   { name: 'LBS', min: 0, max: 200, value: 1 },
   { name: 'TOP', min: 1, max: 200, value: 1 },

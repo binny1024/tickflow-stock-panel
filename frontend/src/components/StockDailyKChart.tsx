@@ -202,9 +202,19 @@ export function StockDailyKChart({
   const [formulaParams, setFormulaParams] = useState<string>(() => storage.stockFormulaParams.get('') ?? '')
   const [formulaLibTick, setFormulaLibTick] = useState(0)
   // 内置 TDX 主图参数（M 窗口 / 各线开关 / B·S 阈值）
-  const [tdxConfig, setTdxConfig] = useState<TdxMainConfig>(() =>
-    normalizeTdxMainConfig((storage.stockTdxMainConfig.get({}) ?? {}) as Partial<TdxMainConfig>),
-  )
+  const [tdxConfig, setTdxConfig] = useState<TdxMainConfig>(() => {
+    const raw = (storage.stockTdxMainConfig.get({}) ?? {}) as Partial<TdxMainConfig>
+    const cfg = normalizeTdxMainConfig(raw)
+    // 老默认 M=21 迁移到新默认 200（用户手动改过其它值则保留）
+    const rawM = Array.isArray(raw?.params) ? raw.params.find(p => String(p?.name).toUpperCase() === 'M') : undefined
+    const m = cfg.params.find(p => p.name === 'M')
+    if (m && Number(rawM?.value) === 21) {
+      m.value = 200
+      m.max = Math.max(m.max, 200)
+      storage.stockTdxMainConfig.set(cfg as unknown as Record<string, unknown>)
+    }
+    return cfg
+  })
   const [tdxCfgOpen, setTdxCfgOpen] = useState(false)
   const [tdxCfgDraft, setTdxCfgDraft] = useState<TdxMainConfig>(tdxConfig)
   const applyTdxConfig = (next: TdxMainConfig) => {

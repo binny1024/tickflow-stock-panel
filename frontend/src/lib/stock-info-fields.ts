@@ -35,6 +35,7 @@ export const BUILTIN_INFO_FIELDS: ColumnConfig[] = [
   { id: 'builtin:limit_up_price', source: { type: 'builtin', key: 'limit_up_price' }, label: '涨停价', visible: true, align: 'left' },
   { id: 'builtin:rebound', source: { type: 'builtin', key: 'rebound' }, label: '低点反弹', visible: true, align: 'left' },
   { id: 'builtin:drawdown', source: { type: 'builtin', key: 'drawdown' }, label: '高点回撤', visible: true, align: 'left' },
+  { id: 'builtin:range_pct', source: { type: 'builtin', key: 'range_pct' }, label: '区间幅度', visible: true, align: 'left' },
   // 财务（数据来自 financials metrics 接口，默认隐藏；pe_ttm/pb 用 close 现算）
   { id: 'builtin:eps', source: { type: 'builtin', key: 'eps' }, label: 'EPS', visible: true, align: 'left' },
   { id: 'builtin:bps', source: { type: 'builtin', key: 'bps' }, label: 'BPS', visible: true, align: 'left' },
@@ -55,7 +56,7 @@ export const BUILTIN_INFO_FIELDS: ColumnConfig[] = [
 export const INFO_GROUPS: ColumnGroup[] = [
   { id: 'scale', label: '规模', icon: '🏦', keys: ['market_cap', 'float_market_cap'] },
   { id: 'volume', label: '成交', icon: '📊', keys: ['turnover', 'volume', 'amplitude'] },
-  { id: 'quote', label: '行情', icon: '📈', keys: ['open', 'high', 'low', 'limit_up_price', 'rebound', 'drawdown'] },
+  { id: 'quote', label: '行情', icon: '📈', keys: ['open', 'high', 'low', 'limit_up_price', 'rebound', 'drawdown', 'range_pct'] },
   { id: 'finance', label: '财务', icon: '📋', keys: ['revenue', 'net_income', 'eps', 'bps', 'roe', 'pe_ttm', 'pb', 'gross_margin', 'net_margin', 'debt_ratio', 'revenue_yoy', 'net_income_yoy'] },
   { id: 'holder', label: '筹码', icon: '👥', keys: ['holder_num', 'avg_hold'] },
 ]

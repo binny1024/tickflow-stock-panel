@@ -5,6 +5,8 @@ import { fmtPrice, fmtBigNum, fmtVolume } from '@/lib/format'
 import { ListColumnCustomizer } from '@/components/ListColumnCustomizer'
 import { WatchlistAddMenu } from '@/components/WatchlistAddMenu'
 import { INFO_GROUPS, type ColumnConfig } from '@/lib/stock-info-fields'
+import { normalizeTdxMainConfig, tdxParam } from '@/custom/tdx-main/overlay'
+import { storage } from '@/lib/storage'
 
 const BULL = '#C74040'
 const BEAR = '#2D9B65'
@@ -195,10 +197,16 @@ export function StockInfoBar({
   const revenueYoy = fin.revenue_yoy ?? fm?.revenue_yoy
   const netIncomeYoy = fin.net_income_yoy ?? fm?.net_income_yoy
 
-  // 区间位置：以当前加载窗口内最低价/最高价为基准
+  // 区间位置：口径与 TDX 主图一致，取参数 M（默认 200）根 K 线内的最高/最低
+  const tdxWindow = tdxParam(
+    normalizeTdxMainConfig((storage.stockTdxMainConfig.get({}) ?? {}) as Record<string, unknown>),
+    'M',
+    200,
+  )
+  const statRows = rows.length > tdxWindow ? rows.slice(rows.length - tdxWindow) : rows
   let lowest = Number.POSITIVE_INFINITY
   let highest = 0
-  for (const r of rows) {
+  for (const r of statRows) {
     const lo = Number(r.low)
     const hi = Number(r.high)
     if (Number.isFinite(lo) && lo > 0 && lo < lowest) lowest = lo
@@ -206,6 +214,8 @@ export function StockInfoBar({
   }
   const reboundPct = Number.isFinite(lowest) && lowest > 0 ? (close - lowest) / lowest * 100 : null
   const drawdownPct = highest > 0 ? (close - highest) / highest * 100 : null
+  // 区间幅度：同一窗口内最低点到最高点的涨幅（TDX 主图 HHV/LLV 口径）
+  const rangePct = Number.isFinite(lowest) && lowest > 0 && highest > lowest ? (highest - lowest) / lowest * 100 : null
 
   // 明日涨停价：按板块规则用最新收盘价换算（四舍五入到分）
   const rate = limitRate(symbol, displayName)
@@ -237,6 +247,7 @@ export function StockInfoBar({
       case 'limit_up_price': return `${fmtPrice(limitUpPrice)} (${rate}%)`
       case 'rebound':     return reboundPct != null ? `${reboundPct >= 0 ? '+' : ''}${reboundPct.toFixed(2)}%` : null
       case 'drawdown':    return drawdownPct != null ? `${drawdownPct.toFixed(2)}%` : null
+      case 'range_pct':   return rangePct != null ? `+${rangePct.toFixed(2)}%` : null
       case 'eps':         return eps != null ? fmtPrice(eps) : null
       case 'bps':         return bps != null ? fmtPrice(bps) : null
       case 'roe':         return roe != null ? `${roe.toFixed(2)}%` : null
@@ -302,7 +313,11 @@ export function StockInfoBar({
     const signed = key === 'rebound' || key === 'drawdown'
     const tone = signed ? (String(value).startsWith('-') ? '#2EBD85' : '#F6465D') : undefined
     return (
-      <span key={f.id} className="whitespace-nowrap">
+      <span
+        key={f.id}
+        className="whitespace-nowrap"
+        title={['rebound', 'drawdown', 'range_pct'].includes(key) ? `按 TDX 主图窗口 M=${tdxWindow} 根K线计算` : undefined}
+      >
         <span className="text-secondary">{f.label}</span>{' '}
         <span className="font-medium tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>{value}</span>
       </span>
