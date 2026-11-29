@@ -107,7 +107,7 @@ function renderExtInline(
   return (
     <span className="inline-flex flex-wrap items-center gap-0.5">
       {shown.map((tag, i) => (
-        <span key={i} className="inline-block px-1 rounded text-[10px] leading-tight text-yellow-500 bg-yellow-500/10">
+        <span key={i} className="inline-block px-1 rounded text-[10px] leading-tight text-amber-700 bg-amber-500/10 dark:text-amber-300">
           {tag}
         </span>
       ))}

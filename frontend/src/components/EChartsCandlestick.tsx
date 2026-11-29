@@ -1961,7 +1961,7 @@ export function EChartsCandlestick({
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            background: 'rgba(18,18,22,0.72)',
+            background: CT().tooltipBg,
             backdropFilter: 'blur(2px)',
             border: `1px solid ${CT().border}`,
             borderRadius: 4,
@@ -1982,7 +1982,7 @@ export function EChartsCandlestick({
                   {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
                 </span>
               </div>
-              <div style={{ marginTop: 3, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.10)', overflow: 'hidden' }}>
+              <div style={{ marginTop: 3, height: 4, borderRadius: 2, background: CT().fillSubtle, overflow: 'hidden' }}>
                 <div style={{
                   width: `${Math.max(0, Math.min(100, chipProfit ?? 0))}%`,
                   height: '100%',

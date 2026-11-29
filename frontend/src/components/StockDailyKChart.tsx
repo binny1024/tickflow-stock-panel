@@ -463,8 +463,8 @@ export function StockDailyKChart({
               onClick={() => toggleIndicator(ind.key)}
               className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
                 activeIndicators.includes(ind.key)
-                  ? 'bg-accent/20 text-accent'
-                  : 'bg-elevated text-muted hover:text-secondary'
+                  ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
+                  : 'bg-elevated/60 text-muted hover:text-foreground'
               }`}
             >
               {ind.label}
@@ -476,8 +476,8 @@ export function StockDailyKChart({
               onClick={() => toggleIndicator(ind.key)}
               className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
                 activeIndicators.includes(ind.key)
-                  ? 'bg-accent/20 text-accent'
-                  : 'bg-elevated text-muted hover:text-secondary'
+                  ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
+                  : 'bg-elevated/60 text-muted hover:text-foreground'
               }`}
             >
               {ind.label}
@@ -493,7 +493,7 @@ export function StockDailyKChart({
           <button
             onClick={() => { setFormulaDraft(formulaText); setFormulaOpen(true); setFormulaWarn([]) }}
             className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
-              formulaText.trim() ? 'bg-accent/20 text-accent' : 'bg-elevated text-muted hover:text-secondary'
+              formulaText.trim() ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60' : 'bg-elevated/60 text-muted hover:text-foreground'
             }`}
             title="粘贴通达信公式作为主图指标"
           >
@@ -536,8 +536,8 @@ export function StockDailyKChart({
             title="在K线右侧显示最新交易日的筹码分布 (换手率衰减模型)"
             className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
               showChips
-                ? 'bg-accent/20 text-accent'
-                : 'bg-elevated text-muted hover:text-secondary'
+                ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
+                : 'bg-elevated/60 text-muted hover:text-foreground'
             }`}
           >
             筹码
