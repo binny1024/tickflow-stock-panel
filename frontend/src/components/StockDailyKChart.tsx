@@ -326,6 +326,13 @@ export function StockDailyKChart({
     }
     return map
   }, [chipSeriesQuery.data])
+  // F10 快照 (主营业务/主营构成/十大流通股东), 与筹码一样进入缓存层
+  const f10Query = useQuery({
+    queryKey: ['kline-f10', symbol],
+    queryFn: () => api.klineF10(symbol),
+    enabled: !!symbol,
+    staleTime: 30 * 60_000,
+  })
   const chipsFromSeries = chipKeyDate ? chipsByDate.get(chipKeyDate) : undefined
   // 兜底: 超出序列覆盖范围的日期才回退到单日接口
   const chipsQuery = useQuery({
@@ -605,6 +612,7 @@ export function StockDailyKChart({
           volumeCompare={volumeCompare}
           projection={projection}
           chips={chipsData}
+          f10={f10Query.data}
           chipBand={chipBand}
           onChipBandChange={setChipBand}
           onHoverDate={showChips ? handleHoverDate : undefined}

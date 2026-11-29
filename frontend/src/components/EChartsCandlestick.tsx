@@ -62,6 +62,31 @@ export interface ChipDistribution {
   percent70?: ChipPercentBand
 }
 
+/** F10 轻量快照 (来自 /api/kline/f10) */
+export interface F10Snapshot {
+  symbol?: string
+  main_business?: string | null
+  business_scope?: string | null
+  holders_date?: string
+  holders?: {
+    rank: number | null
+    name: string
+    type?: string | null
+    hold_num: number | null
+    ratio: number | null
+    change?: string | null
+    change_ratio: number | null
+  }[]
+  revenue?: {
+    report: string
+    date: string
+    total_income: number | null
+    by_product: { name: string; income: number | null; ratio: number | null; gross: number | null }[]
+    by_industry: { name: string; income: number | null; ratio: number | null; gross: number | null }[]
+    by_region: { name: string; income: number | null; ratio: number | null; gross: number | null }[]
+  } | null
+}
+
 /** 筹码价格区间统计: range=[低价, 高价], concentration=(高-低)/(高+低) */
 export interface ChipPercentBand {
   range: [number, number]
@@ -477,6 +502,8 @@ interface Props {
   visibleBars?: number
   /** 已激活的子图 key 列表 (含 vol, 按点击顺序) */
   activeIndicators?: string[]
+  /** F10 快照: 主营业务 / 主营构成 / 十大流通股东 (右侧空白区展示) */
+  f10?: F10Snapshot
   /** 右侧筹码分布 (传入即绘制, 为空时不占位) */
   chips?: ChipDistribution
   /** 筹码区间口径: 90% 或 70% (右侧信息卡切换) */
@@ -587,7 +614,7 @@ function buildSubInfoGraphics(
     graphics.push({
       id: `sub-val-${key}`,
       type: 'text',
-      right: 24,
+      x: 58,
       style: {
         text: richTextParts.join(`{gap|  }`),
         y: curTop + 3,
@@ -597,7 +624,7 @@ function buildSubInfoGraphics(
         },
         fontSize: 10,
         fontFamily: 'JetBrains Mono, monospace',
-        textAlign: 'right',
+        textAlign: 'left',
         textVerticalAlign: 'top',
       },
       silent: true, z: 10,
@@ -1399,6 +1426,7 @@ export function EChartsCandlestick({
   volumeCompare = { enabled: true, days: 1 },
   projection,
   chips,
+  f10,
   chipBand = '90',
   onChipBandChange,
   formulaOverlay,
@@ -1994,6 +2022,16 @@ export function EChartsCandlestick({
   const chipProfit = chips?.profit_ratio
   const chipAvgCost = chips?.avg_cost ?? chips?.cost50
   const fmt2 = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v.toFixed(2) : '--')
+  // F10 面板用到的金额压缩与高度
+  const f10Yi = (v: number | null | undefined) => {
+    if (v == null || !Number.isFinite(v)) return '--'
+    if (Math.abs(v) >= 1e8) return `${(v / 1e8).toFixed(2)}亿`
+    if (Math.abs(v) >= 1e4) return `${(v / 1e4).toFixed(0)}万`
+    return v.toFixed(0)
+  }
+  const f10Pct = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '--' : `${(v * 100).toFixed(2)}%`)
+  const mainPaneH = chartHeight - subTotalH
+  const f10PanelH = Math.max(170, Math.round(mainPaneH * 0.62))
 
   return (
     <div className="w-full">
@@ -2012,8 +2050,8 @@ export function EChartsCandlestick({
           <div style={{
             position: 'absolute',
             top: chipRowTop,
-            left: 104,
-            right: 250,
+            right: 16,
+            maxWidth: 'calc(83% - 120px)',
             height: INFO_BAR_H,
             display: 'flex',
             alignItems: 'center',
@@ -2063,6 +2101,100 @@ export function EChartsCandlestick({
                 }}
               >{band}%</button>
             ))}
+          </div>
+        )}
+
+        {/* F10 面板: 筹码峰下方的空白区展示 十大股东 / 主营业务 / 营收构成 */}
+        {f10 && (f10.main_business || f10.revenue || (f10.holders && f10.holders.length > 0)) && (
+          <div style={{
+            position: 'absolute',
+            right: 12,
+            bottom: subTotalH + 8,
+            width: 'calc(17% - 18px)',
+            maxHeight: f10PanelH,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            boxSizing: 'border-box',
+            padding: '5px 7px 7px',
+            background: CT().tooltipBg,
+            backdropFilter: 'blur(2px)',
+            border: `1px solid ${CT().border}`,
+            borderRadius: 4,
+            fontFamily: 'JetBrains Mono, monospace',
+            fontSize: 9.5,
+            lineHeight: '13px',
+            color: CT().text,
+            zIndex: 5,
+            pointerEvents: 'auto',
+          }}>
+            {/* 1. 十大流通股东变化 */}
+            {f10.holders && f10.holders.length > 0 && (
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 3 }}>
+                  <span style={{ color: CT().textStrong, fontWeight: 700 }}>十大流通股东</span>
+                  {f10.holders_date && (
+                    <span style={{ marginLeft: 'auto', fontSize: 8.5, color: CT().text }}>{f10.holders_date}</span>
+                  )}
+                </div>
+                {f10.holders.slice(0, 6).map(h => {
+                  const chg = (h.change || '').replace('增持', '增').replace('减持', '减')
+                  const chgColor = chg.includes('增') ? THEME.bull : chg.includes('减') ? THEME.bear : chg.includes('新进') ? '#3B82F6' : CT().text
+                  return (
+                    <div key={h.rank ?? h.name} style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}>
+                      <span style={{ color: CT().text, width: 10, flex: '0 0 10px' }}>{h.rank}</span>
+                      <span title={h.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, color: CT().textStrong }}>
+                        {h.name}
+                      </span>
+                      <span style={{ color: CT().textStrong, flex: '0 0 auto' }}>
+                        {h.ratio != null ? `${h.ratio.toFixed(2)}%` : '--'}
+                      </span>
+                      <span style={{ color: chgColor, flex: '0 0 24px', textAlign: 'right' }}>{chg || ''}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* 2. 主营业务 */}
+            {f10.main_business && (
+              <div style={{ marginTop: 6, borderTop: `1px solid ${CT().border}`, paddingTop: 5 }}>
+                <div style={{ color: CT().textStrong, fontWeight: 700, marginBottom: 2 }}>主营业务</div>
+                <div title={f10.business_scope || f10.main_business} style={{ color: CT().text }}>
+                  {f10.main_business}
+                </div>
+              </div>
+            )}
+
+            {/* 3. 营收与构成 */}
+            {f10.revenue && (
+              <div style={{ marginTop: 6, borderTop: `1px solid ${CT().border}`, paddingTop: 5 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 2 }}>
+                  <span style={{ color: CT().textStrong, fontWeight: 700 }}>营收构成</span>
+                  <span style={{ marginLeft: 'auto', fontSize: 8.5, color: CT().text }}>{f10.revenue.report}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 4, marginBottom: 3 }}>
+                  <span style={{ color: CT().text }}>营收</span>
+                  <span style={{ color: THEME.bull, fontWeight: 700 }}>{f10Yi(f10.revenue.total_income)}</span>
+                </div>
+                {(f10.revenue.by_product.length ? f10.revenue.by_product : f10.revenue.by_industry).slice(0, 6).map(item => (
+                  <div key={item.name} style={{ marginBottom: 3 }}>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      <span title={item.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{item.name}</span>
+                      <span style={{ flex: '0 0 auto', color: CT().textStrong }}>{f10Yi(item.income)}</span>
+                      <span style={{ flex: '0 0 34px', textAlign: 'right', color: CT().text }}>{f10Pct(item.ratio)}</span>
+                    </div>
+                    <div style={{ height: 3, marginTop: 1, borderRadius: 2, background: CT().fillSubtle, overflow: 'hidden' }}>
+                      <div style={{
+                        width: `${Math.min(100, Math.max(0, (item.ratio ?? 0) * 100))}%`,
+                        height: '100%',
+                        background: '#3B82F6',
+                        borderRadius: 2,
+                      }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

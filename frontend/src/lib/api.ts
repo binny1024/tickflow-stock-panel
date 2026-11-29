@@ -1950,6 +1950,31 @@ export const api = {
     }>(
       `/api/kline/chips?symbol=${encodeURIComponent(symbol)}${dateStr ? `&date=${encodeURIComponent(dateStr)}` : ''}`,
     ),
+  /** F10 轻量快照: 主营业务 / 主营构成 / 十大流通股东 (季度数据, 后端缓存 7 天) */
+  klineF10: (symbol: string) =>
+    request<{
+      symbol: string
+      main_business?: string | null
+      business_scope?: string | null
+      holders_date?: string
+      holders?: {
+        rank: number | null
+        name: string
+        type?: string | null
+        hold_num: number | null
+        ratio: number | null
+        change?: string | null
+        change_ratio: number | null
+      }[]
+      revenue?: {
+        report: string
+        date: string
+        total_income: number | null
+        by_product: { name: string; income: number | null; ratio: number | null; gross: number | null; profit_ratio: number | null }[]
+        by_industry: { name: string; income: number | null; ratio: number | null; gross: number | null; profit_ratio: number | null }[]
+        by_region: { name: string; income: number | null; ratio: number | null; gross: number | null; profit_ratio: number | null }[]
+      } | null
+    }>(`/api/kline/f10?symbol=${encodeURIComponent(symbol)}`),
   /** 逐日筹码分布序列 (一次取全, 前端随光标本地切换) */
   klineChipsSeries: (symbol: string, bins = 150, days = 900) =>
     request<{

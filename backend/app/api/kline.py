@@ -394,6 +394,26 @@ def get_chips(
     return {"symbol": symbol, "date": last_date, "source": "local", **dist}
 
 
+@router.get("/f10")
+def get_f10_snapshot(
+    request: Request,
+    symbol: str = Query(..., description="标的代码,如 000001.SZ"),
+):
+    """F10 轻量快照: 主营业务 / 主营构成(营收拆分) / 十大流通股东。
+
+    数据按季度披露, 服务层磁盘缓存 7 天, 接口本身不阻塞主图渲染。
+    """
+    from app.services.f10_snapshot import get_f10
+
+    repo = request.app.state.repo
+    try:
+        data = get_f10(repo.store.data_dir, symbol)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("F10 快照失败 %s: %s", symbol, e)
+        data = {}
+    return {"symbol": symbol, **(data or {})}
+
+
 @router.get("/daily")
 def get_daily(
     request: Request,
