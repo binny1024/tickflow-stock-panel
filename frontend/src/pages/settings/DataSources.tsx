@@ -150,7 +150,7 @@ export function SettingsDataSourcesPanel() {
             <Database className="h-4 w-4 text-secondary" />
             <h2 className="text-sm font-medium text-foreground">数据源</h2>
             <span
-              className="text-[10px] text-muted/40 font-mono truncate hidden lg:inline max-w-[480px]"
+              className="text-[0.625rem] text-muted/40 font-mono truncate hidden lg:inline max-w-[480px]"
               title={sources.data?.config_dir}
             >
               {sources.data?.config_dir}
@@ -169,19 +169,19 @@ export function SettingsDataSourcesPanel() {
         {/* 插件化说明 (置顶黄色提示条): 接入自有行情 → 把文档交给 AI */}
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5">
           <Puzzle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
-          <div className="text-[11px] leading-relaxed text-muted">
+          <div className="text-[0.6875rem] leading-relaxed text-muted">
             <span className="text-secondary">数据源已插件化</span>
             ,接入自有行情?把文档发给 AI 即可自动接入:
-            <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[10px] text-secondary">docs/custom-data-source.md</span>
+            <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[0.625rem] text-secondary">docs/custom-data-source.md</span>
             (自有 HTTP 接口) ·
-            <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[10px] text-secondary">docs/plugin-development.md</span>
+            <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[0.625rem] text-secondary">docs/plugin-development.md</span>
             (插件开发)
           </div>
         </div>
 
         {/* 当前数据源状态 */}
         <div className="flex items-center gap-2 mb-4 px-3 py-2.5 rounded-lg bg-elevated/30">
-          <span className="text-[10px] uppercase tracking-widest text-muted">当前</span>
+          <span className="text-[0.625rem] uppercase tracking-widest text-muted">当前</span>
           <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
           <span className="text-sm font-medium text-foreground">
             {activeName === 'tickflow' ? 'TickFlow' : customList.find(s => s.name === activeName)?.display_name || activeName}
@@ -224,28 +224,28 @@ export function SettingsDataSourcesPanel() {
                     {item.display_name}
                   </span>
                   {item.name === 'tickflow' && (
-                    <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[9px] font-medium leading-none text-warning">第三方</span>
+                    <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[0.5625rem] font-medium leading-none text-warning">第三方</span>
                   )}
                   {pluginNames.has(item.name) && (
-                    <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[9px] font-medium leading-none text-warning">第三方</span>
+                    <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[0.5625rem] font-medium leading-none text-warning">第三方</span>
                   )}
                   {/* 右侧操作区: 插件未安装→安装按钮; 已激活→使用中; 否则→使用/卸载 */}
                   {pluginUnavailable ? (
                     installing ? (
-                      <span className="inline-flex items-center gap-1 text-[9px] text-accent shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[0.5625rem] text-accent shrink-0">
                         <RefreshCw className="h-2.5 w-2.5 animate-spin" /> 安装中...
                       </span>
                     ) : (
                       <button
                         onClick={(e) => { e.stopPropagation(); installMut.mutate(item.name) }}
                         disabled={installMut.isPending}
-                        className="shrink-0 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50"
+                        className="shrink-0 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.625rem] font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50"
                       >
                         <Zap className="h-2.5 w-2.5" /> 安装
                       </button>
                     )
                   ) : isActive ? (
-                    <span className="inline-flex items-center gap-0.5 text-[9px] text-accent shrink-0">
+                    <span className="inline-flex items-center gap-0.5 text-[0.5625rem] text-accent shrink-0">
                       <Check className="h-2.5 w-2.5" /> 使用中
                     </span>
                   ) : plugin ? (
@@ -254,7 +254,7 @@ export function SettingsDataSourcesPanel() {
                       <button
                         onClick={(e) => { e.stopPropagation(); switchProvider.mutate(item.name) }}
                         disabled={switchProvider.isPending}
-                        className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50"
+                        className="rounded px-1.5 py-0.5 text-[0.625rem] font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50"
                       >
                         使用
                       </button>
@@ -264,7 +264,7 @@ export function SettingsDataSourcesPanel() {
                         <button
                           onClick={(e) => { e.stopPropagation(); uninstallMut.mutate(item.name) }}
                           disabled={uninstallMut.isPending}
-                          className="text-[10px] text-muted/50 hover:text-danger transition-colors disabled:opacity-40"
+                          className="text-[0.625rem] text-muted/50 hover:text-danger transition-colors disabled:opacity-40"
                           title="卸载依赖"
                         >
                           卸载
@@ -275,7 +275,7 @@ export function SettingsDataSourcesPanel() {
                     <button
                       onClick={(e) => { e.stopPropagation(); switchProvider.mutate(item.name) }}
                       disabled={switchProvider.isPending}
-                      className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50"
+                      className="shrink-0 rounded px-1.5 py-0.5 text-[0.625rem] font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50"
                     >
                       使用
                     </button>
@@ -283,9 +283,9 @@ export function SettingsDataSourcesPanel() {
                 </div>
                 {item.name !== 'tickflow' && item.datasets.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1 ml-3.5">
-                    <span className="text-[9px] font-medium text-accent bg-accent/10 px-1 py-0.5 rounded">已适配</span>
+                    <span className="text-[0.5625rem] font-medium text-accent bg-accent/10 px-1 py-0.5 rounded">已适配</span>
                     {item.datasets.map(ds => (
-                      <span key={ds} className="text-[9px] text-muted/60 bg-elevated/60 px-1 py-0.5 rounded">
+                      <span key={ds} className="text-[0.5625rem] text-muted/60 bg-elevated/60 px-1 py-0.5 rounded">
                         {DATASET_LABEL[ds] || ds}
                       </span>
                     ))}
@@ -293,13 +293,13 @@ export function SettingsDataSourcesPanel() {
                 )}
                 {item.name === 'tickflow' && (
                   <div className="flex flex-wrap items-center gap-1 ml-3.5">
-                    <span className="text-[9px] font-medium text-accent bg-accent/10 px-1 py-0.5 rounded">已适配</span>
-                    <span className="text-[10px] text-muted/60">日K · 除权 · 实时 · 分钟K</span>
+                    <span className="text-[0.5625rem] font-medium text-accent bg-accent/10 px-1 py-0.5 rounded">已适配</span>
+                    <span className="text-[0.625rem] text-muted/60">日K · 除权 · 实时 · 分钟K</span>
                   </div>
                 )}
                 {/* 未安装插件显示安装命令提示 */}
                 {pluginUnavailable && plugin?.install_hint && (
-                  <div className="ml-3.5 mt-1 text-[10px] text-muted/40 font-mono truncate">{plugin.install_hint}</div>
+                  <div className="ml-3.5 mt-1 text-[0.625rem] text-muted/40 font-mono truncate">{plugin.install_hint}</div>
                 )}
               </div>
             )
@@ -323,7 +323,7 @@ export function SettingsDataSourcesPanel() {
         {errors.length > 0 && (
           <div className="mt-3 flex items-start gap-1.5 px-3 py-2 rounded-lg bg-danger/5 border border-danger/20">
             <FileWarning className="h-3.5 w-3.5 text-danger shrink-0 mt-0.5" />
-            <div className="text-[11px] text-danger/80 leading-relaxed space-y-0.5">
+            <div className="text-[0.6875rem] text-danger/80 leading-relaxed space-y-0.5">
               {errors.map((err, idx) => (
                 <div key={idx}>
                   <span className="font-mono">{err.name || err.path}</span>: {err.errors.join('; ')}
@@ -333,7 +333,7 @@ export function SettingsDataSourcesPanel() {
           </div>
         )}
 
-        <div className="mt-3 flex items-center gap-3 text-[10px] text-muted/50">
+        <div className="mt-3 flex items-center gap-3 text-[0.625rem] text-muted/50">
           <span>单击编辑</span>
           <span className="text-muted/30">·</span>
           <span>点「使用」切换为当前数据源</span>
@@ -440,14 +440,14 @@ function PluginDetail({ plugin, isActive, onSwitch, switching }: {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <h3 className="text-base font-semibold text-foreground">{plugin.display_name}</h3>
-            <span className="text-[10px] text-muted/50 uppercase tracking-wider">插件 · {plugin.runtime}</span>
+            <span className="text-[0.625rem] text-muted/50 uppercase tracking-wider">插件 · {plugin.runtime}</span>
           </div>
           {plugin.description && <p className="text-xs text-secondary leading-relaxed">{plugin.description}</p>}
         </div>
       </div>
       <div className="flex items-center gap-3">
         {isActive ? (
-          <span className="inline-flex items-center gap-1 text-[10px] text-accent bg-accent/10 px-2 py-1 rounded">
+          <span className="inline-flex items-center gap-1 text-[0.625rem] text-accent bg-accent/10 px-2 py-1 rounded">
             <Check className="h-2.5 w-2.5" /> 使用中
           </span>
         ) : (
@@ -476,9 +476,9 @@ function TickFlowDetail({ active, onSwitch, switching }: { active: boolean; onSw
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-semibold text-foreground">TickFlow</h2>
-              <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning">第三方</span>
+              <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[0.625rem] font-medium text-warning">第三方</span>
               {active && (
-                <span className="inline-flex items-center gap-1 text-[10px] text-accent bg-accent/10 px-2 py-1 rounded">
+                <span className="inline-flex items-center gap-1 text-[0.625rem] text-accent bg-accent/10 px-2 py-1 rounded">
                   <Check className="h-2.5 w-2.5" /> 使用中
                 </span>
               )}
@@ -498,7 +498,7 @@ function TickFlowDetail({ active, onSwitch, switching }: { active: boolean; onSw
           ].map(f => (
             <div key={f.label} className="rounded-lg border border-border/50 bg-elevated/20 px-3 py-2.5">
               <div className="text-xs font-medium text-foreground">{f.label}</div>
-              <div className="text-[10px] text-muted mt-0.5">{f.desc}</div>
+              <div className="text-[0.625rem] text-muted mt-0.5">{f.desc}</div>
             </div>
           ))}
         </div>

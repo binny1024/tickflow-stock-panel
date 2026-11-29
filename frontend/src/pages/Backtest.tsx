@@ -63,7 +63,7 @@ export function Backtest() {
               onClick={() => setCandidatesOpen(true)}
               aria-label="打开候选方案"
               title="候选方案"
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-btn border border-border bg-surface px-2 text-[11px] font-medium text-secondary transition-colors hover:border-accent/40 hover:text-accent sm:px-2.5 sm:text-xs"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-btn border border-border bg-surface px-2 text-[0.6875rem] font-medium text-secondary transition-colors hover:border-accent/40 hover:text-accent sm:px-2.5 sm:text-xs"
             >
               <BookmarkCheck className="h-3.5 w-3.5" />
               <span>候选方案</span>
@@ -81,7 +81,7 @@ export function Backtest() {
                       type="button"
                       onClick={() => changeTab(tab)}
                       aria-current={active ? 'page' : undefined}
-                      className={`inline-flex h-7 items-center gap-1 rounded-[5px] px-1.5 text-[11px] font-medium transition-colors sm:gap-1.5 sm:px-2.5 sm:text-xs ${active
+                      className={`inline-flex h-7 items-center gap-1 rounded-[5px] px-1.5 text-[0.6875rem] font-medium transition-colors sm:gap-1.5 sm:px-2.5 sm:text-xs ${active
                         ? 'bg-accent text-white shadow-sm'
                         : 'text-secondary hover:bg-elevated hover:text-foreground'
                       }`}

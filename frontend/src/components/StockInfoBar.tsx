@@ -109,14 +109,14 @@ function renderExtInline(
   return (
     <span className="inline-flex flex-wrap items-center gap-0.5">
       {shown.map((tag, i) => (
-        <span key={i} className="inline-block px-1 rounded text-[11px] leading-tight text-amber-700 bg-amber-500/10 dark:text-amber-300">
+        <span key={i} className="inline-block px-1 rounded text-[0.6875rem] leading-tight text-amber-700 bg-amber-500/10 dark:text-amber-300">
           {tag}
         </span>
       ))}
       {!showAll && overflow > 0 && (
         <button
           onClick={onToggle}
-          className="inline-block px-1 rounded text-[11px] leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
+          className="inline-block px-1 rounded text-[0.6875rem] leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
         >
           +{overflow}
         </button>
@@ -124,7 +124,7 @@ function renderExtInline(
       {showAll && maxTags > 0 && tags.length > maxTags && (
         <button
           onClick={onToggle}
-          className="inline-block px-1 rounded text-[11px] leading-tight text-muted hover:text-foreground transition-colors"
+          className="inline-block px-1 rounded text-[0.6875rem] leading-tight text-muted hover:text-foreground transition-colors"
         >
           收起
         </button>
@@ -325,11 +325,11 @@ export function StockInfoBar({
   }
 
   return (
-    <div className="px-2 pb-3 font-mono text-[13px] select-none space-y-1.5">
+    <div className="px-2 pb-3 font-mono text-[0.8125rem] select-none space-y-1.5">
       {/* Row 1: code, name, price, change, change% */}
       <div className="flex items-baseline gap-x-3 flex-wrap">
         <span className="text-foreground font-bold text-base tracking-wide">{symbol}</span>
-        <span className="text-foreground font-semibold text-[15px]">{displayName}</span>
+        <span className="text-foreground font-semibold text-[0.9375rem]">{displayName}</span>
         <span style={{ color: clr }} className="text-xl font-bold tabular-nums">
           {fmtPrice(close)}
         </span>
@@ -384,10 +384,10 @@ export function StockInfoBar({
       {/* 指标分组分行：每组一行，组名做左侧标签，方便扫读 */}
       {groupedRows.map(row => (
         <div key={row.gi} className="flex items-start gap-2 rounded-md bg-elevated/30 px-1.5 py-1">
-          <span className="mt-px shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] leading-tight text-secondary">
+          <span className="mt-px shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[0.625rem] leading-tight text-secondary">
             {row.label}
           </span>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 leading-relaxed text-[13px]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 leading-relaxed text-[0.8125rem]">
             {row.fields.map(f => renderField(f))}
           </div>
         </div>
@@ -398,7 +398,7 @@ export function StockInfoBar({
         const node = renderField(f)
         if (node == null) return null
         return (
-          <div key={f.id} className="flex items-center gap-x-4 text-[13px] flex-wrap text-muted">
+          <div key={f.id} className="flex items-center gap-x-4 text-[0.8125rem] flex-wrap text-muted">
             {node}
           </div>
         )

@@ -147,3 +147,29 @@ def sync_index_daily(
     count = index_sync.sync_index_instruments(repo)
     rows = index_sync.sync_and_persist_index_daily(repo, capset, start_date=start, end_date=end)
     return {"status": "ok", "index_count": count, "rows_written": rows}
+
+
+# ── 成分股（东财，7 天缓存） ──────────────────────────
+@router.get("/constituents")
+def index_constituents(
+    symbol: str = Query(..., description="指数代码，如 000300.SH / 000300"),
+    refresh: bool = Query(False, description="true 时忽略缓存强制重取"),
+):
+    """返回指数成分股列表。成分股调整频率低，本地缓存 7 天，refresh=true 可强刷。"""
+    from app.services import index_constituents as svc
+
+    try:
+        return svc.get_constituents(symbol, force=refresh)
+    except svc.UnsupportedIndex as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        logger.warning("成分股拉取失败 %s: %s", symbol, e)
+        raise HTTPException(status_code=502, detail=f"成分股拉取失败: {e}") from e
+
+
+@router.get("/constituents/cached")
+def index_constituents_cached():
+    """本地已缓存的成分股清单（方便离线查看哪些指数有缓存）。"""
+    from app.services import index_constituents as svc
+
+    return {"items": svc.cached_summary()}

@@ -249,7 +249,7 @@ function WelcomeStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => voi
             </div>
             <div className="min-w-0">
               <div className="text-xs font-medium text-foreground">{h.title}</div>
-              <div className="mt-0.5 text-[11px] text-muted leading-snug line-clamp-2">{h.desc}</div>
+              <div className="mt-0.5 text-[0.6875rem] text-muted leading-snug line-clamp-2">{h.desc}</div>
             </div>
           </motion.div>
         ))}
@@ -410,22 +410,22 @@ function DataSourceStep({ onNext, onBack }: { onNext: () => void; onBack: () => 
                     {item.display_name.replace(/（.*?）|\(.*?\)/g, '').trim() || item.display_name}
                   </span>
                   {item.kind === 'custom' ? (
-                    <span className="text-[9px] text-muted/50 tracking-wider shrink-0">自有</span>
+                    <span className="text-[0.5625rem] text-muted/50 tracking-wider shrink-0">自有</span>
                   ) : (
-                    <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[9px] font-medium leading-none text-warning">第三方</span>
+                    <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[0.5625rem] font-medium leading-none text-warning">第三方</span>
                   )}
                 </div>
                 <div className="mt-1.5 flex items-center gap-1 pl-3.5">
                   {unavailable ? (
-                    <span className="text-[10px] text-muted">需安装依赖,见 设置 → 数据源</span>
+                    <span className="text-[0.625rem] text-muted">需安装依赖,见 设置 → 数据源</span>
                   ) : item.datasets.length > 0 ? (
                     item.datasets.slice(0, 4).map(ds => (
-                      <span key={ds} className="rounded bg-elevated/60 px-1 py-0.5 text-[10px] text-muted">
+                      <span key={ds} className="rounded bg-elevated/60 px-1 py-0.5 text-[0.625rem] text-muted">
                         {DATASET_LABELS[ds] ?? ds}
                       </span>
                     ))
                   ) : (
-                    <span className="text-[10px] text-muted">未声明数据集</span>
+                    <span className="text-[0.625rem] text-muted">未声明数据集</span>
                   )}
                 </div>
               </button>
@@ -451,22 +451,22 @@ function DataSourceStep({ onNext, onBack }: { onNext: () => void; onBack: () => 
       {/* 插件化提示: 标识数据源体系已插件化, 并给出两条接入路径与文档指引 */}
       <div className="mt-3 flex items-start gap-2 rounded-card border border-border/60 bg-surface/60 px-3 py-2.5">
         <Puzzle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/70" />
-        <div className="text-[11px] leading-relaxed text-muted">
+        <div className="text-[0.6875rem] leading-relaxed text-muted">
           <span className="text-secondary">数据源已插件化</span>
           ,接入自有行情有两条路径:用 YAML 描述自有 HTTP 接口,放入
-          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[10px] text-secondary">data/data_sources/*.yaml</span>
+          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[0.625rem] text-secondary">data/data_sources/*.yaml</span>
           (也可用上方表单配置);或开发插件源,放入
-          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[10px] text-secondary">backend/app/plugins/</span>
+          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[0.625rem] text-secondary">backend/app/plugins/</span>
           目录。接入方法与字段映射详见
-          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[10px] text-secondary">docs/custom-data-source.md</span>
+          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[0.625rem] text-secondary">docs/custom-data-source.md</span>
           与
-          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[10px] text-secondary">docs/plugin-development.md</span>
+          <span className="mx-0.5 rounded bg-elevated/70 px-1 py-px font-mono text-[0.625rem] text-secondary">docs/plugin-development.md</span>
           。
         </div>
       </div>
 
       {switchProvider.isError && (
-        <div className="mt-3 flex items-start gap-1.5 rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-[11px] leading-snug text-danger">
+        <div className="mt-3 flex items-start gap-1.5 rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-[0.6875rem] leading-snug text-danger">
           <AlertCircle className="h-3.5 w-3.5 mt-px shrink-0" />
           <span>数据源切换失败:{String((switchProvider.error as any)?.message ?? '')}</span>
         </div>
@@ -564,7 +564,7 @@ function ResultStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
           {/* TickFlow 源说明: 点明第三方性质 + Key/档位关系 */}
           <div className="mt-4 flex items-start gap-2.5 rounded-card border border-border/60 bg-surface/60 px-3.5 py-3">
             <Database className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/70" />
-            <div className="text-[11px] leading-relaxed text-muted">
+            <div className="text-[0.6875rem] leading-relaxed text-muted">
               <span className="text-secondary">当前选择了 TickFlow 第三方数据源</span>
               。实时行情、监控等能力与订阅档位由 TickFlow Key 决定:可在
               <span className="text-foreground font-medium"> 设置 → 账户 </span>
@@ -582,7 +582,7 @@ function ResultStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
 
               <div className="mt-5 rounded-card border border-border bg-surface/80 backdrop-blur-sm p-5">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[10px] uppercase tracking-widest text-muted">订阅档位</span>
+                  <span className="text-[0.625rem] uppercase tracking-widest text-muted">订阅档位</span>
                   <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
                     {caps.data?.label ?? settings.data?.tier_label ?? '—'}
                   </span>
@@ -605,7 +605,7 @@ function ResultStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
                       )
                     })}
                     {capList.length > 8 && (
-                      <div className="text-[11px] text-muted pl-5">…等共 {capList.length} 项</div>
+                      <div className="text-[0.6875rem] text-muted pl-5">…等共 {capList.length} 项</div>
                     )}
                   </div>
                 ) : (
@@ -630,12 +630,12 @@ function ResultStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
         /* 其他数据源: 不展示 TickFlow 档位/能力探测, 汇总所选源的数据集覆盖 */
         <div className="mt-5 rounded-card border border-border bg-surface/80 backdrop-blur-sm p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[10px] uppercase tracking-widest text-muted">当前数据源</span>
+            <span className="text-[0.625rem] uppercase tracking-widest text-muted">当前数据源</span>
             <span className="flex min-w-0 items-baseline gap-1.5">
               <span className="truncate text-lg font-bold text-foreground">
                 {(sourceItem?.display_name ?? activeName).replace(/（.*?）|\(.*?\)/g, '').trim() || sourceItem?.display_name || activeName}
               </span>
-              <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[9px] font-medium leading-none text-warning">
+              <span className="shrink-0 rounded bg-warning/15 px-1 py-0.5 text-[0.5625rem] font-medium leading-none text-warning">
                 {sources.data?.custom?.some(s => s.name === activeName) ? '自有' : '第三方'}
               </span>
             </span>
@@ -644,19 +644,19 @@ function ResultStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
           <div className="mt-3 flex flex-wrap items-center gap-1">
             {(sourceItem?.datasets?.length ?? 0) > 0 ? (
               sourceItem!.datasets.map(ds => (
-                <span key={ds} className="rounded bg-elevated/60 px-1.5 py-0.5 text-[10px] text-secondary">
+                <span key={ds} className="rounded bg-elevated/60 px-1.5 py-0.5 text-[0.625rem] text-secondary">
                   {DATASET_LABELS[ds] ?? ds}
                 </span>
               ))
             ) : (
-              <span className="text-[10px] text-muted">未声明数据集</span>
+              <span className="text-[0.625rem] text-muted">未声明数据集</span>
             )}
           </div>
           <p className="mt-2.5 text-xs text-muted leading-relaxed">
             行情能力由所选数据源决定:以上数据集由该源提供,未覆盖的数据集自动回落内置源,无需额外配置。
           </p>
 
-          <div className="mt-3 border-t border-border/60 pt-2.5 text-[11px] leading-relaxed text-muted">
+          <div className="mt-3 border-t border-border/60 pt-2.5 text-[0.6875rem] leading-relaxed text-muted">
             TickFlow 的 Key 与档位探测仅在选择 TickFlow 作为数据源时展示;如需切换,前往
             <span className="text-foreground font-medium"> 设置 → 数据源 </span>。
           </div>

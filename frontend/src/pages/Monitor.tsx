@@ -95,7 +95,7 @@ function AlertExtTags({ ev, fields, onTagClick }: {
         <button
           key={`i${i}`}
           onClick={event => { event.stopPropagation(); onTagClick('industry', t, fields.industry?.field) }}
-          className="rounded bg-sky-500/10 px-1 py-px text-[9px] leading-tight text-sky-700 hover:brightness-95 dark:text-sky-400"
+          className="rounded bg-sky-500/10 px-1 py-px text-[0.5625rem] leading-tight text-sky-700 hover:brightness-95 dark:text-sky-400"
         >
           {t}
         </button>
@@ -104,7 +104,7 @@ function AlertExtTags({ ev, fields, onTagClick }: {
         <button
           key={`c${i}`}
           onClick={event => { event.stopPropagation(); onTagClick('concept', t, fields.concept?.field) }}
-          className="rounded bg-orange-500/10 px-1 py-px text-[9px] leading-tight text-orange-700 hover:brightness-95 dark:text-orange-400"
+          className="rounded bg-orange-500/10 px-1 py-px text-[0.5625rem] leading-tight text-orange-700 hover:brightness-95 dark:text-orange-400"
         >
           {t}
         </button>
@@ -198,7 +198,7 @@ export function Monitor() {
                     key={f}
                     onClick={() => setFilter(f)}
                     className={cn(
-                      'rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-all cursor-pointer',
+                      'rounded-md px-1.5 py-0.5 text-[0.625rem] font-medium transition-all cursor-pointer',
                       filter === f ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-elevated/60 hover:text-secondary',
                     )}
                   >
@@ -218,11 +218,11 @@ export function Monitor() {
                 >
                   <Tags className="h-3.5 w-3.5" />
                 </button>
-                <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-[10px] font-medium text-muted">{total}</span>
+                <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-[0.625rem] font-medium text-muted">{total}</span>
                 {total > 0 && (
                   <button
                     onClick={() => setConfirmClear(true)}
-                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-muted transition-colors hover:bg-danger/10 hover:text-danger cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.625rem] text-muted transition-colors hover:bg-danger/10 hover:text-danger cursor-pointer"
                   >
                     <Trash2 className="h-2.5 w-2.5" />清空
                   </button>
@@ -238,7 +238,7 @@ export function Monitor() {
           <section className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-surface/40 shadow-lg shadow-black/5 lg:w-[400px] lg:shrink-0">
             <div className="flex items-center gap-3 border-b border-border/60 bg-surface/60 px-4 py-2.5">
               <SectionHeader icon={ListChecks} title="监控规则" />
-              <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-[10px] font-medium text-muted">{rulesCount}</span>
+              <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-[0.625rem] font-medium text-muted">{rulesCount}</span>
               <div className="ml-auto flex items-center gap-1">
                 <button
                   onClick={() => { setEditingRule(null); setEditorPreset(null); setEditorOpen(true) }}
@@ -403,7 +403,7 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                               >
                                 <span className="font-mono text-xs font-medium text-foreground hover:text-accent">{ev.symbol}</span>
                                 {board && (
-                                  <span className={`inline-flex items-center justify-center h-3.5 w-3.5 rounded text-[8px] font-bold leading-none border ${board.color}`}>
+                                  <span className={`inline-flex items-center justify-center h-3.5 w-3.5 rounded text-[0.5rem] font-bold leading-none border ${board.color}`}>
                                     {board.label}
                                   </span>
                                 )}
@@ -412,37 +412,37 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                             )
                           })()}
                           {ev.price != null && (
-                            <span className={cn('inline-flex items-center gap-0.5 text-[11px] font-mono', _pct >= 0 ? 'text-danger' : 'text-bear')}>
+                            <span className={cn('inline-flex items-center gap-0.5 text-[0.6875rem] font-mono', _pct >= 0 ? 'text-danger' : 'text-bear')}>
                               {_pct >= 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
                               {fmtPrice(ev.price)}
                             </span>
                           )}
                           {ev.change_pct != null && (
-                            <span className={cn('text-[11px] font-mono font-medium',
+                            <span className={cn('text-[0.6875rem] font-mono font-medium',
                               _pct >= 0 ? 'text-danger' : 'text-bear')}>
                               {fmtPct(_pct)}
                             </span>
                           )}
-                          <span className={cn('rounded border px-1.5 py-0.5 text-[9px] font-medium', SOURCE_BADGE_STYLE.strategy)}>
+                          <span className={cn('rounded border px-1.5 py-0.5 text-[0.5625rem] font-medium', SOURCE_BADGE_STYLE.strategy)}>
                             {sname}
                           </span>
                         </div>
                         {ev.symbol ? (
                           <div className="mt-1 flex min-w-0 items-center gap-1.5">
-                            <span className={cn('shrink-0 text-[11px] font-medium', eventMeta.className)}>
+                            <span className={cn('shrink-0 text-[0.6875rem] font-medium', eventMeta.className)}>
                               {eventMeta.action}
                             </span>
                             {sname
-                              ? <span className="text-[11px] font-medium text-amber-400">「{sname}」</span>
-                              : ev.message && <span className="truncate text-[10px] text-muted">{ev.message}</span>}
+                              ? <span className="text-[0.6875rem] font-medium text-amber-400">「{sname}」</span>
+                              : ev.message && <span className="truncate text-[0.625rem] text-muted">{ev.message}</span>}
                           </div>
                         ) : (
-                          <div className="mt-1 truncate text-[11px] text-muted">{ev.message}</div>
+                          <div className="mt-1 truncate text-[0.6875rem] text-muted">{ev.message}</div>
                         )}
                         {ev.signals && ev.signals.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1">
                             {ev.signals.map((signal: string) => (
-                              <span key={signal} className="rounded bg-accent/8 px-1.5 py-0.5 text-[9px] text-accent/70">{cnSignal(signal)}</span>
+                              <span key={signal} className="rounded bg-accent/8 px-1.5 py-0.5 text-[0.5625rem] text-accent/70">{cnSignal(signal)}</span>
                             ))}
                           </div>
                         )}
@@ -469,7 +469,7 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                           >
                             <Tags className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-300" />
                             <span>{ev.sector_name ?? ev.name}</span>
-                            {ev.symbol && <span className="font-mono text-[10px] text-muted">{ev.symbol}</span>}
+                            {ev.symbol && <span className="font-mono text-[0.625rem] text-muted">{ev.symbol}</span>}
                           </button>
                         )}
                         {ev.symbol && ev.source !== 'sector' && (() => {
@@ -482,7 +482,7 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                             >
                               <span className="font-mono text-xs font-medium text-foreground hover:text-accent">{ev.symbol}</span>
                               {board && (
-                                <span className={`inline-flex items-center justify-center h-3.5 w-3.5 rounded text-[8px] font-bold leading-none border ${board.color}`}>
+                                <span className={`inline-flex items-center justify-center h-3.5 w-3.5 rounded text-[0.5rem] font-bold leading-none border ${board.color}`}>
                                   {board.label}
                                 </span>
                               )}
@@ -491,18 +491,18 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                           )
                         })()}
                         {ev.price != null && (
-                          <span className={cn('inline-flex items-center gap-0.5 text-[11px] font-mono', (ev.change_pct ?? 0) >= 0 ? 'text-danger' : 'text-bear')}>
+                          <span className={cn('inline-flex items-center gap-0.5 text-[0.6875rem] font-mono', (ev.change_pct ?? 0) >= 0 ? 'text-danger' : 'text-bear')}>
                             {(ev.change_pct ?? 0) >= 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
                             {fmtPrice(ev.price)}
                           </span>
                         )}
                         {ev.change_pct != null && (
-                          <span className={cn('text-[11px] font-mono font-medium',
+                          <span className={cn('text-[0.6875rem] font-mono font-medium',
                             ev.change_pct >= 0 ? 'text-danger' : 'text-bear')}>
                             {fmtPct(ev.change_pct)}
                           </span>
                         )}
-                        <span className={cn('rounded border px-1.5 py-0.5 text-[9px] font-medium', SOURCE_BADGE_STYLE[ev.source] ?? 'bg-elevated text-muted border-border')}>
+                        <span className={cn('rounded border px-1.5 py-0.5 text-[0.5625rem] font-medium', SOURCE_BADGE_STYLE[ev.source] ?? 'bg-elevated text-muted border-border')}>
                           {(() => {
                             // 优先用规则名 (如 "策略监控 · 空中加油" → "空中加油"); 退回到 type 标签
                             const rn = ev.rule_name ?? ''
@@ -524,12 +524,12 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                         if (conds.length === 0) {
                           return (
                             <div className="mt-1 flex items-center gap-2">
-                              <span className="text-[11px]">{renderMessage(ev.source, ev.message)}</span>
+                              <span className="text-[0.6875rem]">{renderMessage(ev.source, ev.message)}</span>
                             </div>
                           )
                         }
                         return (
-                          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.6875rem]">
                             <span className="text-muted">命中</span>
                             {conds.map((c: MonitorCondition, ci: number) => (
                               <span key={ci} className="inline-flex items-center gap-0.5">
@@ -554,7 +554,7 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                       {ev.signals && ev.signals.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {ev.signals.map((s: string, j: number) => (
-                            <span key={j} className="rounded bg-accent/8 px-1.5 py-0.5 text-[9px] text-accent/70">{cnSignal(s)}</span>
+                            <span key={j} className="rounded bg-accent/8 px-1.5 py-0.5 text-[0.5625rem] text-accent/70">{cnSignal(s)}</span>
                           ))}
                         </div>
                       )}
@@ -569,7 +569,7 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                   />
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="text-[10px] text-muted/60 font-mono">
+                  <span className="text-[0.625rem] text-muted/60 font-mono">
                     {new Date(ev.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                   </span>
                   {confirmTs === ev.ts ? (
@@ -577,7 +577,7 @@ function AlertsList({ alertsQuery, confirmClear, setConfirmClear, total, enterTs
                     <button
                       onClick={() => handleClickDelete(ev.ts)}
                       title="再次点击确认删除"
-                      className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[10px] font-medium text-danger border border-danger/30 animate-pulse cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[0.625rem] font-medium text-danger border border-danger/30 animate-pulse cursor-pointer"
                     >
                       <Trash2 className="h-2.5 w-2.5" />确认
                     </button>
@@ -749,11 +749,11 @@ function RulesList({ rulesQuery, onEdit }: {
               {/* 第一行: 分类标签 + 名称 + 操作按钮 */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold', SOURCE_BADGE_STYLE[r.type] ?? 'bg-elevated text-muted')}>
+                  <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold', SOURCE_BADGE_STYLE[r.type] ?? 'bg-elevated text-muted')}>
                     {TYPE_LABEL[r.type]}
                   </span>
                   {r.asset_type === 'index' && (
-                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold bg-sky-500/10 text-sky-400">指数</span>
+                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold bg-sky-500/10 text-sky-400">指数</span>
                   )}
                   {/* 个股类型: 直接显示可点击的代码+名称; 分组类型: 分组chip跳自选页; 其他类型显示规则名 */}
                   {r.scope === 'symbols' && r.symbols.length > 0 ? (
@@ -779,15 +779,15 @@ function RulesList({ rulesQuery, onEdit }: {
                         >
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${resolveWatchlistGroupColor(meta.color).dot}`} />
                           <span className="truncate text-xs font-medium text-foreground hover:text-accent">{meta.name}</span>
-                          <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted">{meta.count}只</span>
-                          <span className="shrink-0 text-[9px] text-muted/60">· 分组作用域</span>
+                          <span className="shrink-0 font-mono text-[0.625rem] tabular-nums text-muted">{meta.count}只</span>
+                          <span className="shrink-0 text-[0.5625rem] text-muted/60">· 分组作用域</span>
                         </Link>
                       )
                     })()
                   ) : (
                     <h3 className={cn('text-xs font-medium truncate', r.enabled ? 'text-foreground' : 'text-muted')}>{displayName}</h3>
                   )}
-                  {!r.enabled && <span className="shrink-0 text-[9px] text-secondary">· 停用</span>}
+                  {!r.enabled && <span className="shrink-0 text-[0.5625rem] text-secondary">· 停用</span>}
                 </div>
                 <div className="flex items-center gap-0.5 shrink-0">
                   <button
@@ -811,7 +811,7 @@ function RulesList({ rulesQuery, onEdit }: {
                     <button
                       onClick={() => handleClickDelete(r.id)}
                       title="再次点击确认删除"
-                      className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[9px] font-medium text-danger border border-danger/30 animate-pulse cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[0.5625rem] font-medium text-danger border border-danger/30 animate-pulse cursor-pointer"
                     >
                       <Trash2 className="h-2.5 w-2.5" />确认
                     </button>
@@ -829,7 +829,7 @@ function RulesList({ rulesQuery, onEdit }: {
               </div>
 
               {r.runtime_warning && (
-                <div className="mt-1 flex items-center gap-1 text-[9px] text-warning">
+                <div className="mt-1 flex items-center gap-1 text-[0.5625rem] text-warning">
                   <AlertTriangle className="h-3 w-3 shrink-0" />
                   <span className="truncate" title={r.runtime_warning}>{r.runtime_warning}</span>
                 </div>
@@ -839,42 +839,42 @@ function RulesList({ rulesQuery, onEdit }: {
               {r.type === 'sector' ? (
                 <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1 pl-0.5">
                   {(r.sector_targets ?? []).slice(0, 3).map(target => (
-                    <span key={target.key} className="max-w-28 truncate rounded bg-cyan-500/8 px-1.5 py-0.5 text-[9px] text-cyan-700 dark:text-cyan-300">
+                    <span key={target.key} className="max-w-28 truncate rounded bg-cyan-500/8 px-1.5 py-0.5 text-[0.5625rem] text-cyan-700 dark:text-cyan-300">
                       {target.name}
                     </span>
                   ))}
                   {(r.sector_targets?.length ?? 0) > 3 && (
-                    <span className="text-[9px] text-muted">+{(r.sector_targets?.length ?? 0) - 3}</span>
+                    <span className="text-[0.5625rem] text-muted">+{(r.sector_targets?.length ?? 0) - 3}</span>
                   )}
-                  <span className="text-[9px] text-secondary">·</span>
-                  <span className="text-[9px] text-secondary">
+                  <span className="text-[0.5625rem] text-secondary">·</span>
+                  <span className="text-[0.5625rem] text-secondary">
                     {r.sector_trigger === 'momentum' ? `${r.window_minutes ?? 5}分钟异动` : '涨跌幅'}
                     {r.direction === 'down' ? ' ≤ -' : ' ≥ '}{r.threshold_pct ?? 1}%
                   </span>
                 </div>
               ) : r.type === 'abnormal' ? (
                 <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1 pl-0.5">
-                  <span className="rounded bg-orange-500/8 px-1.5 py-0.5 text-[9px] text-orange-500 dark:text-orange-400">
+                  <span className="rounded bg-orange-500/8 px-1.5 py-0.5 text-[0.5625rem] text-orange-500 dark:text-orange-400">
                     接近度 ≥ {r.threshold_pct ?? 70}%
                   </span>
-                  <span className="rounded bg-elevated px-1.5 py-0.5 text-[9px] text-secondary">
+                  <span className="rounded bg-elevated px-1.5 py-0.5 text-[0.5625rem] text-secondary">
                     {r.abnormal_window && r.abnormal_window !== 'any' ? `${r.abnormal_window.toUpperCase()} 窗口` : '全部窗口'}
                   </span>
-                  <span className="rounded bg-elevated px-1.5 py-0.5 text-[9px] text-secondary">
+                  <span className="rounded bg-elevated px-1.5 py-0.5 text-[0.5625rem] text-secondary">
                     {r.direction === 'up' ? '涨势偏离' : r.direction === 'down' ? '跌势偏离' : '涨跌双向'}
                   </span>
                 </div>
               ) : r.type === 'strategy' && r.strategy_id ? (
                 <div className="mt-1 flex flex-wrap items-center gap-1 pl-0.5">
                   {(r.score_min != null || r.score_max != null) && (
-                    <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-mono text-amber-500 dark:text-amber-300">
+                    <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-[0.5625rem] font-mono text-amber-500 dark:text-amber-300">
                       评分 {r.score_min ?? 0}–{r.score_max ?? 100}
                     </span>
                   )}
                   {(r.notify_events ?? LEGACY_STRATEGY_NOTIFY_EVENTS).map(event => {
                     const option = STRATEGY_NOTIFY_EVENT_OPTIONS.find(item => item.key === event)
                     return option ? (
-                      <span key={event} className="rounded bg-elevated px-1.5 py-0.5 text-[9px] text-secondary">
+                      <span key={event} className="rounded bg-elevated px-1.5 py-0.5 text-[0.5625rem] text-secondary">
                         {option.label}
                       </span>
                     ) : null
@@ -882,8 +882,8 @@ function RulesList({ rulesQuery, onEdit }: {
                 </div>
               ) : r.conditions.length > 0 && (
                 <div className="mt-0.5 flex items-center gap-1 pl-0.5">
-                  <span className="text-[9px] text-secondary shrink-0">条件</span>
-                  <span className="min-w-0 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[9px]">
+                  <span className="text-[0.5625rem] text-secondary shrink-0">条件</span>
+                  <span className="min-w-0 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[0.5625rem]">
                     {r.conditions.slice(0, 3).map((c, i) => (
                       <span key={i} className="inline-flex items-center gap-0.5">
                         {i > 0 && <span className="text-secondary">{r.logic === 'and' ? '且' : '或'}</span>}
@@ -1054,7 +1054,7 @@ function MonitorExtConfigDialog({ open, fields, onClose }: {
               <Tags className="h-4 w-4 text-accent" />
               <h3 className="text-sm font-medium text-foreground">个股通知标签配置</h3>
             </div>
-            <p className="text-[11px] text-muted mb-4">选择在触发记录和推送通知中显示的行业/概念字段,留空则不显示。</p>
+            <p className="text-[0.6875rem] text-muted mb-4">选择在触发记录和推送通知中显示的行业/概念字段,留空则不显示。</p>
             <div className="space-y-4">
               <ExtFieldSection label="行业字段" value={industry} onChange={setIndustry} groups={groups} loading={schema.isLoading} />
               <ExtFieldSection label="概念字段" value={concept} onChange={setConcept} groups={groups} loading={schema.isLoading} />
@@ -1119,32 +1119,32 @@ function ExtFieldSection({ label, value, onChange, groups, loading }: {
       </div>
       {field && (
         <div className="flex items-center gap-2 pl-0.5">
-          <span className="text-[10px] text-muted shrink-0">显示前N个</span>
+          <span className="text-[0.625rem] text-muted shrink-0">显示前N个</span>
           <input
             type="number" min={0} max={20}
             value={maxTags || ''}
             onChange={e => setMaxTags(e.target.value ? Number(e.target.value) : 0)}
             placeholder="不限"
-            className="w-14 h-6 bg-elevated border border-border rounded text-[11px] text-foreground px-1.5 focus:outline-none focus:border-accent/50"
+            className="w-14 h-6 bg-elevated border border-border rounded text-[0.6875rem] text-foreground px-1.5 focus:outline-none focus:border-accent/50"
           />
-          <span className="text-[10px] text-muted/60">留空=全部</span>
+          <span className="text-[0.625rem] text-muted/60">留空=全部</span>
         </div>
       )}
       {field && maxTags > 0 && (
         <div className="flex items-center gap-2 pl-0.5">
-          <span className="text-[10px] text-muted shrink-0">隐藏位置</span>
+          <span className="text-[0.625rem] text-muted shrink-0">隐藏位置</span>
           <div className="flex flex-wrap gap-1">
             {Array.from({ length: maxTags }, (_, i) => (
               <button
                 key={i}
                 onClick={() => toggleHidden(i)}
-                className={`w-5 h-5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
+                className={`w-5 h-5 rounded text-[0.625rem] font-medium transition-colors cursor-pointer ${
                   hidden.includes(i) ? 'bg-elevated text-muted line-through' : 'bg-accent/15 text-accent'
                 }`}
               >{i + 1}</button>
             ))}
           </div>
-          <span className="text-[10px] text-muted/60">点数字划掉=隐藏该位置</span>
+          <span className="text-[0.625rem] text-muted/60">点数字划掉=隐藏该位置</span>
         </div>
       )}
     </div>

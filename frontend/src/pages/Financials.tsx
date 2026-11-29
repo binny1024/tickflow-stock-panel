@@ -78,14 +78,14 @@ export function Financials() {
                 <Lightbulb className="h-3.5 w-3.5 shrink-0" />
                 关于数据源
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-secondary">
+              <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-secondary">
                 当前财务数据源需付费,后续会接入免费数据源。如你常用某个免费财务数据源,欢迎在 Issues 中多多推荐哈 ~
               </p>
               <a
                 href="https://github.com/shy3130/tickflow-stock-panel/issues"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                className="mt-2 inline-flex items-center gap-1 text-[0.6875rem] font-medium text-accent hover:underline"
               >
                 前往 Issues 推荐
                 <ExternalLink className="h-3 w-3" />
@@ -248,12 +248,12 @@ export function Financials() {
                     </div>
                     <div className="mt-2 text-xl font-semibold tabular-nums text-foreground">
                       {fmtBigNum(info?.rows ?? 0)}
-                      <span className="text-[10px] text-muted ml-1 font-normal">行</span>
+                      <span className="text-[0.625rem] text-muted ml-1 font-normal">行</span>
                     </div>
-                    <div className="text-[11px] text-muted mt-0.5">
+                    <div className="text-[0.6875rem] text-muted mt-0.5">
                       {fmtBigNum(info?.symbols ?? 0)} 只标的
                     </div>
-                    <div className="mt-auto pt-2 border-t border-border/40 text-[10px] text-muted flex items-center gap-1">
+                    <div className="mt-auto pt-2 border-t border-border/40 text-[0.625rem] text-muted flex items-center gap-1">
                       <Clock className="h-2.5 w-2.5 shrink-0" />
                       {lsTime
                         ? new Date(lsTime).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -305,7 +305,7 @@ export function Financials() {
                   <div className="w-full max-w-xl">
                     <StockFinancialSearch onSelect={pick} />
                   </div>
-                  <div className="text-[11px] text-muted">支持股票代码或名称模糊匹配，如 600000 / 浦发</div>
+                  <div className="text-[0.6875rem] text-muted">支持股票代码或名称模糊匹配，如 600000 / 浦发</div>
                 </div>
               )}
             </div>

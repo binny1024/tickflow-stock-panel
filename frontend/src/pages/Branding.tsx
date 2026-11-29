@@ -134,7 +134,7 @@ function Sample({ v }: { v: Variant }) {
               {v.name}
             </div>
           </div>
-          <div className="mt-2 text-[10px] uppercase tracking-[0.18em] text-secondary">
+          <div className="mt-2 text-[0.625rem] uppercase tracking-[0.18em] text-secondary">
             {v.tagline}
           </div>
           <div
@@ -185,7 +185,7 @@ function Sample({ v }: { v: Variant }) {
           >
             {v.name}
           </div>
-          <div className="mt-1.5 text-[10px] uppercase tracking-[0.2em] text-secondary">
+          <div className="mt-1.5 text-[0.625rem] uppercase tracking-[0.2em] text-secondary">
             {v.tagline}
           </div>
         </div>

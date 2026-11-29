@@ -55,8 +55,8 @@ export function SignalPicker({ signals, onChange, kind, variant = 'panel', built
   const customIdle = 'border-amber-400/30 bg-amber-400/5 text-secondary hover:border-amber-400/50 hover:text-amber-400'
 
   const btnCls = variant === 'dialog'
-    ? 'rounded px-1.5 py-0.5 text-[10px] font-medium border transition-colors cursor-pointer'
-    : 'rounded-btn border px-2.5 py-1.5 text-[11px] transition-colors cursor-pointer'
+    ? 'rounded px-1.5 py-0.5 text-[0.625rem] font-medium border transition-colors cursor-pointer'
+    : 'rounded-btn border px-2.5 py-1.5 text-[0.6875rem] transition-colors cursor-pointer'
   const builtinOptions = builtinSignals ?? SIGNAL_OPTIONS.map(key => ({ key, label: cnSignal(key) }))
 
   return (

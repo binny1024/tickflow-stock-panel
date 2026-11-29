@@ -94,6 +94,18 @@ def upsert(raw: dict, item_id: str | None = None) -> dict:
                         or (i.get("name") == item["name"] and i.get("kind") == item["kind"])), None)
         if hit:
             item["id"] = hit.get("id", item["id"])
+            # 正文或参数发生变化时，把旧版本塞进历史（最多保留 20 条）
+            if hit.get("text") != item["text"] or hit.get("params") != item["params"]:
+                ver = {
+                    "id": f"v{int(time.time() * 1000)}",
+                    "text": hit.get("text") or "",
+                    "params": hit.get("params") or "",
+                    "kind": hit.get("kind") or item["kind"],
+                    "savedAt": hit.get("savedAt") or 0,
+                }
+                item["versions"] = ([ver] + list(hit.get("versions") or []))[:20]
+            else:
+                item["versions"] = list(hit.get("versions") or [])
             items = [item if i is hit else i for i in items]
         else:
             items.insert(0, item)
@@ -136,3 +148,38 @@ def import_many(raw_items: list[dict]) -> dict:
 
 def as_dict(items: list[dict]) -> dict[str, Any]:
     return {"items": items, "count": len(items)}
+
+
+def list_versions(item_id: str) -> list[dict]:
+    with _lock:
+        for i in _read():
+            if i.get("id") == item_id:
+                return list(i.get("versions") or [])
+    return []
+
+
+def restore_version(item_id: str, version_id: str) -> dict | None:
+    """把某个历史版本恢复成当前内容（当前内容会作为新版本入栈，可再次回滚）。"""
+    with _lock:
+        items = _read()
+        for idx, i in enumerate(items):
+            if i.get("id") != item_id:
+                continue
+            versions = list(i.get("versions") or [])
+            target = next((v for v in versions if v.get("id") == version_id), None)
+            if not target:
+                return None
+            current = {
+                "id": f"v{int(time.time() * 1000)}",
+                "text": i.get("text") or "",
+                "params": i.get("params") or "",
+                "kind": i.get("kind") or "screen",
+                "savedAt": i.get("savedAt") or 0,
+            }
+            restored = {**i, "text": target.get("text") or "", "params": target.get("params") or "",
+                        "savedAt": int(time.time() * 1000),
+                        "versions": ([current] + [v for v in versions if v.get("id") != version_id])[:20]}
+            items[idx] = restored
+            _write(items)
+            return restored
+    return None

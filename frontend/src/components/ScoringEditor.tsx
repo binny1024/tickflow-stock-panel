@@ -55,7 +55,7 @@ function ScoringRow({ name, label, weight, direction, editing, onWeightChange, o
 }) {
   return (
     <div className="grid min-h-8 grid-cols-[minmax(4rem,6.5rem)_3.75rem_minmax(3.5rem,1fr)_2.25rem_1.75rem] items-center gap-1.5">
-      <span className="truncate text-right text-[11px] text-secondary" title={`${label} · ${name}`}>{label}</span>
+      <span className="truncate text-right text-[0.6875rem] text-secondary" title={`${label} · ${name}`}>{label}</span>
       {editing ? (
         <div className="grid h-6 grid-cols-2 overflow-hidden rounded border border-border bg-base">
           {([['high', ArrowUp, '偏好高值'], ['low', ArrowDown, '偏好低值']] as const).map(([value, Icon, title]) => (
@@ -76,7 +76,7 @@ function ScoringRow({ name, label, weight, direction, editing, onWeightChange, o
           ))}
         </div>
       ) : (
-        <span className={`flex items-center justify-center gap-1 text-[10px] ${direction === 'low' ? 'text-cyan-400' : 'text-emerald-400'}`}>
+        <span className={`flex items-center justify-center gap-1 text-[0.625rem] ${direction === 'low' ? 'text-cyan-400' : 'text-emerald-400'}`}>
           {direction === 'low' ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />}
           {direction === 'low' ? '低值' : '高值'}
         </span>
@@ -97,7 +97,7 @@ function ScoringRow({ name, label, weight, direction, editing, onWeightChange, o
           <div className="h-full rounded-full bg-amber-400/70" style={{ width: `${Math.min(weight, 100)}%` }} />
         </div>
       )}
-      <span className="text-right font-mono text-[10px] text-muted">{weight}%</span>
+      <span className="text-right font-mono text-[0.625rem] text-muted">{weight}%</span>
       {editing ? (
         <button
           type="button"
@@ -240,7 +240,7 @@ export function ScoringEditor({ value, directions, onChange, fallbackLabels = {}
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-2">
-        <div className="text-[10px] text-muted">
+        <div className="text-[0.625rem] text-muted">
           权重 <span className={`font-mono text-xs font-medium ${editing && draftTotal !== 100 ? 'text-amber-400' : 'text-emerald-400'}`}>
             {editing ? draftTotal : visibleKeys.length > 0 ? 100 : 0}%
           </span>
@@ -260,7 +260,7 @@ export function ScoringEditor({ value, directions, onChange, fallbackLabels = {}
           <button
             type="button"
             onClick={editing ? saveDraft : startEditing}
-            className="inline-flex h-7 items-center gap-1.5 rounded-btn border border-amber-400/40 bg-amber-400/10 px-2.5 text-[11px] text-amber-400 transition-colors hover:bg-amber-400/15"
+            className="inline-flex h-7 items-center gap-1.5 rounded-btn border border-amber-400/40 bg-amber-400/10 px-2.5 text-[0.6875rem] text-amber-400 transition-colors hover:bg-amber-400/15"
           >
             {editing ? <Save className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
             {editing ? '保存方案' : '编辑方案'}

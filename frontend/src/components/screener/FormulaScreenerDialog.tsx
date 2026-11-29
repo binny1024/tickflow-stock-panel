@@ -83,7 +83,7 @@ export function FormulaScreenerDialog({
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <div>
             <div className="text-sm font-semibold text-foreground">公式选股 · 通达信语法</div>
-            <div className="text-[11px] text-muted mt-0.5">
+            <div className="text-[0.6875rem] text-muted mt-0.5">
               支持 MA/EMA/SMA/REF/HHV/LLV/SUM/CROSS/COUNT/IF/STD/COST/WINNER/DRAWTEXT…　命中 = 第一个输出线最新值 &gt; 0
             </div>
           </div>
@@ -102,20 +102,20 @@ export function FormulaScreenerDialog({
               focus:outline-none focus:border-accent resize-y"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-muted">参数</span>
+            <span className="text-[0.6875rem] text-muted">参数</span>
             <input
               value={params}
               onChange={e => setParams(e.target.value)}
               placeholder="N=20,M=60（公式里直接写 MA(C,N)）"
-              className="h-6 w-56 px-2 rounded bg-elevated border border-border font-mono text-[11px] text-foreground
+              className="h-6 w-56 px-2 rounded bg-elevated border border-border font-mono text-[0.6875rem] text-foreground
                 focus:outline-none focus:border-accent"
             />
-            <span className="text-[11px] text-muted">名称</span>
+            <span className="text-[0.6875rem] text-muted">名称</span>
             <input
               value={saveName}
               onChange={e => setSaveName(e.target.value)}
               placeholder="保存为…"
-              className="h-6 w-32 px-2 rounded bg-elevated border border-border text-[11px] text-foreground
+              className="h-6 w-32 px-2 rounded bg-elevated border border-border text-[0.6875rem] text-foreground
                 focus:outline-none focus:border-accent"
             />
             <button
@@ -125,7 +125,7 @@ export function FormulaScreenerDialog({
                 setLibTick(v => v + 1)
                 setSaveName('')
               }}
-              className="h-6 px-2 rounded bg-elevated text-[10px] text-secondary hover:text-accent transition-colors cursor-pointer"
+              className="h-6 px-2 rounded bg-elevated text-[0.625rem] text-secondary hover:text-accent transition-colors cursor-pointer"
             >
               保存到公式库
             </button>
@@ -142,7 +142,7 @@ export function FormulaScreenerDialog({
                     key={f.id}
                     title={f.text}
                     onClick={() => { setText(f.text); setParams(f.params); setSaveName(f.name) }}
-                    className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] text-accent hover:bg-accent/20"
+                    className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[0.625rem] text-accent hover:bg-accent/20"
                   >
                     ★ {f.name}
                   </button>
@@ -152,7 +152,7 @@ export function FormulaScreenerDialog({
                     key={f.id}
                     title={f.text}
                     onClick={() => { setText(f.text); setParams(f.params) }}
-                    className="max-w-[220px] truncate rounded-full border border-border bg-elevated px-2 py-0.5 text-[10px] text-muted hover:text-foreground"
+                    className="max-w-[220px] truncate rounded-full border border-border bg-elevated px-2 py-0.5 text-[0.625rem] text-muted hover:text-foreground"
                   >
                     最近 {i + 1}: {f.text.slice(0, 24)}
                   </button>
@@ -161,12 +161,12 @@ export function FormulaScreenerDialog({
             )
           })()}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-muted">示例</span>
+            <span className="text-[0.6875rem] text-muted">示例</span>
             {PRESETS.map(p => (
               <button
                 key={p.name}
                 onClick={() => setText(p.formula)}
-                className="h-6 px-2 rounded-full text-[11px] text-secondary border border-border bg-elevated hover:text-accent hover:border-accent/50 transition-colors cursor-pointer"
+                className="h-6 px-2 rounded-full text-[0.6875rem] text-secondary border border-border bg-elevated hover:text-accent hover:border-accent/50 transition-colors cursor-pointer"
               >
                 {p.name}
               </button>
@@ -180,7 +180,7 @@ export function FormulaScreenerDialog({
                   disabled={s === 'pool' && pool.length === 0}
                   onClick={() => setScope(s)}
                   title={s === 'pool' && pool.length === 0 ? '当前没有选股结果' : undefined}
-                  className={`h-7 px-2.5 text-[11px] transition-colors cursor-pointer ${scope === s ? 'bg-accent/10 text-accent' : 'text-muted hover:text-secondary hover:bg-elevated'}`}
+                  className={`h-7 px-2.5 text-[0.6875rem] transition-colors cursor-pointer ${scope === s ? 'bg-accent/10 text-accent' : 'text-muted hover:text-secondary hover:bg-elevated'}`}
                 >
                   {s === 'all' ? '全市场' : `当前结果池（${pool.length}）`}
                 </button>
@@ -191,7 +191,7 @@ export function FormulaScreenerDialog({
                 <button
                   key={n}
                   onClick={() => setLimit(n)}
-                  className={`h-7 px-2.5 text-[11px] transition-colors cursor-pointer ${limit === n ? 'bg-accent/10 text-accent' : 'text-muted hover:text-secondary hover:bg-elevated'}`}
+                  className={`h-7 px-2.5 text-[0.6875rem] transition-colors cursor-pointer ${limit === n ? 'bg-accent/10 text-accent' : 'text-muted hover:text-secondary hover:bg-elevated'}`}
                 >
                   前 {n}
                 </button>
@@ -216,7 +216,7 @@ export function FormulaScreenerDialog({
 
           {res && (
             <div className="pt-1">
-              <div className="flex items-center gap-3 text-[11px] text-muted pb-2">
+              <div className="flex items-center gap-3 text-[0.6875rem] text-muted pb-2">
                 <span>数据日 {res.as_of}</span>
                 <span className="text-accent">命中 {res.matched} 只</span>
                 {res.errors > 0 && <span className="text-danger">失败 {res.errors}</span>}
@@ -256,7 +256,7 @@ export function FormulaScreenerDialog({
                   </tbody>
                 </table>
               </div>
-              <div className="text-[10px] text-muted pt-1.5">点击任意一行可打开该股日K</div>
+              <div className="text-[0.625rem] text-muted pt-1.5">点击任意一行可打开该股日K</div>
             </div>
           )}
         </div>

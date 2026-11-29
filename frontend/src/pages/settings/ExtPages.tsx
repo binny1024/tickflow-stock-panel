@@ -133,7 +133,7 @@ export function SettingsExtPagesPanel() {
       <section className="rounded-2xl border border-border bg-surface p-6 bg-[radial-gradient(circle_at_top_right,rgba(139,92,246,0.14),transparent_38%)]">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.2em] text-accent/80">扩展页面</div>
+            <div className="text-[0.6875rem] uppercase tracking-[0.2em] text-accent/80">扩展页面</div>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">把扩展数据配置成左侧分析菜单</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-secondary">
               选择扩展数据源、分析模板、分组字段和列表列后，系统会生成一个可访问的动态分析页面。
@@ -154,7 +154,7 @@ export function SettingsExtPagesPanel() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-medium text-foreground">{editingMenu ? '编辑扩展页面' : '新建扩展页面'}</h3>
-              <p className="mt-1 text-[11px] text-muted">菜单标识保存后不可在此处直接修改，如需更换标识请新建页面。</p>
+              <p className="mt-1 text-[0.6875rem] text-muted">菜单标识保存后不可在此处直接修改，如需更换标识请新建页面。</p>
             </div>
             <button onClick={() => { setShowForm(false); setError('') }} className="rounded p-1 text-muted hover:bg-elevated hover:text-foreground">
               <X className="h-4 w-4" />
@@ -163,7 +163,7 @@ export function SettingsExtPagesPanel() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label className="space-y-1.5">
-              <span className="text-[11px] text-muted">菜单标识</span>
+              <span className="text-[0.6875rem] text-muted">菜单标识</span>
               <input
                 value={id}
                 disabled={!!editingMenu}
@@ -173,11 +173,11 @@ export function SettingsExtPagesPanel() {
               />
             </label>
             <label className="space-y-1.5">
-              <span className="text-[11px] text-muted">菜单名称</span>
+              <span className="text-[0.6875rem] text-muted">菜单名称</span>
               <input value={label} onChange={e => setLabel(e.target.value)} placeholder="如 概念热度" className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground" />
             </label>
             <label className="space-y-1.5">
-              <span className="text-[11px] text-muted">扩展数据源</span>
+              <span className="text-[0.6875rem] text-muted">扩展数据源</span>
               <select
                 value={dataSource || activeConfig?.id || ''}
                 onChange={e => {
@@ -196,7 +196,7 @@ export function SettingsExtPagesPanel() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label className="space-y-1.5">
-              <span className="text-[11px] text-muted">模板</span>
+              <span className="text-[0.6875rem] text-muted">模板</span>
               <select value={template} onChange={e => setTemplate(e.target.value as any)} className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground">
                 <option value="dimension_rank">维度热度榜</option>
                 <option value="ranking">指标排名榜</option>
@@ -204,14 +204,14 @@ export function SettingsExtPagesPanel() {
               </select>
             </label>
             <label className="space-y-1.5">
-              <span className="text-[11px] text-muted">分组字段</span>
+              <span className="text-[0.6875rem] text-muted">分组字段</span>
               <select value={dimensionField} onChange={e => setDimensionField(e.target.value)} disabled={template !== 'dimension_rank'} className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground disabled:opacity-50">
                 <option value="">请选择</option>
                 {fields.map(f => <option key={f.name} value={f.name}>{f.label || f.name}</option>)}
               </select>
             </label>
             <label className="space-y-1.5">
-              <span className="text-[11px] text-muted">排名字段</span>
+              <span className="text-[0.6875rem] text-muted">排名字段</span>
               <select value={rankField} onChange={e => setRankField(e.target.value)} disabled={template !== 'ranking'} className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground disabled:opacity-50">
                 <option value="">请选择</option>
                 {numericFields.map(f => <option key={f.name} value={f.name}>{f.label || f.name}</option>)}
@@ -220,7 +220,7 @@ export function SettingsExtPagesPanel() {
           </div>
 
           <div>
-            <div className="text-[11px] text-muted mb-2">列表列配置</div>
+            <div className="text-[0.6875rem] text-muted mb-2">列表列配置</div>
             <div className="flex flex-wrap gap-2">
               {fields.filter(f => !['symbol', 'code'].includes(f.name)).map(f => {
                 const active = selectedColumns.includes(f.name)
@@ -228,7 +228,7 @@ export function SettingsExtPagesPanel() {
                   <button
                     key={f.name}
                     onClick={() => setSelectedColumns(cols => active ? cols.filter(c => c !== f.name) : [...cols, f.name])}
-                    className={`rounded-full border px-3 py-1 text-[11px] transition-colors ${active ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border bg-elevated/40 text-secondary hover:bg-elevated'}`}
+                    className={`rounded-full border px-3 py-1 text-[0.6875rem] transition-colors ${active ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border bg-elevated/40 text-secondary hover:bg-elevated'}`}
                   >
                     {f.label || f.name}
                   </button>
@@ -255,10 +255,10 @@ export function SettingsExtPagesPanel() {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-medium text-foreground">{menu.label}</h3>
-                  {menu.builtin && <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent">默认</span>}
-                  {!menu.visible && <span className="rounded bg-muted/10 px-1.5 py-0.5 text-[10px] text-muted">已隐藏</span>}
+                  {menu.builtin && <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[0.625rem] text-accent">默认</span>}
+                  {!menu.visible && <span className="rounded bg-muted/10 px-1.5 py-0.5 text-[0.625rem] text-muted">已隐藏</span>}
                 </div>
-                <p className="mt-1 text-[11px] text-muted font-mono">{menu.id}</p>
+                <p className="mt-1 text-[0.6875rem] text-muted font-mono">{menu.id}</p>
               </div>
               <div className="flex items-center gap-1">
                 <button onClick={() => editMenu(menu)} className="p-1 rounded text-muted hover:text-accent hover:bg-accent/10" title="编辑">
@@ -271,7 +271,7 @@ export function SettingsExtPagesPanel() {
                 )}
               </div>
             </div>
-            <div className="mt-3 space-y-1 text-[11px] text-secondary">
+            <div className="mt-3 space-y-1 text-[0.6875rem] text-secondary">
               <div>数据源：<span className="font-mono text-muted">{menu.data_source}</span></div>
               <div>模板：{menu.template}</div>
               {menu.dimension_field && <div>分组字段：{menu.dimension_field}</div>}

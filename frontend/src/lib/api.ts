@@ -2039,6 +2039,28 @@ export const api = {
       body: JSON.stringify({ items }),
     }),
 
+  /** 指数成分股（东财，缓存 7 天，refresh=true 强刷） */
+  indexConstituents: (symbol: string, refresh = false) =>
+    request<IndexConstituents>(`/api/index/constituents?symbol=${encodeURIComponent(symbol)}&refresh=${refresh ? 'true' : 'false'}`),
+
+  /** 公式批量试算：同一公式跑多只票，返回各输出线最新值 */
+  formulaEvalBatch: (body: { formula: string; symbols: string[]; days?: number; params?: Record<string, number>; market?: string }) =>
+    request<{
+      rows: { symbol: string; name?: string | null; date?: string | null; close?: number | null; outputs: Record<string, number | null>; warnings: string[] }[]
+      errors: { symbol: string; error: string }[]
+      outputs: string[]
+    }>('/api/formula/eval-batch', { method: 'POST', body: JSON.stringify(body) }),
+  /** 公式历史版本 */
+  formulaVersions: (id: string) =>
+    request<{ items: { id: string; text: string; params: string; kind: string; savedAt: number }[] }>(
+      `/api/formula/lib/${encodeURIComponent(id)}/versions`,
+    ),
+  formulaRestore: (id: string, versionId: string) =>
+    request<{ item: FormulaLibItem }>(
+      `/api/formula/lib/${encodeURIComponent(id)}/restore/${encodeURIComponent(versionId)}`,
+      { method: 'POST' },
+    ),
+
   klineDailyBatch: (symbols: string[], days = 12) =>
     request<{ data: Record<string, KlineRow[]> }>('/api/kline/daily-batch', {
       method: 'POST',
@@ -3462,3 +3484,28 @@ export type FormulaLibItem = {
   savedAt: number
   note?: string
 }
+
+export type IndexConstituentRow = {
+  symbol: string
+  code: string
+  name: string
+  price: number | null
+  change_pct: number | null
+  weight: number | null
+  industry: string | null
+  region?: string | null
+}
+
+export type IndexConstituents = {
+  symbol: string
+  code: string
+  index_name: string
+  source: string
+  fetched_at: number
+  ttl_hours: number
+  cached: boolean
+  total: number
+  rows: IndexConstituentRow[]
+}
+
+export type FormulaVersion = { id: string; text: string; params: string; kind: string; savedAt: number }

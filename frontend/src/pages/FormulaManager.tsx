@@ -12,8 +12,8 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Calculator, Check, Copy, FunctionSquare, Pencil, Plus, RefreshCw, Search,
-  Trash2, Upload, X, Loader2, AlertTriangle,
+  Calculator, Check, Copy, FunctionSquare, History, Pencil, Plus, RefreshCw, Search,
+  Trash2, Upload, X, Loader2, AlertTriangle, RotateCcw,
 } from 'lucide-react'
 import { api, type FormulaLibItem } from '@/lib/api'
 import { toast } from '@/components/Toast'
@@ -57,13 +57,18 @@ export function FormulaManager() {
   const [draft, setDraft] = useState<Draft | null>(null)
   // 试算
   const [testing, setTesting] = useState<FormulaLibItem | null>(null)
-  const [testSymbol, setTestSymbol] = useState('000803.SZ')
+  const [testSymbols, setTestSymbols] = useState('000803.SZ, 000001.SZ, 600519.SH')
   const [testResult, setTestResult] = useState<null | {
-    name?: string | null
-    lines: { name: string; values: (number | null)[] }[]
-    dates: string[]
-    warnings: string[]
+    rows: { symbol: string; name?: string | null; date?: string | null; close?: number | null; outputs: Record<string, number | null>; warnings: string[] }[]
+    errors: { symbol: string; error: string }[]
+    outputs: string[]
   }>(null)
+  const [versionsFor, setVersionsFor] = useState<FormulaLibItem | null>(null)
+  const versionsQuery = useQuery({
+    queryKey: ['formula-versions', versionsFor?.id],
+    queryFn: () => api.formulaVersions(versionsFor!.id),
+    enabled: !!versionsFor,
+  })
 
   const items = lib.data?.items ?? []
   const filtered = useMemo(() => {
@@ -121,19 +126,27 @@ export function FormulaManager() {
   })
 
   const testMut = useMutation({
-    mutationFn: (item: FormulaLibItem) => api.evalFormula({
-      symbol: testSymbol.trim().toUpperCase(),
+    mutationFn: (item: FormulaLibItem) => api.formulaEvalBatch({
       formula: item.text,
+      symbols: testSymbols.split(/[,\s;，、]+/).map(s => s.trim()).filter(Boolean),
       days: 400,
       params: parseParams(item.params),
     }),
-    onSuccess: res => {
-      setTestResult({ name: res.name, lines: res.lines, dates: res.dates, warnings: res.warnings })
-    },
+    onSuccess: res => setTestResult(res),
     onError: (e: Error) => {
       setTestResult(null)
       toast(`试算失败: ${e.message}`, 'error')
     },
+  })
+
+  const restoreMut = useMutation({
+    mutationFn: ({ id, versionId }: { id: string; versionId: string }) => api.formulaRestore(id, versionId),
+    onSuccess: () => {
+      toast('已回滚到该版本', 'success')
+      void qc.invalidateQueries({ queryKey: ['formula-lib'] })
+      void qc.invalidateQueries({ queryKey: ['formula-versions'] })
+    },
+    onError: (e: Error) => toast(`回滚失败: ${e.message}`, 'error'),
   })
 
   const localCount = useMemo(() => {
@@ -215,7 +228,7 @@ export function FormulaManager() {
                 type="button"
                 onClick={() => setKind(k as KindFilter)}
                 className={cn(
-                  'rounded-[6px] px-2.5 py-1 text-[11px] font-medium transition-colors',
+                  'rounded-[6px] px-2.5 py-1 text-[0.6875rem] font-medium transition-colors',
                   kind === k ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-elevated/70 hover:text-secondary',
                 )}
               >
@@ -232,7 +245,7 @@ export function FormulaManager() {
               className="h-8 w-56 rounded-btn border border-border bg-surface pl-7 pr-2 text-xs text-foreground placeholder:text-muted focus:border-accent/50 focus:outline-none"
             />
           </div>
-          <span className="ml-auto text-[11px] text-muted">
+          <span className="ml-auto text-[0.6875rem] text-muted">
             {filtered.length} / {items.length} 条 · 服务端 {fmtTime(items[0]?.savedAt ?? 0)} 最后更新
           </span>
         </div>
@@ -267,14 +280,14 @@ export function FormulaManager() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="truncate text-sm font-semibold text-foreground">{item.name}</span>
-                      <span className={cn('rounded border px-1 py-px text-[10px] font-medium', meta.cls)}>{meta.label}</span>
+                      <span className={cn('rounded border px-1 py-px text-[0.625rem] font-medium', meta.cls)}>{meta.label}</span>
                       {params.map(([k, v]) => (
-                        <span key={k} className="rounded border border-border bg-base px-1 py-px text-[10px] font-mono text-secondary">
+                        <span key={k} className="rounded border border-border bg-base px-1 py-px text-[0.625rem] font-mono text-secondary">
                           {k}={v}
                         </span>
                       ))}
                     </div>
-                    <div className="mt-1 flex items-center gap-2 text-[10px] text-muted">
+                    <div className="mt-1 flex items-center gap-2 text-[0.625rem] text-muted">
                       <span>更新于 {fmtTime(item.savedAt)}</span>
                       <span className="text-border">·</span>
                       <span>{item.text.split('\n').length} 行</span>
@@ -285,23 +298,31 @@ export function FormulaManager() {
                     <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : item.id)}
-                      className="rounded-btn border border-border px-2 py-1 text-[11px] text-secondary transition-colors hover:border-accent/40 hover:text-foreground"
+                      className="rounded-btn border border-border px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-foreground"
                     >
                       {isOpen ? '收起' : '查看'}
                     </button>
                     <button
                       type="button"
                       onClick={() => openTest(item)}
-                      className="inline-flex items-center gap-1 rounded-btn border border-border px-2 py-1 text-[11px] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
+                      className="inline-flex items-center gap-1 rounded-btn border border-border px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
                     >
                       <Calculator className="h-3 w-3" /> 试算
                     </button>
                     <button
                       type="button"
                       onClick={() => openEdit(item)}
-                      className="inline-flex items-center gap-1 rounded-btn border border-border px-2 py-1 text-[11px] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
+                      className="inline-flex items-center gap-1 rounded-btn border border-border px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
                     >
                       <Pencil className="h-3 w-3" /> 编辑
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVersionsFor(item)}
+                      title="历史版本"
+                      className="inline-flex items-center gap-1 rounded-btn border border-border px-2 py-1 text-[0.75rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
+                    >
+                      <History className="h-3 w-3" /> {(((item as unknown as { versions?: unknown[] }).versions)?.length ?? 0) || '版本'}
                     </button>
                     <button
                       type="button"
@@ -326,7 +347,7 @@ export function FormulaManager() {
                 </div>
 
                 {isOpen && (
-                  <pre className="mt-2 max-h-64 overflow-auto rounded-btn border border-border bg-base px-2.5 py-2 text-[11px] leading-5 text-secondary">
+                  <pre className="mt-2 max-h-64 overflow-auto rounded-btn border border-border bg-base px-2.5 py-2 text-[0.6875rem] leading-5 text-secondary">
                     {item.text}
                   </pre>
                 )}
@@ -335,7 +356,7 @@ export function FormulaManager() {
           })}
         </div>
 
-        <p className="mt-4 text-[11px] leading-5 text-muted">
+        <p className="mt-4 text-[0.6875rem] leading-5 text-muted">
           公式语法与通达信一致：赋值用 <code className="rounded bg-elevated px-1">:=</code>，输出用 <code className="rounded bg-elevated px-1">:</code>；
           选股公式需要一条 <code className="rounded bg-elevated px-1">XG:</code> 输出线，最新一根 K 线值 &gt; 0 视为命中。
           参数写成 <code className="rounded bg-elevated px-1">M=200,SJ=10,R1=10,P=8</code>。
@@ -358,7 +379,7 @@ export function FormulaManager() {
             <div className="grid gap-3 overflow-y-auto px-4 py-3">
               <div className="grid grid-cols-[1fr_9rem] gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-[11px] font-medium text-muted">公式名称</span>
+                  <span className="mb-1 block text-[0.6875rem] font-medium text-muted">公式名称</span>
                   <input
                     value={draft.name}
                     onChange={e => setDraft({ ...draft, name: e.target.value })}
@@ -367,7 +388,7 @@ export function FormulaManager() {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[11px] font-medium text-muted">类型</span>
+                  <span className="mb-1 block text-[0.6875rem] font-medium text-muted">类型</span>
                   <select
                     value={draft.kind}
                     onChange={e => setDraft({ ...draft, kind: e.target.value as Kind })}
@@ -378,9 +399,9 @@ export function FormulaManager() {
                   </select>
                 </label>
               </div>
-              <p className="text-[11px] text-muted">{KIND_META[draft.kind].hint}</p>
+              <p className="text-[0.6875rem] text-muted">{KIND_META[draft.kind].hint}</p>
               <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted">参数（NAME=数值，逗号或分号分隔）</span>
+                <span className="mb-1 block text-[0.6875rem] font-medium text-muted">参数（NAME=数值，逗号或分号分隔）</span>
                 <input
                   value={draft.params}
                   onChange={e => setDraft({ ...draft, params: e.target.value })}
@@ -389,7 +410,7 @@ export function FormulaManager() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted">公式正文</span>
+                <span className="mb-1 block text-[0.6875rem] font-medium text-muted">公式正文</span>
                 <textarea
                   value={draft.text}
                   onChange={e => setDraft({ ...draft, text: e.target.value })}
@@ -402,7 +423,7 @@ export function FormulaManager() {
             </div>
             <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
               {draft.kind === 'screen' && !/^[A-Za-z_]\w*\s*:/m.test(draft.text) && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-warning">
+                <span className="inline-flex items-center gap-1 text-[0.6875rem] text-warning">
                   <AlertTriangle className="h-3 w-3" /> 选股公式缺少输出线（形如 XG:…）
                 </span>
               )}
@@ -432,75 +453,155 @@ export function FormulaManager() {
         </div>
       )}
 
-      {/* 试算 */}
+      {/* 试算（支持批量对比） */}
       {testing && (
         <div className="fixed inset-0 z-[9995] grid place-items-center bg-black/55 p-4 backdrop-blur-sm" onClick={() => setTesting(null)}>
           <div
-            className="flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-card border border-border bg-surface shadow-2xl"
+            className="flex max-h-[82vh] w-full max-w-3xl flex-col overflow-hidden rounded-card border border-border bg-surface shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-              <h2 className="text-sm font-semibold text-foreground">试算 · {testing.name}</h2>
+              <h2 className="text-sm font-semibold text-foreground">试算对比 · {testing.name}</h2>
               <button type="button" onClick={() => setTesting(null)} className="rounded p-1 text-muted hover:bg-elevated hover:text-foreground">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-              <input
-                value={testSymbol}
-                onChange={e => setTestSymbol(e.target.value)}
-                className="h-8 w-40 rounded-btn border border-border bg-base px-2 font-mono text-xs text-foreground focus:border-accent/50 focus:outline-none"
+            <div className="space-y-2 border-b border-border px-4 py-2.5">
+              <textarea
+                value={testSymbols}
+                onChange={e => setTestSymbols(e.target.value)}
+                rows={2}
+                placeholder="多个标的用逗号 / 空格 / 分号分隔，如 000803.SZ, 600519.SH"
+                className="w-full resize-y rounded-btn border border-border bg-base px-2 py-1.5 font-mono text-xs text-foreground focus:border-accent/50 focus:outline-none"
               />
-              <button
-                type="button"
-                onClick={() => testMut.mutate(testing)}
-                disabled={testMut.isPending}
-                className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-border px-3 text-xs font-medium text-secondary transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-60"
-              >
-                {testMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Calculator className="h-3.5 w-3.5" />}
-                运行
-              </button>
-              <span className="ml-auto text-[11px] text-muted">近 400 根日线</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => testMut.mutate(testing)}
+                  disabled={testMut.isPending || !testSymbols.trim()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-btn bg-accent/90 px-3 text-xs font-medium text-white transition-colors hover:bg-accent disabled:opacity-60"
+                >
+                  {testMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Calculator className="h-3.5 w-3.5" />}
+                  批量试算
+                </button>
+                <span className="text-[0.6875rem] text-muted">
+                  {testSymbols.split(/[,;，、\s]+/).filter(Boolean).length} 只 · 近 400 根日线 · 最多 60 只
+                </span>
+              </div>
             </div>
-            <div className="overflow-y-auto px-4 py-3">
+            <div className="overflow-auto px-4 py-3">
               {testMut.isPending && <p className="text-xs text-muted">计算中…</p>}
               {!testMut.isPending && testResult && (
                 <>
-                  <p className="mb-2 text-xs text-secondary">
-                    {testing.text ? `${testSymbol.trim().toUpperCase()}${testResult.name ? ` · ${testResult.name}` : ''}` : ''}
-                    {' · '}
-                    最后一根 {testResult.dates[testResult.dates.length - 1] ?? '--'}
-                  </p>
-                  <div className="space-y-1">
-                    {testResult.lines.map(line => {
-                      const v = line.values[line.values.length - 1]
-                      const hit = v != null && v > 0
-                      return (
-                        <div key={line.name} className="flex items-center justify-between rounded-btn border border-border bg-base px-2 py-1.5 text-xs">
-                          <span className="font-mono text-secondary">{line.name}</span>
-                          <span className={cn('font-mono font-semibold', hit ? 'text-danger' : 'text-muted')}>
-                            {v == null ? 'null' : Number(v).toFixed(4)}
-                          </span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                  {testResult.lines.length === 0 && (
+                  {testResult.rows.length > 0 ? (
+                    <table className="w-full text-xs">
+                      <thead className="sticky top-0 bg-surface">
+                        <tr className="text-[0.6875rem] text-muted">
+                          <th className="px-2 py-1 text-left font-medium">标的</th>
+                          <th className="px-2 py-1 text-left font-medium">名称</th>
+                          <th className="px-2 py-1 text-right font-medium">收盘</th>
+                          <th className="px-2 py-1 text-left font-medium">日期</th>
+                          {testResult.outputs.map(o => (
+                            <th key={o} className="px-2 py-1 text-right font-medium font-mono">{o}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {testResult.rows.map(r => (
+                          <tr key={r.symbol} className="border-t border-border/60 hover:bg-elevated/50">
+                            <td className="px-2 py-1 font-mono text-secondary">{r.symbol}</td>
+                            <td className="px-2 py-1 text-foreground">{r.name ?? '--'}</td>
+                            <td className="px-2 py-1 text-right font-mono text-secondary">{r.close == null ? '--' : Number(r.close).toFixed(2)}</td>
+                            <td className="px-2 py-1 font-mono text-[0.6875rem] text-muted">{r.date ?? '--'}</td>
+                            {testResult.outputs.map(o => {
+                              const v = r.outputs[o]
+                              const hit = v != null && v > 0
+                              return (
+                                <td key={o} className={cn('px-2 py-1 text-right font-mono', hit ? 'font-semibold text-danger' : 'text-muted')}>
+                                  {v == null ? 'null' : Number(v).toFixed(4)}
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <p className="text-xs text-warning">没有拿到任何标的的结果，检查代码是否正确。</p>
+                  )}
+                  {testResult.outputs.length === 0 && testResult.rows.length > 0 && (
                     <p className="mt-2 text-xs text-warning">公式没有输出线（末行用 : 而不是 := 才会输出）</p>
                   )}
-                  {testResult.warnings.length > 0 && (
+                  {testResult.errors.length > 0 && (
                     <div className="mt-3 rounded-btn border border-warning/30 bg-warning/5 px-2.5 py-2">
-                      <p className="text-[11px] font-medium text-warning">不支持的写法</p>
-                      <ul className="mt-1 space-y-0.5 text-[11px] text-secondary">
-                        {testResult.warnings.slice(0, 6).map((w, i) => <li key={i}>· {w}</li>)}
+                      <p className="text-[0.6875rem] font-medium text-warning">失败的标的</p>
+                      <ul className="mt-1 space-y-0.5 text-[0.6875rem] text-secondary">
+                        {testResult.errors.slice(0, 8).map((e, i) => <li key={i}>· {e.symbol}: {e.error}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {testResult.rows.some(r => r.warnings.length > 0) && (
+                    <div className="mt-3 rounded-btn border border-border bg-base px-2.5 py-2">
+                      <p className="text-[0.6875rem] font-medium text-secondary">不支持的写法（部分标的）</p>
+                      <ul className="mt-1 space-y-0.5 text-[0.6875rem] text-muted">
+                        {Array.from(new Set(testResult.rows.flatMap(r => r.warnings))).slice(0, 6).map((w, i) => <li key={i}>· {w}</li>)}
                       </ul>
                     </div>
                   )}
                 </>
               )}
               {!testMut.isPending && !testResult && (
-                <p className="text-xs text-muted">点「运行」用这只票跑一遍公式。</p>
+                <p className="text-xs text-muted">填一批标的，点「批量试算」，同一公式横向对比各输出线最新值。</p>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 历史版本 */}
+      {versionsFor && (
+        <div className="fixed inset-0 z-[9995] grid place-items-center bg-black/55 p-4 backdrop-blur-sm" onClick={() => setVersionsFor(null)}>
+          <div
+            className="flex max-h-[78vh] w-full max-w-2xl flex-col overflow-hidden rounded-card border border-border bg-surface shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+              <h2 className="text-sm font-semibold text-foreground">
+                历史版本 · {versionsFor.name}
+                <span className="ml-2 text-[0.6875rem] font-normal text-muted">保存时自动留底，最多 20 个</span>
+              </h2>
+              <button type="button" onClick={() => setVersionsFor(null)} className="rounded p-1 text-muted hover:bg-elevated hover:text-foreground">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-4 py-3">
+              {versionsQuery.isLoading && <p className="text-xs text-muted">加载中…</p>}
+              {!versionsQuery.isLoading && (versionsQuery.data?.items?.length ?? 0) === 0 && (
+                <p className="text-xs text-muted">还没有历史版本。修改正文或参数并保存后，旧内容会自动归档到这里。</p>
+              )}
+              <div className="space-y-2">
+                {versionsQuery.data?.items?.map(v => (
+                  <div key={v.id} className="rounded-btn border border-border bg-base">
+                    <div className="flex items-center justify-between border-b border-border/60 px-2.5 py-1.5">
+                      <span className="font-mono text-[0.6875rem] text-muted">
+                        {v.savedAt ? new Date(v.savedAt).toLocaleString('zh-CN') : '--'}
+                        {v.params ? ` · 参数 ${v.params}` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => restoreMut.mutate({ id: versionsFor.id, versionId: v.id })}
+                        disabled={restoreMut.isPending}
+                        className="inline-flex items-center gap-1 rounded-btn border border-border px-2 py-0.5 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-60"
+                      >
+                        <RotateCcw className="h-3 w-3" /> 回滚到此版本
+                      </button>
+                    </div>
+                    <pre className="max-h-40 overflow-auto px-2.5 py-2 font-mono text-[0.6875rem] leading-relaxed text-secondary whitespace-pre-wrap">
+                      {v.text}
+                    </pre>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

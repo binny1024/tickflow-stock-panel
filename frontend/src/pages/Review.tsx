@@ -257,7 +257,7 @@ export function Review() {
             <button
               onClick={() => { marketQuery.refetch() }}
               disabled={marketQuery.isFetching}
-              className="inline-flex items-center gap-1 rounded-btn border border-border bg-elevated px-2 py-1 text-[11px] text-secondary transition-colors hover:text-foreground disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-btn border border-border bg-elevated px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:text-foreground disabled:opacity-50"
               title="刷新市场数据"
             >
               <RefreshCw className={cn('h-3 w-3', marketQuery.isFetching && 'animate-spin')} />刷新
@@ -265,7 +265,7 @@ export function Review() {
             <button
               onClick={openSchedule}
               className={cn(
-                'inline-flex items-center gap-1 rounded-btn border px-2 py-1 text-[11px] transition-colors',
+                'inline-flex items-center gap-1 rounded-btn border px-2 py-1 text-[0.6875rem] transition-colors',
                 reviewSched.enabled
                   ? 'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20'
                   : 'border-border bg-elevated text-secondary hover:text-foreground',
@@ -403,7 +403,7 @@ export function Review() {
                 </button>
               </div>
 
-              <p className="mb-4 text-[11px] leading-relaxed text-muted">
+              <p className="mb-4 text-[0.6875rem] leading-relaxed text-muted">
                 开启后,每个交易日到点自动生成大盘复盘报告并归档,静默执行。
                 下次打开本页即可在历史列表看到新报告;也可选推送到飞书。
               </p>
@@ -428,7 +428,7 @@ export function Review() {
               {/* 时间设置(仅开启时可编辑, 本地草稿) */}
               {draft.enabled && (
                 <div className="mt-3 flex items-center gap-2 rounded-btn bg-elevated/40 px-3 py-2.5">
-                  <span className="text-[11px] text-muted">每日</span>
+                  <span className="text-[0.6875rem] text-muted">每日</span>
                   <input
                     type="number" min={0} max={23} value={draft.hour}
                     onChange={e => setDraft(d => ({ ...d, hour: Math.max(0, Math.min(23, Number(e.target.value))) }))}
@@ -440,7 +440,7 @@ export function Review() {
                     onChange={e => setDraft(d => ({ ...d, minute: Math.max(0, Math.min(59, Number(e.target.value))) }))}
                     className="w-12 px-1.5 py-1 rounded-btn bg-base border border-border text-xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50"
                   />
-                  <span className="text-[10px] text-muted/70">不早于 15:00 · 工作日执行</span>
+                  <span className="text-[0.625rem] text-muted/70">不早于 15:00 · 工作日执行</span>
                 </div>
               )}
 
@@ -448,7 +448,7 @@ export function Review() {
               <div className="mt-3 rounded-btn bg-elevated/40 px-3 py-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-foreground">生成后推送完整报告</span>
-                  <span className="text-[10px] text-muted/70">{reviewPushChannels.length === 0 ? '未开启' : `${reviewPushChannels.length} 个渠道`}</span>
+                  <span className="text-[0.625rem] text-muted/70">{reviewPushChannels.length === 0 ? '未开启' : `${reviewPushChannels.length} 个渠道`}</span>
                 </div>
                 <div className="mt-2 space-y-1.5">
                   {/* 飞书(可用, 多选) */}
@@ -466,9 +466,9 @@ export function Review() {
                     <span className={cn('flex h-3 w-3 shrink-0 items-center justify-center rounded border', reviewPushChannels.includes('feishu') ? 'border-accent bg-accent text-white' : 'border-border')}>
                       {reviewPushChannels.includes('feishu') && <Check className="h-2.5 w-2.5" />}
                     </span>
-                    <span className="text-[11px] text-foreground">飞书</span>
-                    <span className="text-[9px] text-muted">群推送 Webhook</span>
-                    <span className={cn('ml-auto text-[9px]', feishuConfigured ? 'text-emerald-500' : 'text-warning')}>
+                    <span className="text-[0.6875rem] text-foreground">飞书</span>
+                    <span className="text-[0.5625rem] text-muted">群推送 Webhook</span>
+                    <span className={cn('ml-auto text-[0.5625rem]', feishuConfigured ? 'text-emerald-500' : 'text-warning')}>
                       {feishuConfigured ? '已配置' : '未配置'}
                     </span>
                   </button>
@@ -487,14 +487,14 @@ export function Review() {
                     <span className={cn('flex h-3 w-3 shrink-0 items-center justify-center rounded border', reviewPushChannels.includes('wecom') ? 'border-accent bg-accent text-white' : 'border-border')}>
                       {reviewPushChannels.includes('wecom') && <Check className="h-2.5 w-2.5" />}
                     </span>
-                    <span className="text-[11px] text-foreground">企业微信</span>
-                    <span className="text-[9px] text-muted">群推送 Webhook</span>
-                    <span className={cn('ml-auto text-[9px]', wecomConfigured ? 'text-emerald-500' : 'text-warning')}>
+                    <span className="text-[0.6875rem] text-foreground">企业微信</span>
+                    <span className="text-[0.5625rem] text-muted">群推送 Webhook</span>
+                    <span className={cn('ml-auto text-[0.5625rem]', wecomConfigured ? 'text-emerald-500' : 'text-warning')}>
                       {wecomConfigured ? '已配置' : '未配置'}
                     </span>
                   </button>
                 </div>
-                <p className="mt-1.5 text-[10px] leading-relaxed text-muted/70">
+                <p className="mt-1.5 text-[0.625rem] leading-relaxed text-muted/70">
                   手动或定时生成的复盘都会推送完整报告。复用「设置 → 实时监控」的 Webhook 配置。
                   {((reviewPushChannels.includes('feishu') && !feishuConfigured) || (reviewPushChannels.includes('wecom') && !wecomConfigured)) && (
                     <Link to="/settings?tab=monitoring" className="ml-1 text-accent hover:underline" onClick={() => setShowSchedule(false)}>
@@ -505,7 +505,7 @@ export function Review() {
               </div>
 
               {!draft.enabled && (
-                <p className="mt-3 text-[10px] text-muted/70">
+                <p className="mt-3 text-[0.625rem] text-muted/70">
                   当前: 已关闭。开启后将按设定时间自动复盘。
                 </p>
               )}
@@ -582,8 +582,8 @@ function MarketSummaryBar({ data }: { data: OverviewMarket }) {
           {score ?? '—'}
         </span>
         <div className="leading-tight">
-          <div className="text-[11px] font-medium text-foreground">{data.emotion?.label ?? '情绪'}</div>
-          <div className="text-[9px] text-secondary">情绪温度</div>
+          <div className="text-[0.6875rem] font-medium text-foreground">{data.emotion?.label ?? '情绪'}</div>
+          <div className="text-[0.5625rem] text-secondary">情绪温度</div>
         </div>
       </div>
 
@@ -593,8 +593,8 @@ function MarketSummaryBar({ data }: { data: OverviewMarket }) {
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {indices.map(idx => (
           <div key={idx.symbol} className="flex items-center gap-1">
-            <span className="text-[11px] text-secondary">{indexShort(idx.name, idx.symbol)}</span>
-            <span className={cn('font-mono text-[11px] font-semibold tabular-nums', pctClass(idx.change_pct))}>
+            <span className="text-[0.6875rem] text-secondary">{indexShort(idx.name, idx.symbol)}</span>
+            <span className={cn('font-mono text-[0.6875rem] font-semibold tabular-nums', pctClass(idx.change_pct))}>
               {fmtPctAlready(idx.change_pct, 2, true)}
             </span>
           </div>
@@ -604,7 +604,7 @@ function MarketSummaryBar({ data }: { data: OverviewMarket }) {
       <div className="hidden h-7 w-px bg-border sm:block" />
 
       {/* 涨跌结构 */}
-      <div className="flex items-center gap-1.5 text-[11px]">
+      <div className="flex items-center gap-1.5 text-[0.6875rem]">
         <span className="text-secondary">涨跌</span>
         <span className="font-mono font-semibold text-bull">{data.breadth?.up ?? 0}</span>
         <span className="text-muted">/</span>
@@ -612,14 +612,14 @@ function MarketSummaryBar({ data }: { data: OverviewMarket }) {
       </div>
 
       {/* 涨停结构 */}
-      <div className="flex items-center gap-1.5 text-[11px]">
+      <div className="flex items-center gap-1.5 text-[0.6875rem]">
         <span className="text-secondary">涨停</span>
         <span className="font-mono font-semibold text-bull">{data.limit?.limit_up ?? 0}</span>
         <span className="text-secondary">封板 {(data.limit?.seal_rate ?? 0).toFixed(0)}%</span>
       </div>
 
       {/* 成交额 */}
-      <div className="flex items-center gap-1.5 text-[11px]">
+      <div className="flex items-center gap-1.5 text-[0.6875rem]">
         <span className="text-secondary">成交</span>
         <span className="font-mono font-semibold text-foreground">{fmtBigNum(data.amount?.total)}</span>
       </div>
@@ -706,11 +706,11 @@ function ReportPanel({
           ].map((s) => (
             <div key={s.label} className="flex flex-col items-center gap-1 rounded-btn bg-elevated/40 px-2 py-2">
               <span className="text-base">{s.icon}</span>
-              <span className="text-[10px] text-secondary">{s.label}</span>
+              <span className="text-[0.625rem] text-secondary">{s.label}</span>
             </div>
           ))}
         </div>
-        <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
+        <div className="mt-2 flex items-center gap-1.5 text-[0.6875rem] text-muted">
           <Sparkles className="h-3 w-3 text-accent" />
           点击右上角「生成复盘」开始
         </div>
@@ -740,10 +740,10 @@ function ReportPanel({
         </div>
         {showActions && (
           <div className="flex items-center gap-1">
-            <button onClick={onCopy} className="inline-flex items-center gap-1 rounded-btn bg-elevated px-2 py-1 text-[11px] text-secondary transition-colors hover:text-foreground hover:bg-elevated/70" title="复制全文">
+            <button onClick={onCopy} className="inline-flex items-center gap-1 rounded-btn bg-elevated px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:text-foreground hover:bg-elevated/70" title="复制全文">
               <Copy className="h-3 w-3" />复制
             </button>
-            <button onClick={onDownload} className="inline-flex items-center gap-1 rounded-btn bg-elevated px-2 py-1 text-[11px] text-secondary transition-colors hover:text-foreground hover:bg-elevated/70" title="下载为 Markdown">
+            <button onClick={onDownload} className="inline-flex items-center gap-1 rounded-btn bg-elevated px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:text-foreground hover:bg-elevated/70" title="下载为 Markdown">
               <Download className="h-3 w-3" />下载
             </button>
           </div>
@@ -795,7 +795,7 @@ function HistoryPanel({
       <div className="flex items-center gap-1.5 border-b border-border bg-gradient-to-r from-accent/5 to-transparent px-3 py-2.5">
         <History className="h-3.5 w-3.5 text-accent" />
         <span className="text-xs font-medium text-foreground">历史复盘</span>
-        <span className="font-mono text-[10px] text-muted">({reports.length})</span>
+        <span className="font-mono text-[0.625rem] text-muted">({reports.length})</span>
       </div>
       <div className="max-h-[calc(100vh-26rem)] overflow-y-auto p-2">
         {loading ? (
@@ -803,8 +803,8 @@ function HistoryPanel({
         ) : empty ? (
           <div className="flex flex-col items-center justify-center gap-2 px-3 py-10 text-center">
             <History className="h-7 w-7 text-muted/40" strokeWidth={1.5} />
-            <div className="text-[11px] text-muted">暂无历史复盘</div>
-            <div className="text-[10px] text-muted/60">生成完成后自动归档</div>
+            <div className="text-[0.6875rem] text-muted">暂无历史复盘</div>
+            <div className="text-[0.625rem] text-muted/60">生成完成后自动归档</div>
           </div>
         ) : (
           <div className="space-y-1">
@@ -821,8 +821,8 @@ function HistoryPanel({
                   <RefreshCw className="h-3.5 w-3.5 animate-spin text-accent" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[11px] font-medium text-accent">生成中…</div>
-                  <div className="mt-0.5 truncate text-[10px] text-secondary">AI 正在复盘今日盘面</div>
+                  <div className="truncate text-[0.6875rem] font-medium text-accent">生成中…</div>
+                  <div className="mt-0.5 truncate text-[0.625rem] text-secondary">AI 正在复盘今日盘面</div>
                 </div>
               </div>
             )}
@@ -838,34 +838,34 @@ function HistoryPanel({
                   onClick={() => onView(r)}
                 >
                   <div
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded font-mono text-[10px] font-bold tabular-nums"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded font-mono text-[0.625rem] font-bold tabular-nums"
                     style={{ color, backgroundColor: `${color}1a` }}
                   >
                     {r.emotion_score ?? '—'}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-[11px] font-medium text-foreground">{r.emotion_label ?? '—'}</span>
-                      <span className="font-mono text-[10px] text-secondary">{r.as_of}</span>
+                      <span className="truncate text-[0.6875rem] font-medium text-foreground">{r.emotion_label ?? '—'}</span>
+                      <span className="font-mono text-[0.625rem] text-secondary">{r.as_of}</span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       {r.summary
                         ? (() => {
                             const pcts = parseIndexPcts(shortenIndexNames(r.summary).split('|')[0])
                             if (pcts.length === 0) {
-                              return <span className="truncate text-[10px] text-secondary">{r.content.slice(0, 40)}</span>
+                              return <span className="truncate text-[0.625rem] text-secondary">{r.content.slice(0, 40)}</span>
                             }
                             return pcts.map((p) => (
-                              <span key={p.name} className="inline-flex items-center gap-0.5 text-[10px]">
+                              <span key={p.name} className="inline-flex items-center gap-0.5 text-[0.625rem]">
                                 <span className="text-secondary">{p.name}</span>
                                 <span className={cn('font-mono font-medium tabular-nums', pctClass(p.pctNum))}>{p.pctStr}</span>
                               </span>
                             ))
                           })()
-                        : <span className="truncate text-[10px] text-secondary">{r.content.slice(0, 40)}</span>}
+                        : <span className="truncate text-[0.625rem] text-secondary">{r.content.slice(0, 40)}</span>}
                     </div>
                     {r.created_at && (
-                      <div className="mt-0.5 font-mono text-[9px] text-muted">{fmtArchivedAt(r.created_at)}</div>
+                      <div className="mt-0.5 font-mono text-[0.5625rem] text-muted">{fmtArchivedAt(r.created_at)}</div>
                     )}
                   </div>
                   <button

@@ -220,16 +220,32 @@ export function Indices() {
         className={`w-full rounded-btn px-2 py-2 text-left transition-colors ${active ? 'bg-accent/15 text-foreground' : 'hover:bg-elevated text-secondary'}`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-medium">{item.name || item.symbol}</span>
-          <span className={`text-[10px] font-mono ${Number(pct ?? 0) >= 0 ? 'text-bull' : 'text-bear'}`}>{fmtPct(pct)}</span>
+          <span className="truncate text-sm font-medium">{item.name || item.symbol}</span>
+          <span className={`shrink-0 font-mono text-sm font-semibold ${Number(pct ?? 0) >= 0 ? 'text-bull' : 'text-bear'}`}>{fmtPct(pct)}</span>
         </div>
-        <div className="mt-0.5 flex items-center justify-between text-[10px] font-mono text-muted">
-          <span>{item.symbol}</span>
+        <div className="mt-1 flex items-center justify-between font-mono text-[0.75rem] text-secondary">
+          <span className="text-muted">{item.symbol}</span>
           <span>{fmtNum(current)}</span>
         </div>
       </button>
     )
   }
+
+  // ── 成分股（东财，服务端缓存 7 天，可手动强刷） ──
+  const [constQ, setConstQ] = useState('')
+  const constituents = useQuery({
+    queryKey: ['index-constituents', selectedSymbol],
+    queryFn: () => api.indexConstituents(selectedSymbol as string, false),
+    enabled: !!selectedSymbol,
+    retry: false,
+    staleTime: 6 * 3600 * 1000,
+  })
+  const constRows = constituents.data?.rows ?? []
+  const filteredConst = useMemo(() => {
+    const kw = constQ.trim()
+    if (!kw) return constRows
+    return constRows.filter(r => (r.name ?? '').includes(kw) || (r.code ?? '').includes(kw))
+  }, [constRows, constQ])
 
   return (
     <div className="h-full overflow-auto bg-base p-4">
@@ -294,14 +310,14 @@ export function Indices() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <Activity className="h-4 w-4 text-accent" />
-                <h2 className="truncate text-sm font-semibold text-foreground">
+                <h2 className="truncate text-base font-semibold text-foreground">
                   {selectedInfo?.name || selectedSymbol || '未选择指数'}
                 </h2>
-                {selectedSymbol && <span className="font-mono text-xs text-muted">{selectedSymbol}</span>}
-                {selectedSymbol && <span className="font-mono text-xs text-foreground">{fmtNum(selectedQuoteValue)}</span>}
-                {selectedSymbol && <span className={`font-mono text-xs ${Number(selectedQuotePct ?? 0) >= 0 ? 'text-bull' : 'text-bear'}`}>{fmtPct(selectedQuotePct)}</span>}
+                {selectedSymbol && <span className="font-mono text-sm text-muted">{selectedSymbol}</span>}
+                {selectedSymbol && <span className="font-mono text-lg font-semibold text-foreground">{fmtNum(selectedQuoteValue)}</span>}
+                {selectedSymbol && <span className={`font-mono text-lg font-semibold ${Number(selectedQuotePct ?? 0) >= 0 ? 'text-bull' : 'text-bear'}`}>{fmtPct(selectedQuotePct)}</span>}
               </div>
-              <div className="mt-1 text-xs text-muted">
+              <div className="mt-1 text-[0.75rem] text-muted">
                 实时缓存 {quotes.data?.count ?? 0} 只指数 · 日K来源 {daily.data?.source ?? '--'}
               </div>
             </div>
@@ -350,7 +366,7 @@ export function Indices() {
                   <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
                     <Lock className="h-5 w-5 text-muted" />
                     <div className="text-xs text-secondary">指数分时数据不可用</div>
-                    <div className="text-[10px] text-muted">分钟K(批量)数据不可用</div>
+                    <div className="text-[0.625rem] text-muted">分钟K(批量)数据不可用</div>
                   </div>
                 ) : (
                   <>
@@ -374,6 +390,97 @@ export function Indices() {
                   </>
                 )}
               </div>
+            </div>
+          )}
+          {/* 成分股 */}
+          {selectedSymbol && (
+            <div className="mt-3 rounded-card border border-border bg-base/40">
+              <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+                <span className="text-sm font-semibold text-foreground">成分股</span>
+                {constituents.data && (
+                  <span className="text-[0.75rem] text-muted">
+                    {constituents.data.index_name} · {constituents.data.total} 只
+                    {constituents.data.cached ? ' · 本地缓存' : ' · 刚刚更新'}
+                    {' · '}
+                    {new Date(constituents.data.fetched_at * 1000).toLocaleDateString('zh-CN')} 抓取
+                  </span>
+                )}
+                {constituents.isLoading && (
+                  <span className="inline-flex items-center gap-1 text-[0.75rem] text-muted">
+                    <Loader2 className="h-3 w-3 animate-spin" /> 拉取中…
+                  </span>
+                )}
+                <div className="ml-auto flex items-center gap-1.5">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                    <input
+                      value={constQ}
+                      onChange={e => setConstQ(e.target.value)}
+                      placeholder="搜名称 / 代码"
+                      className="h-7 w-40 rounded-btn border border-border bg-surface pl-7 pr-2 text-[0.75rem] text-foreground placeholder:text-muted focus:border-accent/50 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!selectedSymbol) return
+                      try {
+                        const d = await api.indexConstituents(selectedSymbol, true)
+                        qc.setQueryData(['index-constituents', selectedSymbol], d)
+                      } catch (e) {
+                        /* 错误通过 query 的 isError 展示，这里只兜住异常 */
+                      }
+                    }}
+                    className="inline-flex h-7 items-center gap-1 rounded-btn border border-border px-2 text-[0.75rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
+                  >
+                    <RefreshCw className="h-3 w-3" /> 刷新成分
+                  </button>
+                </div>
+              </div>
+
+              {constituents.isError && (
+                <div className="px-3 py-4 text-[0.8125rem] text-muted">
+                  {(constituents.error as Error)?.message?.includes('暂未提供')
+                    ? '该指数东财暂未提供成分股数据（目前支持沪深300、上证50、中证500、科创50、深证成指、中证1000、北证50、上证180、国证2000）。'
+                    : `成分股加载失败：${(constituents.error as Error)?.message ?? '未知错误'}`}
+                </div>
+              )}
+
+              {!constituents.isError && constRows.length > 0 && (
+                <div className="max-h-[420px] overflow-auto">
+                  <table className="w-full text-[0.8125rem]">
+                    <thead className="sticky top-0 z-10 bg-surface">
+                      <tr className="text-[0.75rem] text-muted">
+                        <th className="px-3 py-1.5 text-left font-medium">代码</th>
+                        <th className="px-2 py-1.5 text-left font-medium">名称</th>
+                        <th className="px-2 py-1.5 text-right font-medium">现价</th>
+                        <th className="px-2 py-1.5 text-right font-medium">涨跌幅</th>
+                        <th className="px-2 py-1.5 text-right font-medium">权重</th>
+                        <th className="px-2 py-1.5 text-left font-medium">行业</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredConst.map(r => (
+                        <tr key={r.symbol} className="border-t border-border/60 hover:bg-elevated/60">
+                          <td className="px-3 py-1.5 font-mono text-[0.75rem] text-muted">{r.code}</td>
+                          <td className="px-2 py-1.5 text-foreground">{r.name}</td>
+                          <td className="px-2 py-1.5 text-right font-mono text-secondary">{fmtNum(r.price)}</td>
+                          <td className={`px-2 py-1.5 text-right font-mono ${Number(r.change_pct ?? 0) >= 0 ? 'text-bull' : 'text-bear'}`}>
+                            {fmtPct(r.change_pct)}
+                          </td>
+                          <td className="px-2 py-1.5 text-right font-mono text-secondary">
+                            {r.weight != null ? `${Number(r.weight).toFixed(2)}%` : '--'}
+                          </td>
+                          <td className="px-2 py-1.5 text-[0.75rem] text-muted">{r.industry ?? '--'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {!constituents.isError && constRows.length === 0 && !constituents.isLoading && (
+                <div className="px-3 py-6 text-center text-[0.8125rem] text-muted">暂无成分股数据</div>
+              )}
             </div>
           )}
         </main>

@@ -150,7 +150,7 @@ export function StrategyOptimizer() {
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(result.best_params).map(([k, v]) => (
-                    <span key={k} className="rounded-full border border-border bg-surface px-2 py-0.5 text-[11px]">{k}: {String(v)}</span>
+                    <span key={k} className="rounded-full border border-border bg-surface px-2 py-0.5 text-[0.6875rem]">{k}: {String(v)}</span>
                   ))}
                 </div>
               </div>
@@ -196,7 +196,7 @@ export function StrategyOptimizer() {
                 </tbody>
               </table>
               {result.results.length > 50 && (
-                <div className="mt-2 text-center text-[11px] text-secondary">
+                <div className="mt-2 text-center text-[0.6875rem] text-secondary">
                   仅显示前 50 组 · 共 {result.results.length} 组
                 </div>
               )}

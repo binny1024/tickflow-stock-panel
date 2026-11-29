@@ -246,7 +246,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {(() => {
                   const board = symbol ? boardTag(symbol) : null
                   return board ? (
-                    <span className={`inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-bold leading-none border ${board.color}`}>
+                    <span className={`inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[0.5625rem] font-bold leading-none border ${board.color}`}>
                       {board.label}
                     </span>
                   ) : null
@@ -269,7 +269,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                             const end = new Date().toISOString().slice(0, 10)
                             setDateRange({ start: presetStart(p.months), end })
                           }}
-                          className={`h-6 px-1.5 rounded text-[11px] transition-colors cursor-pointer
+                          className={`h-6 px-1.5 rounded text-[0.6875rem] transition-colors cursor-pointer
                             ${isActive
                               ? 'bg-accent/20 text-accent font-medium border border-accent/30'
                               : 'text-muted hover:text-foreground hover:bg-elevated border border-transparent'
@@ -284,7 +284,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                       onChange={(v) => setDateRange(prev => ({ ...prev, start: v }))}
                       max={dateRange.end}
                     />
-                    <span className="text-muted/40 text-[10px]">~</span>
+                    <span className="text-muted/40 text-[0.625rem]">~</span>
                     <DatePicker
                       value={dateRange.end}
                       onChange={(v) => setDateRange(prev => ({ ...prev, end: v }))}
@@ -300,7 +300,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                           type="button"
                           aria-pressed={intradayDays === days}
                           onClick={() => selectIntradayDays(days)}
-                          className={`h-5 rounded px-1.5 font-mono text-[10px] transition-colors ${
+                          className={`h-5 rounded px-1.5 font-mono text-[0.625rem] transition-colors ${
                             intradayDays === days
                               ? 'bg-accent/20 text-accent'
                               : 'text-muted hover:text-secondary'
@@ -322,7 +322,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     role="tab"
                     aria-selected={view === 'daily'}
                     onClick={() => setView('daily')}
-                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] transition-colors ${
+                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-[0.6875rem] transition-colors ${
                       view === 'daily' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-secondary'
                     }`}
                   >
@@ -334,7 +334,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     role="tab"
                     aria-selected={view === 'intraday'}
                     onClick={() => setView('intraday')}
-                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] transition-colors ${
+                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-[0.6875rem] transition-colors ${
                       view === 'intraday' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-secondary'
                     }`}
                   >
@@ -410,9 +410,9 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
               <div className="flex items-center gap-4 border-b border-amber-400/20 bg-amber-400/[0.06] px-5 py-2 shrink-0">
                 {/* 左: 触发标记 + 时间 */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] font-semibold text-amber-400">⚡ 触发</span>
+                  <span className="text-[0.625rem] font-semibold text-amber-400">⚡ 触发</span>
                   {triggerInfo.ts && (
-                    <span className="text-[11px] text-secondary font-mono">
+                    <span className="text-[0.6875rem] text-secondary font-mono">
                       {new Date(triggerInfo.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   )}
@@ -421,10 +421,10 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {/* 中: 价格 + 涨跌幅 */}
                 <div className="flex items-center gap-2 shrink-0">
                   {triggerInfo.price != null && (
-                    <span className="text-[11px] font-mono text-foreground/80">{triggerInfo.price.toFixed(2)}</span>
+                    <span className="text-[0.6875rem] font-mono text-foreground/80">{triggerInfo.price.toFixed(2)}</span>
                   )}
                   {triggerInfo.changePct != null && (
-                    <span className={`text-[11px] font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-danger' : 'text-bear'}`}>
+                    <span className={`text-[0.6875rem] font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-danger' : 'text-bear'}`}>
                       {triggerInfo.changePct >= 0 ? '+' : ''}{(triggerInfo.changePct * 100).toFixed(2)}%
                     </span>
                   )}
@@ -433,12 +433,12 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {/* 右: 消息 + 信号标签 */}
                 <div className="flex items-center gap-2 flex-wrap min-w-0">
                   {triggerInfo.message && (
-                    <span className="text-[11px] text-foreground/70 truncate">{triggerInfo.message}</span>
+                    <span className="text-[0.6875rem] text-foreground/70 truncate">{triggerInfo.message}</span>
                   )}
                   {triggerInfo.signals && triggerInfo.signals.length > 0 && (
                     <div className="flex items-center gap-1 flex-wrap">
                       {triggerInfo.signals.map((s, j) => (
-                        <span key={j} className="rounded bg-accent/10 px-1.5 py-0.5 text-[9px] text-accent/80">{cnSignal(s)}</span>
+                        <span key={j} className="rounded bg-accent/10 px-1.5 py-0.5 text-[0.5625rem] text-accent/80">{cnSignal(s)}</span>
                       ))}
                     </div>
                   )}
@@ -453,8 +453,8 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2 shrink-0 ${meta.bar}`}>
                   <span className="flex shrink-0 items-center gap-1.5">
                     <Activity className={`h-3.5 w-3.5 ${meta.icon}`} />
-                    <span className={`text-[11px] font-bold ${meta.icon}`}>异动</span>
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] ${meta.cls}`}>
+                    <span className={`text-[0.6875rem] font-bold ${meta.icon}`}>异动</span>
+                    <span className={`rounded px-1.5 py-0.5 text-[0.625rem] ${meta.cls}`}>
                       {meta.label}
                     </span>
                   </span>
@@ -466,7 +466,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                         <span
                           key={w}
                           title={`近${parseInt(w, 10)}日累计偏离(含实时) / 交易所规则阈值 · 接近度=|偏离|/阈值`}
-                          className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px] ${
+                          className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] ${
                             dominant
                               ? 'border-border bg-elevated font-semibold text-foreground'
                               : 'border-border/60 bg-base/40 text-secondary'
@@ -480,7 +480,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                       )
                     })}
                   <span
-                    className="ml-auto shrink-0 font-mono text-[10px] text-muted"
+                    className="ml-auto shrink-0 font-mono text-[0.625rem] text-muted"
                     title="异动引擎上次计算时间"
                   >
                     计算于 {fmtAbnormalCalcTime(abnormal.data?.asof ?? 0)}

@@ -57,7 +57,7 @@ export function FontScaleControl() {
         onClick={() => setOpen(true)}
         title="调整页面字号"
         aria-label="调整页面字号"
-        className="fixed bottom-5 right-4 z-[9990] inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 text-[11px] font-medium text-muted shadow-lg backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:text-accent"
+        className="fixed bottom-5 right-4 z-[9990] inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 text-[0.6875rem] font-medium text-muted shadow-lg backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:text-accent"
       >
         <Type className="h-3.5 w-3.5" />
         <span className="num tabular-nums">{pct}%</span>
@@ -78,7 +78,7 @@ export function FontScaleControl() {
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
-        <span className="min-w-[4.25rem] text-center text-[11px] font-medium num tabular-nums text-foreground">
+        <span className="min-w-[4.25rem] text-center text-[0.6875rem] font-medium num tabular-nums text-foreground">
           字号 {pct}%
         </span>
         <button
@@ -105,7 +105,7 @@ export function FontScaleControl() {
           onClick={() => setOpen(false)}
           title="收起"
           aria-label="收起字号控件"
-          className="ml-0.5 inline-flex h-6 items-center rounded-full px-1.5 text-[10px] text-muted transition-colors hover:bg-elevated hover:text-foreground"
+          className="ml-0.5 inline-flex h-6 items-center rounded-full px-1.5 text-[0.625rem] text-muted transition-colors hover:bg-elevated hover:text-foreground"
         >
           收起
         </button>
@@ -116,7 +116,7 @@ export function FontScaleControl() {
             key={p}
             type="button"
             onClick={() => setScale(p)}
-            className={`flex-1 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums transition-colors ${
+            className={`flex-1 rounded-full px-1.5 py-0.5 text-[0.625rem] tabular-nums transition-colors ${
               Math.abs(scale - p) < 0.001
                 ? 'bg-accent/15 font-semibold text-accent'
                 : 'text-muted hover:bg-elevated hover:text-foreground'

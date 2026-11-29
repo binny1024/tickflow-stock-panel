@@ -150,7 +150,7 @@ export function WatchlistGroupBar({
                 )}
                 {color && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${color.dot}`} />}
                 <span>{tab.name}</span>
-                <span className={`font-mono text-[10px] tabular-nums ${active && !color ? 'text-accent/80' : 'text-muted'}`}>
+                <span className={`font-mono text-[0.625rem] tabular-nums ${active && !color ? 'text-accent/80' : 'text-muted'}`}>
                   {tab.count}
                 </span>
                 {pcts && (() => {
@@ -158,7 +158,7 @@ export function WatchlistGroupBar({
                   if (!info || info.pct == null || info.sampled === 0) return null
                   return (
                     <span
-                      className={`font-mono text-[10px] tabular-nums ${groupPctColor(info.pct)}`}
+                      className={`font-mono text-[0.625rem] tabular-nums ${groupPctColor(info.pct)}`}
                       title={groupPctTitle(info)}
                     >
                       {fmtPct(info.pct)}
@@ -371,7 +371,7 @@ function GroupManagerDialog({
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div>
           <h2 id="watchlist-groups-title" className="text-sm font-semibold text-foreground">管理自选分组</h2>
-          <p className="mt-0.5 text-[11px] text-muted">删除分组不会删除其中的股票</p>
+          <p className="mt-0.5 text-[0.6875rem] text-muted">删除分组不会删除其中的股票</p>
         </div>
         <button type="button" onClick={onClose} className="h-8 w-8 inline-flex items-center justify-center text-muted hover:text-foreground" aria-label="关闭">
           <X className="h-4 w-4" />
@@ -382,7 +382,7 @@ function GroupManagerDialog({
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div className="min-w-0">
           <div className="text-xs font-medium text-foreground">显示在侧边栏</div>
-          <div className="mt-0.5 text-[10px] text-muted">开启后可在左侧菜单展开分组子菜单</div>
+          <div className="mt-0.5 text-[0.625rem] text-muted">开启后可在左侧菜单展开分组子菜单</div>
         </div>
         <button
           type="button"
@@ -421,7 +421,7 @@ function GroupManagerDialog({
           </button>
         </div>
         <div className="mt-2 flex items-start gap-2">
-          <span className="mt-1 shrink-0 text-[11px] text-muted">分组颜色</span>
+          <span className="mt-1 shrink-0 text-[0.6875rem] text-muted">分组颜色</span>
           <GroupColorPicker value={newColor} onChange={setNewColor} />
         </div>
         {error && <p className="mt-2 text-xs text-danger">{error}</p>}
@@ -466,7 +466,7 @@ function GroupManagerDialog({
                   type="button"
                   disabled={pending}
                   onClick={() => void run(async () => { await onDelete(group.id); setDeletingId(null) })}
-                  className="rounded px-2 py-1 text-[11px] text-danger bg-danger/10 hover:bg-danger/20 disabled:opacity-50"
+                  className="rounded px-2 py-1 text-[0.6875rem] text-danger bg-danger/10 hover:bg-danger/20 disabled:opacity-50"
                 >
                   确认
                 </button>
@@ -477,7 +477,7 @@ function GroupManagerDialog({
             ) : (
               <>
                 <span className={`min-w-0 flex-1 truncate text-xs ${color.text}`}>{group.name}</span>
-                <span className="font-mono text-[10px] text-muted tabular-nums">{counts[group.id] ?? 0} 只</span>
+                <span className="font-mono text-[0.625rem] text-muted tabular-nums">{counts[group.id] ?? 0} 只</span>
                 {onReorder && groups.length > 1 && (
                   <>
                     <button
@@ -620,7 +620,7 @@ export function WatchlistGroupPicker({ groups, groupIds, symbol, disabled, onTog
               />
             ))}
             {memberGroups.length > 3 && (
-              <span className="ml-0.5 font-mono text-[9px] leading-none text-muted">+{memberGroups.length - 3}</span>
+              <span className="ml-0.5 font-mono text-[0.5625rem] leading-none text-muted">+{memberGroups.length - 3}</span>
             )}
           </span>
         )}
@@ -641,7 +641,7 @@ export function WatchlistGroupPicker({ groups, groupIds, symbol, disabled, onTog
           className="z-50 rounded-card border border-border bg-base p-1 shadow-xl"
           onClick={event => event.stopPropagation()}
         >
-          <div className="px-2 pb-1 pt-1.5 text-[10px] text-muted">加入分组（可多选）</div>
+          <div className="px-2 pb-1 pt-1.5 text-[0.625rem] text-muted">加入分组（可多选）</div>
           {groups.length === 0 ? (
             <div className="px-2 py-2 text-xs text-muted">暂无分组，请先新建</div>
           ) : groups.map(group => {
@@ -669,7 +669,7 @@ export function WatchlistGroupPicker({ groups, groupIds, symbol, disabled, onTog
             )
           })}
           {groups.length > 0 && groupIds.length === 0 && (
-            <div className="border-t border-border/60 px-2 pb-1 pt-1.5 text-[10px] text-muted">
+            <div className="border-t border-border/60 px-2 pb-1 pt-1.5 text-[0.625rem] text-muted">
               未加入任何分组 — 标的仍在自选中
             </div>
           )}

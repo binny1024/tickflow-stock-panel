@@ -322,7 +322,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-semibold text-foreground">新增扩展数据</h3>
-              <p className="text-[11px] mt-1 inline-flex items-center gap-1 bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-md font-medium">
+              <p className="text-[0.6875rem] mt-1 inline-flex items-center gap-1 bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-md font-medium">
                 接入自有数据，与标的自动关联（第三方接口或 CSV/Excel），支持概念、人气、资金流、舆情、研报评分标签等场景
               </p>
             </div>
@@ -334,7 +334,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
 
         <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
           <div>
-            <div className="text-[11px] font-medium text-secondary mb-2">接入方式</div>
+            <div className="text-[0.6875rem] font-medium text-secondary mb-2">接入方式</div>
             <div className="grid grid-cols-3 gap-2 rounded-xl bg-elevated/40 p-1">
               {([
                 ['url', 'URL', Link2],
@@ -359,7 +359,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           <div>
-            <div className="text-[11px] font-medium text-secondary mb-2">数据类型</div>
+            <div className="text-[0.6875rem] font-medium text-secondary mb-2">数据类型</div>
             <div className="grid grid-cols-2 gap-2">
               {(['snapshot', 'timeseries'] as const).map((m) => {
                 const active = mode === m
@@ -384,7 +384,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                       <div className={`text-xs font-medium ${active ? 'text-foreground' : 'text-secondary'}`}>
                         {m === 'snapshot' ? '快照型' : '时序型'}
                       </div>
-                      <div className="text-[10px] text-muted mt-0.5 leading-relaxed">
+                      <div className="text-[0.625rem] text-muted mt-0.5 leading-relaxed">
                         {m === 'snapshot' ? '每个标的一条，如概念、行业、人气排名' : '按日期记录，如资金流、情绪指数'}
                       </div>
                     </div>
@@ -396,7 +396,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
 
           <div className="grid grid-cols-[1fr_1fr] gap-3">
             <div>
-              <div className="text-[11px] font-medium text-secondary mb-1.5">显示名称</div>
+              <div className="text-[0.6875rem] font-medium text-secondary mb-1.5">显示名称</div>
               <input
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
@@ -405,7 +405,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
               />
             </div>
             <div>
-              <div className="text-[11px] font-medium text-secondary mb-1.5">标识符</div>
+              <div className="text-[0.6875rem] font-medium text-secondary mb-1.5">标识符</div>
               <input
                 value={id}
                 onChange={(e) => setId(e.target.value.replace(/[^a-zA-Z0-9_]/g, ''))}
@@ -416,7 +416,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           <div>
-            <div className="text-[11px] font-medium text-secondary mb-1.5">描述</div>
+            <div className="text-[0.6875rem] font-medium text-secondary mb-1.5">描述</div>
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -427,7 +427,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
 
           {sourceMode === 'url' && (
             <div className="rounded-xl border border-border/60 bg-elevated/20 p-3 space-y-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-secondary">
+              <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-secondary">
                 <Link2 className="h-3.5 w-3.5 text-muted" />
                 <span>URL 请求配置</span>
               </div>
@@ -435,7 +435,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                 <select
                   value={method}
                   onChange={(e) => setMethod(e.target.value as 'GET' | 'POST')}
-                  className="h-8 shrink-0 rounded-lg border border-border bg-base px-2 text-[11px] text-foreground"
+                  className="h-8 shrink-0 rounded-lg border border-border bg-base px-2 text-[0.6875rem] text-foreground"
                 >
                   <option value="GET">GET</option>
                   <option value="POST">POST</option>
@@ -444,7 +444,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://api.example.com/data"
-                  className="h-8 flex-1 min-w-0 rounded-lg border border-border bg-base px-3 text-[11px] font-mono text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/50"
+                  className="h-8 flex-1 min-w-0 rounded-lg border border-border bg-base px-3 text-[0.6875rem] font-mono text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/50"
                 />
                 <button
                   onClick={handleDetectUrl}
@@ -457,62 +457,62 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <div className="text-[10px] text-muted mb-1">响应数据路径</div>
+                  <div className="text-[0.625rem] text-muted mb-1">响应数据路径</div>
                   <input
                     value={responsePath}
                     onChange={(e) => setResponsePath(e.target.value)}
                     placeholder="data.list（可留空自动识别）"
-                    className="w-full h-8 rounded-lg border border-border bg-base px-2 text-[10px] font-mono text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/50"
+                    className="w-full h-8 rounded-lg border border-border bg-base px-2 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/50"
                   />
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted mb-1">调度间隔（分钟）</div>
+                  <div className="text-[0.625rem] text-muted mb-1">调度间隔（分钟）</div>
                   <input
                     type="number"
                     min={1}
                     value={schedule}
                     onChange={(e) => setSchedule(Number(e.target.value) || 1)}
-                    className="w-full h-8 rounded-lg border border-border bg-base px-2 text-[10px] font-mono text-foreground focus:outline-none focus:border-accent/50"
+                    className="w-full h-8 rounded-lg border border-border bg-base px-2 text-[0.625rem] font-mono text-foreground focus:outline-none focus:border-accent/50"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <div className="text-[10px] text-muted mb-1">Headers（JSON，可选）</div>
+                  <div className="text-[0.625rem] text-muted mb-1">Headers（JSON，可选）</div>
                   <textarea
                     value={headerStr}
                     onChange={(e) => setHeaderStr(e.target.value)}
                     rows={2}
                     placeholder='{"Authorization":"Bearer xxx"}'
-                    className="w-full rounded-lg border border-border bg-base px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted/40 resize-none focus:outline-none focus:border-accent/50"
+                    className="w-full rounded-lg border border-border bg-base px-2 py-1.5 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40 resize-none focus:outline-none focus:border-accent/50"
                   />
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted mb-1">字段映射（外部名 → 内部名，可选）</div>
+                  <div className="text-[0.625rem] text-muted mb-1">字段映射（外部名 → 内部名，可选）</div>
                   <textarea
                     value={fieldMapStr}
                     onChange={(e) => setFieldMapStr(e.target.value)}
                     rows={2}
                     placeholder='{"code":"symbol","val":"score"}'
-                    className="w-full rounded-lg border border-border bg-base px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted/40 resize-none focus:outline-none focus:border-accent/50"
+                    className="w-full rounded-lg border border-border bg-base px-2 py-1.5 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40 resize-none focus:outline-none focus:border-accent/50"
                   />
                 </div>
               </div>
               {method === 'POST' && (
                 <div>
-                  <div className="text-[10px] text-muted mb-1">请求体（JSON，可选）</div>
+                  <div className="text-[0.625rem] text-muted mb-1">请求体（JSON，可选）</div>
                   <textarea
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     rows={3}
                     placeholder='{"page":1}'
-                    className="w-full rounded-lg border border-border bg-base px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted/40 resize-none focus:outline-none focus:border-accent/50"
+                    className="w-full rounded-lg border border-border bg-base px-2 py-1.5 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40 resize-none focus:outline-none focus:border-accent/50"
                   />
                 </div>
               )}
               {urlPreview && (
                 <div className="rounded-lg border border-border/50 bg-base/60 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[10px]">
+                  <div className="flex items-center justify-between text-[0.625rem]">
                     <span className="text-secondary">识别到 {urlPreview.total_rows} 行 · 路径 {urlPreview.response_path || '根数组'}</span>
                     {urlPreview.response_path_candidates.length > 1 && (
                       <span className="text-muted">候选路径 {urlPreview.response_path_candidates.length} 个</span>
@@ -520,7 +520,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                   </div>
                   {previewColumns.length > 0 && (
                     <div className="overflow-x-auto rounded-md border border-border/40">
-                      <table className="min-w-full text-left text-[10px]">
+                      <table className="min-w-full text-left text-[0.625rem]">
                         <thead className="bg-elevated/50 text-muted">
                           <tr>
                             {previewColumns.map(col => <th key={col} className="px-2 py-1 font-medium">{col}</th>)}
@@ -547,14 +547,14 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] font-medium text-secondary">字段定义</div>
+              <div className="text-[0.6875rem] font-medium text-secondary">字段定义</div>
               {(sourceMode === 'manual' || fields.length > 0) && (
                 <div className="flex items-center gap-1.5">
                   {sourceMode !== 'url' && (
                     <button
                       onClick={() => detectFileRef.current?.click()}
                       disabled={detecting}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] text-muted hover:text-accent hover:bg-accent/[0.06] disabled:opacity-40 transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[0.625rem] text-muted hover:text-accent hover:bg-accent/[0.06] disabled:opacity-40 transition-colors"
                     >
                       {detecting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
                       从数据文件识别
@@ -562,7 +562,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                   )}
                   <button
                     onClick={addField}
-                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] text-muted hover:text-accent hover:bg-accent/[0.06] transition-colors"
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[0.625rem] text-muted hover:text-accent hover:bg-accent/[0.06] transition-colors"
                   >
                     <Plus className="h-3 w-3" />
                     添加字段
@@ -586,7 +586,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                 exit={{ opacity: 0, height: 0 }}
                 className="mb-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2.5 space-y-2"
               >
-                <div className="text-[10px] text-amber-400 font-medium">
+                <div className="text-[0.625rem] text-amber-400 font-medium">
                   未自动识别到唯一标的代码，请选择哪一列作为标的代码
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -594,14 +594,14 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                     <button
                       key={f.name}
                       onClick={() => applyManualMapping(f.name)}
-                      className="px-2.5 py-1 rounded-md bg-accent/10 text-accent text-[10px] font-medium hover:bg-accent/20 transition-colors"
+                      className="px-2.5 py-1 rounded-md bg-accent/10 text-accent text-[0.625rem] font-medium hover:bg-accent/20 transition-colors"
                     >
                       {f.name}
                     </button>
                   ))}
                   <button
                     onClick={() => setSelectMapping(null)}
-                    className="px-2.5 py-1 rounded-md bg-elevated text-muted text-[10px] hover:text-secondary transition-colors"
+                    className="px-2.5 py-1 rounded-md bg-elevated text-muted text-[0.625rem] hover:text-secondary transition-colors"
                   >
                     取消
                   </button>
@@ -625,22 +625,22 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                 }`}
               >
                 {detecting ? (
-                  <><Loader2 className="h-5 w-5 text-accent animate-spin" /><span className="text-[11px] text-muted">检测字段中…</span></>
+                  <><Loader2 className="h-5 w-5 text-accent animate-spin" /><span className="text-[0.6875rem] text-muted">检测字段中…</span></>
                 ) : (
                   <>
                     <Upload className="h-5 w-5 text-muted/60" />
-                    <span className="text-[11px] text-secondary">上传数据文件（CSV / Excel）自动识别数据格式</span>
-                    <span className="text-[10px] text-amber-400/70">自动识别列名和类型，symbol/code 列自动匹配</span>
+                    <span className="text-[0.6875rem] text-secondary">上传数据文件（CSV / Excel）自动识别数据格式</span>
+                    <span className="text-[0.625rem] text-amber-400/70">自动识别列名和类型，symbol/code 列自动匹配</span>
                   </>
                 )}
               </div>
             ) : sourceMode === 'url' && fields.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border/40 bg-elevated/20 py-5 text-center text-[11px] text-muted">
+              <div className="rounded-xl border border-dashed border-border/40 bg-elevated/20 py-5 text-center text-[0.6875rem] text-muted">
                 填写 URL 后点击测试识别，系统会根据返回数据生成字段
               </div>
             ) : sourceMode === 'manual' && fields.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border/40 bg-elevated/20 py-5 flex flex-col items-center gap-2">
-                <div className="text-[11px] text-muted">手动添加字段后即可创建空表结构</div>
+                <div className="text-[0.6875rem] text-muted">手动添加字段后即可创建空表结构</div>
                 <button
                   onClick={addField}
                   className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-base hover:bg-accent/90 transition-colors"
@@ -652,21 +652,21 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
             ) : (
               <div className="space-y-1">
                 <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md border ${matchStatus !== 'none' ? 'border-border/40 bg-elevated/20' : 'border-danger/30 bg-danger/[0.04]'}`}>
-                  <span className="w-[72px] shrink-0 text-[11px] text-muted">标的代码</span>
-                  <span className="flex-1 text-[11px] font-mono text-muted">symbol</span>
-                  <span className="w-[52px] text-center text-[10px] text-muted/40">文本</span>
+                  <span className="w-[72px] shrink-0 text-[0.6875rem] text-muted">标的代码</span>
+                  <span className="flex-1 text-[0.6875rem] font-mono text-muted">symbol</span>
+                  <span className="w-[52px] text-center text-[0.625rem] text-muted/40">文本</span>
                   {matchStatus !== 'none'
-                    ? <span className="text-[9px] text-green-500/70 shrink-0">
+                    ? <span className="text-[0.5625rem] text-green-500/70 shrink-0">
                         {symbolMap.type === 'mapped' ? `← ${symbolMap.col}` : '← 计算'}
                       </span>
                     : <AlertCircle className="h-3.5 w-3.5 text-danger/60 shrink-0" />}
                 </div>
                 <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md border ${matchStatus !== 'none' ? 'border-border/40 bg-elevated/20' : 'border-danger/30 bg-danger/[0.04]'}`}>
-                  <span className="w-[72px] shrink-0 text-[11px] text-muted">代码</span>
-                  <span className="flex-1 text-[11px] font-mono text-muted">code</span>
-                  <span className="w-[52px] text-center text-[10px] text-muted/40">文本</span>
+                  <span className="w-[72px] shrink-0 text-[0.6875rem] text-muted">代码</span>
+                  <span className="flex-1 text-[0.6875rem] font-mono text-muted">code</span>
+                  <span className="w-[52px] text-center text-[0.625rem] text-muted/40">文本</span>
                   {matchStatus !== 'none'
-                    ? <span className="text-[9px] text-green-500/70 shrink-0">
+                    ? <span className="text-[0.5625rem] text-green-500/70 shrink-0">
                         {codeMap.type === 'mapped' ? `← ${codeMap.col}` : codeMap.method === 'strip_exchange' ? '← symbol截取' : '← 推算'}
                       </span>
                     : <AlertCircle className="h-3.5 w-3.5 text-danger/60 shrink-0" />}
@@ -679,18 +679,18 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                         value={f.label}
                         onChange={(e) => updateField(idx, 'label', e.target.value)}
                         placeholder="显示名"
-                        className="w-[72px] h-7 px-2 rounded-md border border-border bg-base text-[11px] text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/40"
+                        className="w-[72px] h-7 px-2 rounded-md border border-border bg-base text-[0.6875rem] text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/40"
                       />
                       <input
                         value={f.name}
                         onChange={(e) => updateField(idx, 'name', e.target.value)}
                         placeholder="字段名"
-                        className="flex-1 h-7 px-2 rounded-md border border-border bg-base text-[11px] font-mono text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/40"
+                        className="flex-1 h-7 px-2 rounded-md border border-border bg-base text-[0.6875rem] font-mono text-foreground placeholder:text-muted/40 focus:outline-none focus:border-accent/40"
                       />
                       <select
                         value={f.dtype}
                         onChange={(e) => updateField(idx, 'dtype', e.target.value)}
-                        className="h-7 px-2 rounded-md border border-border bg-base text-[11px] text-foreground"
+                        className="h-7 px-2 rounded-md border border-border bg-base text-[0.6875rem] text-foreground"
                       >
                         <option value="string">文本</option>
                         <option value="int">整数</option>
@@ -712,8 +712,8 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
 
           {sourceMode === 'url' && (
             <div className="rounded-xl border border-border/60 bg-elevated/20 p-3 space-y-2">
-              <div className="text-[11px] font-medium text-secondary">创建选项</div>
-              <label className="flex items-center gap-2 text-[11px] text-secondary">
+              <div className="text-[0.6875rem] font-medium text-secondary">创建选项</div>
+              <label className="flex items-center gap-2 text-[0.6875rem] text-secondary">
                 <input
                   type="checkbox"
                   checked={savePull}
@@ -728,7 +728,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                 />
                 保存为拉取配置
               </label>
-              <label className="flex items-center gap-2 text-[11px] text-secondary">
+              <label className="flex items-center gap-2 text-[0.6875rem] text-secondary">
                 <input
                   type="checkbox"
                   checked={importNow}
@@ -740,7 +740,7 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
                 />
                 创建后立即导入本次数据
               </label>
-              <label className="flex items-center gap-2 text-[11px] text-secondary">
+              <label className="flex items-center gap-2 text-[0.6875rem] text-secondary">
                 <input
                   type="checkbox"
                   checked={enablePull}
@@ -756,12 +756,12 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
           )}
 
           {error && (
-            <div className="text-[11px] text-danger bg-danger/5 rounded-lg px-3 py-2">{error}</div>
+            <div className="text-[0.6875rem] text-danger bg-danger/5 rounded-lg px-3 py-2">{error}</div>
           )}
         </div>
 
         <div className="flex items-center justify-between px-6 py-4 border-t border-border/50 bg-elevated/20">
-          <div className="text-[10px] text-muted/60">
+          <div className="text-[0.625rem] text-muted/60">
             {sourceMode === 'url'
               ? '创建后可在扩展数据卡片中继续调整拉取配置'
               : sourceMode === 'file'

@@ -95,7 +95,7 @@ export function TickFlowKeyConfig() {
             {/* 当前状态 */}
             <div className="flex items-center justify-between mb-4">
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-widest text-muted">状态</div>
+                <div className="text-[0.625rem] uppercase tracking-widest text-muted">状态</div>
                 <div className="mt-1 flex items-center gap-2 min-w-0">
                   {mode === 'api_key' ? (
                     <>
@@ -166,7 +166,7 @@ export function TickFlowKeyConfig() {
 
               {/* 检测中提示 —— 成功/失败后自动消失 */}
               {save.isPending && (
-                <div className="flex items-start gap-1.5 rounded-btn border border-warning/30 bg-warning/10 px-3 py-2 text-[11px] leading-snug text-warning">
+                <div className="flex items-start gap-1.5 rounded-btn border border-warning/30 bg-warning/10 px-3 py-2 text-[0.6875rem] leading-snug text-warning">
                   <AlertCircle className="h-3.5 w-3.5 mt-px shrink-0" />
                   <span>
                     验证通过前请不要离开当前页面 · 如遇网络问题请点击
@@ -276,7 +276,7 @@ export function TickFlowKeyConfig() {
                             {meta?.name ?? cap}
                           </div>
                           {meta?.hint && (
-                            <div className="mt-0.5 text-[11px] text-muted truncate">
+                            <div className="mt-0.5 text-[0.6875rem] text-muted truncate">
                               {meta.hint}
                             </div>
                           )}
@@ -301,7 +301,7 @@ export function TickFlowKeyConfig() {
                 <summary className="cursor-pointer px-5 py-3 text-xs text-muted hover:text-secondary transition-colors duration-150 ease-smooth select-none">
                   查看检测日志
                 </summary>
-                <div className="px-5 pb-4 font-mono text-[11px] space-y-0.5 text-secondary">
+                <div className="px-5 pb-4 font-mono text-[0.6875rem] space-y-0.5 text-secondary">
                   {settings.data.probe_log.map((line, i) => (
                     <div key={i}>{line}</div>
                   ))}
@@ -369,7 +369,7 @@ function TierHelpPopover({ currentLabel }: { currentLabel: string }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.95 }}
               transition={{ duration: 0.15 }}
-              className="absolute top-full left-0 mt-1 z-50 w-72 bg-surface border border-border rounded-lg shadow-xl p-3.5 text-[11px] leading-relaxed"
+              className="absolute top-full left-0 mt-1 z-50 w-72 bg-surface border border-border rounded-lg shadow-xl p-3.5 text-[0.6875rem] leading-relaxed"
               onClick={e => e.stopPropagation()}
             >
               {/* 档位 tag 横排 */}
@@ -395,7 +395,7 @@ function TierHelpPopover({ currentLabel }: { currentLabel: string }) {
                 })}
               </div>
 
-              <div className="mb-3 rounded-btn border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] font-medium text-warning">
+              <div className="mb-3 rounded-btn border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[0.6875rem] font-medium text-warning">
                 高等档位包含较低档位的全部权益。
               </div>
 
@@ -430,7 +430,7 @@ function Card({ icon: Icon, title, badge, right, children }: CardProps) {
           <Icon className="h-4 w-4 text-secondary" />
           <h2 className="text-sm font-medium text-foreground">{title}</h2>
           {badge && (
-            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-elevated text-muted">
+            <span className="px-1.5 py-0.5 text-[0.625rem] font-mono rounded bg-elevated text-muted">
               {badge}
             </span>
           )}

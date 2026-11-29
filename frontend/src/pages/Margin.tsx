@@ -293,7 +293,7 @@ export function Margin() {
         <section className="rounded-card border border-border bg-surface/70 p-3">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-semibold">余额趋势</h2>
-            <span className="text-[11px] text-muted">左轴: 余额 · 右轴: 融资余额/流通市值</span>
+            <span className="text-[0.6875rem] text-muted">左轴: 余额 · 右轴: 融资余额/流通市值</span>
           </div>
           <div ref={chartRef} style={{ height: 340 }} />
         </section>
@@ -302,7 +302,7 @@ export function Margin() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">
               个股两融
-              <span className="ml-2 text-[11px] font-normal text-muted">
+              <span className="ml-2 text-[0.6875rem] font-normal text-muted">
                 {stock.data?.date ? `${stock.data.date} 数据` : ''}
               </span>
             </h2>

@@ -187,7 +187,7 @@ export function StockFinancialDetail({ symbol, name }: Props) {
           <button
             onClick={handleAiClick}
             disabled={checking}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-btn text-[11px] font-medium border border-purple-400/30 bg-purple-400/10 text-purple-300 hover:bg-purple-400/20 hover:border-purple-400/40 transition-all shrink-0 disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-btn text-[0.6875rem] font-medium border border-purple-400/30 bg-purple-400/10 text-purple-300 hover:bg-purple-400/20 hover:border-purple-400/40 transition-all shrink-0 disabled:opacity-50"
             title="AI 财务分析"
           >
             {checking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
@@ -248,7 +248,7 @@ export function StockFinancialDetail({ symbol, name }: Props) {
             {rows.map((row, ri) => (
               <div key={row.period_end ?? ri}>
                 {rows.length > 1 && (
-                  <div className="text-[11px] text-muted mb-2 flex items-center gap-1.5">
+                  <div className="text-[0.6875rem] text-muted mb-2 flex items-center gap-1.5">
                     <CalendarDays className="h-3 w-3" />
                     报告期 <span className="font-mono text-secondary">{row.period_end}</span>
                   </div>
@@ -304,7 +304,7 @@ export function StockFinancialDetail({ symbol, name }: Props) {
                     <span className="text-purple-300 font-medium"> {fmtReportTime(confirmReport.created_at)} </span>
                     已生成过 AI 财务分析报告。
                   </p>
-                  <p className="mt-2 text-[11px] text-muted">
+                  <p className="mt-2 text-[0.6875rem] text-muted">
                     您可以查看历史报告,或基于最新数据重新生成一份。
                   </p>
                 </div>

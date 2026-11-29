@@ -114,9 +114,9 @@ export function TradeKlineModal({ trade, onClose }: Props) {
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-sm font-semibold text-foreground">{trade.symbol}</span>
                   <span className="truncate text-sm text-foreground">{trade.name || '交易回放'}</span>
-                  <span className="rounded border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent">交易回放</span>
+                  <span className="rounded border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[0.625rem] text-accent">交易回放</span>
                 </div>
-                <div className="mt-1 text-[11px] text-muted">
+                <div className="mt-1 text-[0.6875rem] text-muted">
                   {String(trade.entry_date).slice(0, 10)} 买入 → {String(trade.exit_date).slice(0, 10)} 卖出 · 持仓 {trade.duration ?? '—'} 天
                 </div>
               </div>

@@ -139,7 +139,7 @@ function FillRuleHint() {
               exit={{ opacity: 0, y: -4, scale: 0.95 }}
               transition={{ duration: 0.15 }}
               style={{ top: pos.top, left: bubbleLeft }}
-              className="fixed z-50 w-64 bg-surface border border-border rounded-md shadow-xl p-3 text-[11px] text-secondary leading-relaxed"
+              className="fixed z-50 w-64 bg-surface border border-border rounded-md shadow-xl p-3 text-[0.6875rem] text-secondary leading-relaxed"
               onClick={e => e.stopPropagation()}
             >
               <div className="font-medium text-foreground mb-1.5">成交时序说明</div>
@@ -377,7 +377,7 @@ function ExitReasonBadge({ reason, signalId, signalNames }: { reason: string; si
   // 信号类退出且能解析出具体信号名时, 显示具体信号而非笼统的"信号"
   const specific = reason === 'signal' && signalId ? cnSignal(signalId, signalNames) : null
   return (
-    <span className={`text-[10px] px-1.5 py-0.5 rounded border ${c.cls} ${specific ? 'max-w-[7rem] truncate' : ''}`} title={specific ?? c.label}>
+    <span className={`text-[0.625rem] px-1.5 py-0.5 rounded border ${c.cls} ${specific ? 'max-w-[7rem] truncate' : ''}`} title={specific ?? c.label}>
       {specific ?? c.label}
     </span>
   )
@@ -415,17 +415,17 @@ function DailyTradeChip({ trade, side, strategyName, onClick, signalNames }: { t
   const buyStrategy = strategyName || '策略'
 
   return (
-    <button type="button" onClick={onClick} className={`inline-flex ${isBuy ? 'w-[14.5rem]' : 'w-[14.5rem]'} flex-col gap-0.5 rounded-btn border px-1.5 py-1 text-left text-[11px] leading-4 transition-colors hover:border-accent/45 hover:bg-elevated/60 focus:outline-none focus:ring-1 focus:ring-accent/40 ${
+    <button type="button" onClick={onClick} className={`inline-flex ${isBuy ? 'w-[14.5rem]' : 'w-[14.5rem]'} flex-col gap-0.5 rounded-btn border px-1.5 py-1 text-left text-[0.6875rem] leading-4 transition-colors hover:border-accent/45 hover:bg-elevated/60 focus:outline-none focus:ring-1 focus:ring-accent/40 ${
       isBuy ? 'border-accent/25 bg-accent/5' : 'border-border/70 bg-base/45'
     }`}>
       <span className="flex items-center gap-1">
-        <span className={`shrink-0 rounded px-1 py-px text-[9px] font-medium ${
+        <span className={`shrink-0 rounded px-1 py-px text-[0.5625rem] font-medium ${
           isBuy ? 'bg-accent/15 text-accent' : 'bg-elevated text-secondary'
         }`}>
           {isBuy ? '买' : '卖'}
         </span>
         <span className="min-w-0 flex-1 truncate text-foreground">{trade.name || trade.symbol}</span>
-        {tag && <span className={`shrink-0 rounded px-1 text-[9px] font-medium ${isBuy ? 'bg-accent/20 text-accent' : 'bg-elevated text-secondary'}`}>{tag}</span>}
+        {tag && <span className={`shrink-0 rounded px-1 text-[0.5625rem] font-medium ${isBuy ? 'bg-accent/20 text-accent' : 'bg-elevated text-secondary'}`}>{tag}</span>}
       </span>
       <span className="flex items-center justify-between gap-2 text-muted">
         <span className="min-w-0 truncate">
@@ -446,7 +446,7 @@ function DailyTradeChip({ trade, side, strategyName, onClick, signalNames }: { t
         <>
           <span className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-muted" title={buyStrategy}>策略 {buyStrategy}</span>
-            <span className="shrink-0 rounded border border-accent/25 bg-accent/10 px-1.5 py-px font-mono text-[10px] text-accent">
+            <span className="shrink-0 rounded border border-accent/25 bg-accent/10 px-1.5 py-px font-mono text-[0.625rem] text-accent">
               评分 {scoreText}
             </span>
           </span>
@@ -489,7 +489,7 @@ function TradeLegCell({ trade, side, signalNames }: { trade: StrategyBacktestTra
     <div className="min-w-[8.25rem] rounded-btn border border-border/60 bg-base/35 px-2 py-1 text-xs leading-4">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-secondary">成交 {date}</span>
-        <span className={`rounded px-1.5 py-px text-[10px] font-medium ${
+        <span className={`rounded px-1.5 py-px text-[0.625rem] font-medium ${
           isBuy ? 'bg-accent/15 text-accent' : 'bg-elevated text-secondary'
         }`}>
           {isBuy ? '买' : '卖'}
@@ -500,10 +500,10 @@ function TradeLegCell({ trade, side, signalNames }: { trade: StrategyBacktestTra
         <span className="num font-medium text-foreground">{fmtMoney(amount)}</span>
       </div>
       {signalLabel && (
-        <div className="mt-0.5 text-[10px] text-accent/80 truncate" title={signalLabel}>{signalLabel}</div>
+        <div className="mt-0.5 text-[0.625rem] text-accent/80 truncate" title={signalLabel}>{signalLabel}</div>
       )}
       {signalDate && (
-        <div className="mt-0.5 text-[10px] text-muted">{signalDateLabel} {signalDate}</div>
+        <div className="mt-0.5 text-[0.625rem] text-muted">{signalDateLabel} {signalDate}</div>
       )}
     </div>
   )
@@ -637,7 +637,7 @@ function MetricLabel({ label, metric }: { label: string; metric: MetricHelpKey }
         <HelpCircle className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <span className={`absolute top-full z-50 mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-elevated px-3 py-2.5 text-[11px] leading-relaxed text-secondary shadow-xl ${alignRight ? 'right-0' : 'left-0'}`}>
+        <span className={`absolute top-full z-50 mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-elevated px-3 py-2.5 text-[0.6875rem] leading-relaxed text-secondary shadow-xl ${alignRight ? 'right-0' : 'left-0'}`}>
           <span className="block font-medium text-foreground">{help.title}</span>
           <span className="mt-1 block">{help.description}</span>
           <span className="mt-0.5 block text-warning">{help.note}</span>
@@ -650,7 +650,7 @@ function MetricLabel({ label, metric }: { label: string; metric: MetricHelpKey }
 function Stat({ label, value, color }: { label: ReactNode; value: string; color?: string }) {
   return (
     <div className="min-w-0 rounded-btn border border-border/70 bg-elevated/70 px-3 py-2">
-      <div className="text-[11px] text-secondary">{label}</div>
+      <div className="text-[0.6875rem] text-secondary">{label}</div>
       <div
         className="mt-1 break-words text-sm font-mono font-semibold leading-tight tracking-tight num xl:text-base"
         style={{ color: color ?? 'inherit' }}
@@ -668,7 +668,7 @@ function ConfigSection({ title, hint, actions, children }: { title: string; hint
       <div className="flex items-start justify-between gap-3">
         <div className="text-xs font-medium text-foreground">
           {title}
-          {hint && <span className="ml-1 text-[10px] font-normal text-muted">{hint}</span>}
+          {hint && <span className="ml-1 text-[0.625rem] font-normal text-muted">{hint}</span>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
@@ -687,7 +687,7 @@ function StrategyParamInput({ param, value, onChange }: {
     const checked = value === true || value === 'true' || value === 'True' || value === true
     return (
       <label className="block">
-        <span className="mb-1 block text-[11px] text-secondary">{param.label}</span>
+        <span className="mb-1 block text-[0.6875rem] text-secondary">{param.label}</span>
         <button
           type="button"
           onClick={() => onChange(!checked)}
@@ -706,7 +706,7 @@ function StrategyParamInput({ param, value, onChange }: {
   if (param.type === 'select') {
     return (
       <label className="block">
-        <span className="mb-1 block text-[11px] text-secondary">{param.label}</span>
+        <span className="mb-1 block text-[0.6875rem] text-secondary">{param.label}</span>
         <select value={value ?? param.default} onChange={e => onChange(e.target.value)} className={INPUT_CLS}>
           {(param.options ?? []).map(opt => <option key={opt} value={opt}>{opt}</option>)}
         </select>
@@ -715,7 +715,7 @@ function StrategyParamInput({ param, value, onChange }: {
   }
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] text-secondary">{param.label}</span>
+      <span className="mb-1 block text-[0.6875rem] text-secondary">{param.label}</span>
       <NumberField
         value={value == null || value === '' ? null : Number(value)}
         min={param.min}
@@ -834,7 +834,7 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
                     {(() => {
                       const b = boardBadge(r.symbol)
                       return b && (
-                        <span className={`shrink-0 px-1 py-0.5 rounded text-[10px] leading-none border ${b.color}`}>{b.label}</span>
+                        <span className={`shrink-0 px-1 py-0.5 rounded text-[0.625rem] leading-none border ${b.color}`}>{b.label}</span>
                       )
                     })()}
                     <Plus className={`h-3.5 w-3.5 ${added ? 'opacity-30' : 'text-accent'}`} />
@@ -847,7 +847,7 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
         {/* 操作按钮 — 紧贴输入框右侧 */}
         <div className="flex shrink-0 items-center gap-1.5">
           {/* 当前范围 — 有范围显示个数, 无范围显示全市场 */}
-          <span className={`whitespace-nowrap text-[11px] font-medium ${symbols.length === 0 ? 'text-amber-400' : 'text-accent'}`}>
+          <span className={`whitespace-nowrap text-[0.6875rem] font-medium ${symbols.length === 0 ? 'text-amber-400' : 'text-accent'}`}>
             {symbols.length === 0 ? '全市场' : `共 ${symbols.length} 只`}
           </span>
           <WatchlistGroupMenu
@@ -859,7 +859,7 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
             disableEmpty
             menuLabel="导入自选分组"
             align="right"
-            triggerClassName="inline-flex items-center gap-1 whitespace-nowrap rounded-input border border-border bg-surface px-2 py-1.5 text-[11px] text-secondary transition-colors hover:border-accent/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            triggerClassName="inline-flex items-center gap-1 whitespace-nowrap rounded-input border border-border bg-surface px-2 py-1.5 text-[0.6875rem] text-secondary transition-colors hover:border-accent/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             title="选择自选分组并加入回测范围"
             ariaLabel="从自选分组导入回测范围"
           >
@@ -870,7 +870,7 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
             type="button"
             onClick={() => setSymbols([])}
             disabled={symbols.length === 0}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-input border border-border bg-surface px-2 py-1.5 text-[11px] text-secondary transition-colors hover:border-danger/50 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-input border border-border bg-surface px-2 py-1.5 text-[0.6875rem] text-secondary transition-colors hover:border-danger/50 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
             title="清空回测范围"
           >
             <X className="h-3 w-3" />
@@ -880,11 +880,11 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
       </div>
       <div className="flex flex-wrap gap-1.5">
         {symbols.length === 0 ? (
-          <span className="text-[11px] text-muted">默认全市场回测，由基础过滤和策略条件筛选。</span>
+          <span className="text-[0.6875rem] text-muted">默认全市场回测，由基础过滤和策略条件筛选。</span>
         ) : symbols.map(symbol => {
           const name = symbolNames[symbol]
           return (
-          <span key={symbol} className="inline-flex items-center gap-1 rounded-btn border border-accent/30 bg-accent/10 px-2 py-1 text-[10px] text-accent">
+          <span key={symbol} className="inline-flex items-center gap-1 rounded-btn border border-accent/30 bg-accent/10 px-2 py-1 text-[0.625rem] text-accent">
             <span className="font-mono">{symbol}</span>
             {name && <span className="max-w-[7rem] truncate text-accent/80">{name}</span>}
             <button type="button" onClick={() => removeSymbol(symbol)} className="text-accent/70 hover:text-accent">
@@ -1209,7 +1209,7 @@ export function StrategyBacktest() {
   )
   const rangeKey = matchedQuickRange?.id ?? 'custom'
   const rangeTitle = matchedQuickRange ? quickRangeTitle(matchedQuickRange) : '自定义区间'
-  const rangeButtonCls = (key: string) => `rounded-btn px-2 py-1 text-[11px] font-medium transition-colors ${rangeKey === key
+  const rangeButtonCls = (key: string) => `rounded-btn px-2 py-1 text-[0.6875rem] font-medium transition-colors ${rangeKey === key
     ? 'bg-accent/15 text-accent'
     : 'text-muted hover:bg-elevated/70 hover:text-secondary'
   }`
@@ -1424,7 +1424,7 @@ export function StrategyBacktest() {
             <label className="flex items-center gap-1.5 text-xs font-medium text-secondary">
               选择策略
               {strategyDetail.isFetching && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-normal text-accent/80">
+                <span className="inline-flex items-center gap-1 text-[0.625rem] font-normal text-accent/80">
                   <Loader2 className="h-2.5 w-2.5 animate-spin" /> 载入中…
                 </span>
               )}
@@ -1449,9 +1449,9 @@ export function StrategyBacktest() {
                   highGranularity ? 'translate-x-[13px]' : 'translate-x-0.5'
                 }`} />
               </button>
-              <span className={`text-[9px] font-medium ${highGranularity ? 'text-amber-400' : 'text-muted/50'}`}>分钟成交</span>
+              <span className={`text-[0.5625rem] font-medium ${highGranularity ? 'text-amber-400' : 'text-muted/50'}`}>分钟成交</span>
               {!hasMinuteBatch && (
-                <span className="text-[8px] text-accent/70 font-medium bg-accent/10 px-1 py-px rounded">分钟K</span>
+                <span className="text-[0.5rem] text-accent/70 font-medium bg-accent/10 px-1 py-px rounded">分钟K</span>
               )}
             </div>
           </div>
@@ -1459,7 +1459,7 @@ export function StrategyBacktest() {
           {highGranularity && hasMinuteBatch && (
             <div className="mb-2 flex items-start gap-1.5 rounded-btn border border-amber-400/30 bg-amber-400/5 px-2 py-1.5">
               <Zap className="h-3 w-3 text-amber-400 shrink-0 mt-px" />
-              <div className="text-[10px] leading-snug text-amber-400/90">
+              <div className="text-[0.625rem] leading-snug text-amber-400/90">
                 <span className="font-medium">分钟K成交价</span>
                 ：默认在成交日细化穿越价/VWAP；选择“信号触发卖出”时，会对兼容的卖出信号做分钟回放。需本地有足够的分钟K历史。
               </div>
@@ -1472,7 +1472,7 @@ export function StrategyBacktest() {
                   key={group.id}
                   type="button"
                   onClick={() => setStrategyGroup(group.id)}
-                  className={`flex-1 rounded-[6px] px-1.5 py-1 text-[10px] font-medium transition-colors ${strategyGroup === group.id
+                  className={`flex-1 rounded-[6px] px-1.5 py-1 text-[0.625rem] font-medium transition-colors ${strategyGroup === group.id
                     ? 'bg-accent/15 text-accent shadow-sm'
                     : 'text-muted hover:bg-elevated/70 hover:text-secondary'
                   }`}
@@ -1501,7 +1501,7 @@ export function StrategyBacktest() {
                   }}
                   aria-pressed={isSel}
                   title={isSel && isLoadingThis ? '正在载入策略配置…' : st.name}
-                  className={`group inline-flex items-center gap-1 px-2 py-1 rounded-btn text-[11px] border transition-all duration-150 ease-smooth cursor-pointer
+                  className={`group inline-flex items-center gap-1 px-2 py-1 rounded-btn text-[0.6875rem] border transition-all duration-150 ease-smooth cursor-pointer
                     active:scale-[0.97] hover:-translate-y-[1px]
                     ${isSel
                       ? 'border-accent/50 bg-accent/10 text-accent shadow-[0_0_10px_rgba(59,130,246,0.12)]'
@@ -1511,7 +1511,7 @@ export function StrategyBacktest() {
                   {isSel && isLoadingThis && <Loader2 className="h-3 w-3 animate-spin shrink-0" />}
                   <span className="font-medium">{st.name}</span>
                   {st.source && st.source !== 'builtin' && (
-                    <span className={`ml-0.5 text-[8px] px-1 py-px rounded border ${BADGE_CLS_MAP[st.source] ?? ''}`}>
+                    <span className={`ml-0.5 text-[0.5rem] px-1 py-px rounded border ${BADGE_CLS_MAP[st.source] ?? ''}`}>
                       {SRC_MAP[st.source] ?? ''}
                     </span>
                   )}
@@ -1544,18 +1544,18 @@ export function StrategyBacktest() {
           <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
             策略设置
-            <span className="ml-auto text-[10px] font-normal text-muted group-hover:text-accent">编辑</span>
+            <span className="ml-auto text-[0.625rem] font-normal text-muted group-hover:text-accent">编辑</span>
           </span>
-          <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-secondary">
+          <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[0.6875rem] font-medium text-secondary">
             <span className="truncate">{selectedStrategyName}</span>
             {selectedStrategySource && (
-              <span className={`shrink-0 text-[8px] px-1 py-px rounded border ${BADGE_CLS_MAP[selectedStrategySource] ?? ''}`}>
+              <span className={`shrink-0 text-[0.5rem] px-1 py-px rounded border ${BADGE_CLS_MAP[selectedStrategySource] ?? ''}`}>
                 {SRC_MAP[selectedStrategySource] ?? selectedStrategySource}
               </span>
             )}
           </span>
-          <span className="mt-1 block text-[10px] font-medium text-secondary">{stockPoolSummary}</span>
-          <span className="mt-1 block text-[10px] leading-4 text-muted">{advancedSummary}</span>
+          <span className="mt-1 block text-[0.625rem] font-medium text-secondary">{stockPoolSummary}</span>
+          <span className="mt-1 block text-[0.625rem] leading-4 text-muted">{advancedSummary}</span>
         </button>
 
         <div className="rounded-btn border border-border bg-surface p-2.5">
@@ -1564,14 +1564,14 @@ export function StrategyBacktest() {
               <div className="text-xs font-medium text-foreground">回测区间</div>
               <WarmupBadge />
             </div>
-            <span className="shrink-0 rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
+            <span className="shrink-0 rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-[0.625rem] font-medium text-accent">
               {rangeTitle}
             </span>
           </div>
 
           <div className="mt-2 grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[11px] text-secondary block mb-1">开始</label>
+              <label className="text-[0.6875rem] text-secondary block mb-1">开始</label>
               <DatePicker
                 value={start}
                 onChange={setStart}
@@ -1583,7 +1583,7 @@ export function StrategyBacktest() {
               />
             </div>
             <div>
-              <label className="text-[11px] text-secondary block mb-1">结束</label>
+              <label className="text-[0.6875rem] text-secondary block mb-1">结束</label>
               <DatePicker
                 value={end}
                 onChange={setEnd}
@@ -1623,7 +1623,7 @@ export function StrategyBacktest() {
 
           {rangeSettingsOpen && (
             <div className="mt-2 rounded-input border border-border/60 bg-base/50 p-2">
-              <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] text-muted">
+              <div className="mb-1.5 flex items-center justify-between gap-2 text-[0.625rem] text-muted">
                 <span>快捷区间</span>
                 <span>月 1-120 / 年 1-10</span>
               </div>
@@ -1632,7 +1632,7 @@ export function StrategyBacktest() {
                   const limits = range.unit === 'all' ? null : QUICK_RANGE_LIMITS[range.unit]
                   return (
                     <div key={range.id} className="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-1.5">
-                      <label className="flex items-center gap-1 text-[11px] text-secondary">
+                      <label className="flex items-center gap-1 text-[0.6875rem] text-secondary">
                         <input
                           type="checkbox"
                           checked={range.enabled}
@@ -1694,18 +1694,18 @@ export function StrategyBacktest() {
             </select>
           </div>
           {(entryFill === 'close_t' || exitFill === 'close_t') && (
-            <div className="col-span-2 flex items-start gap-1 text-[10px] leading-4 text-warning">
+            <div className="col-span-2 flex items-start gap-1 text-[0.625rem] leading-4 text-warning">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               <span>信号日收盘仅适合收盘前已确认的信号</span>
             </div>
           )}
           {exitFill === 'signal_next_minute' && (
-            <div className="col-span-2 text-[10px] leading-4 text-accent">
+            <div className="col-span-2 text-[0.625rem] leading-4 text-accent">
               分钟收盘确认卖出信号后，按下一分钟开盘成交；尾盘或分钟数据缺失时顺延到下一交易日开盘
             </div>
           )}
           {highGranularity && effectiveExitSignals.length > 0 && !minuteExitTriggerSupported && (
-            <div className="col-span-2 flex items-start gap-1 text-[10px] leading-4 text-muted">
+            <div className="col-span-2 flex items-start gap-1 text-[0.625rem] leading-4 text-muted">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               <span>当前卖出信号暂不支持分钟触发回放</span>
             </div>
@@ -1741,32 +1741,32 @@ export function StrategyBacktest() {
         {simMode === 'position' && (
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className="text-[10px] font-medium text-secondary block mb-1">佣金 ‱</label>
+            <label className="text-[0.625rem] font-medium text-secondary block mb-1">佣金 ‱</label>
             <input type="number" min={0} value={fees} onChange={e => setFees(e.target.value)} className={INPUT_CLS} />
           </div>
           <div>
-            <label className="text-[10px] font-medium text-secondary block mb-1">印花税 ‰</label>
+            <label className="text-[0.625rem] font-medium text-secondary block mb-1">印花税 ‰</label>
             <input type="number" min={0} value={stampTax} onChange={e => setStampTax(e.target.value)} className={INPUT_CLS} />
           </div>
           <div>
-            <label className="text-[10px] font-medium text-secondary block mb-1">滑点 ‱</label>
+            <label className="text-[0.625rem] font-medium text-secondary block mb-1">滑点 ‱</label>
             <input type="number" min={0} value={slippage} onChange={e => setSlippage(e.target.value)} className={INPUT_CLS} />
           </div>
         </div>
         )}
         {simMode === 'position' && (
-        <div className="text-[10px] leading-4 text-muted">
+        <div className="text-[0.625rem] leading-4 text-muted">
           单票目标约 {Number.isFinite(targetPositionPct) ? targetPositionPct.toFixed(1) : '—'}%。最大总仓位控制资金投入；剩余现金不是新增持仓名额，只有实际卖出成功才释放持仓数。
         </div>
         )}
         {simMode === 'full' && (
-        <div className="rounded-btn border border-accent/20 bg-accent/5 px-3 py-2.5 text-[11px] leading-relaxed text-secondary">
+        <div className="rounded-btn border border-accent/20 bg-accent/5 px-3 py-2.5 text-[0.6875rem] leading-relaxed text-secondary">
           <span className="font-medium text-foreground">全量模拟</span>：每日将策略选出的全部候选独立买入，不受资金/最大持仓数限制；每一笔仍按策略卖点、止损、移动止盈/止损和最长持仓执行，用于评估策略本身的选股 + 交易规则质量。
         </div>
         )}
 
         {backtestDataUnavailable && (
-          <div className="flex items-start gap-1.5 rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-[11px] leading-4 text-danger">
+          <div className="flex items-start gap-1.5 rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-[0.6875rem] leading-4 text-danger">
             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
             <span>缺少{backtestDataLabel}，请先在数据页面同步日K并完成指标计算。</span>
           </div>
@@ -1823,18 +1823,18 @@ export function StrategyBacktest() {
           <div className="flex items-center gap-2">
             {simMode === 'full' && (
               maxHoldDaysValue !== '' ? (
-                <div className="rounded-btn border border-border bg-surface px-2 py-1 text-[11px] text-secondary">
+                <div className="rounded-btn border border-border bg-surface px-2 py-1 text-[0.6875rem] text-secondary">
                   策略最长 <span className="font-mono text-foreground">{maxHoldDaysValue}</span> 天
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 text-[11px] text-secondary">
+                <div className="flex items-center gap-1.5 text-[0.6875rem] text-secondary">
                   <span>兜底上限</span>
                   <div className="flex rounded-btn border border-border overflow-hidden">
                     {(['1', '5', '10', '20'] as const).map(d => (
                       <button
                         key={d}
                         onClick={() => setHoldingDays(d)}
-                        className={`px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        className={`px-2 py-1 text-[0.6875rem] font-medium transition-colors cursor-pointer ${
                           holdingDays === d
                             ? 'bg-accent/10 text-accent'
                             : 'text-muted hover:text-secondary hover:bg-elevated'
@@ -1852,7 +1852,7 @@ export function StrategyBacktest() {
                 type="button"
                 onClick={() => saveCandidate.mutate()}
                 disabled={saveCandidate.isPending}
-                className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-border bg-surface px-2.5 text-[11px] text-secondary transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-border bg-surface px-2.5 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
               >
                 <BookmarkPlus className="h-3.5 w-3.5" />
                 {saveCandidate.isPending ? '保存中' : '保存候选'}
@@ -1866,12 +1866,12 @@ export function StrategyBacktest() {
           <div className="flex items-center gap-2">
             <Gauge className="h-3.5 w-3.5 text-accent" />
             <span className="text-xs font-medium text-foreground">环境过滤</span>
-            <span className="text-[10px] text-muted">仅在前一日环境满足时入场(防未来函数)</span>
+            <span className="text-[0.625rem] text-muted">仅在前一日环境满足时入场(防未来函数)</span>
             <div className="ml-auto flex items-center gap-1">
-              <span className="text-[10px] text-muted">最低分</span>
+              <span className="text-[0.625rem] text-muted">最低分</span>
               <input type="number" min={0} max={100} value={regimeMinScore} placeholder="不限"
                 onChange={e => setRegimeMinScore(e.target.value ? Number(e.target.value) : '')}
-                className="w-14 h-6 px-1 rounded border border-border bg-base text-[11px] text-foreground text-center focus:outline-none focus:border-accent/50" />
+                className="w-14 h-6 px-1 rounded border border-border bg-base text-[0.6875rem] text-foreground text-center focus:outline-none focus:border-accent/50" />
             </div>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -1879,7 +1879,7 @@ export function StrategyBacktest() {
               const active = regimeStates.includes(s)
               return (
                 <button key={s} onClick={() => setRegimeStates(prev => active ? prev.filter(x => x !== s) : [...prev, s])}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[0.6875rem] transition-colors cursor-pointer ${
                     active ? 'border-transparent text-white' : 'border-border text-muted hover:text-secondary'
                   }`}
                   style={active ? { backgroundColor: REGIME_STATE_COLORS[s] } : undefined}>
@@ -1890,7 +1890,7 @@ export function StrategyBacktest() {
             })}
             {(regimeStates.length > 0 || regimeMinScore !== '') && (
               <button onClick={() => { setRegimeStates([]); setRegimeMinScore('') }}
-                className="text-[10px] text-muted hover:text-danger px-1">清除</button>
+                className="text-[0.625rem] text-muted hover:text-danger px-1">清除</button>
             )}
           </div>
         </div>
@@ -1937,7 +1937,7 @@ export function StrategyBacktest() {
                       ? `回测中 · 第 ${backtestTask.progress.day}/${backtestTask.progress.total} 天 (${backtestTask.progress.date})`
                       : '正在重新计算回测…'}
                 </div>
-                <div className="mt-0.5 text-[11px] text-secondary">
+                <div className="mt-0.5 text-[0.6875rem] text-secondary">
                   {backtestTask?.reconnecting
                     ? '正在尝试恢复连接，若持续失败可停止后重试'
                     : result ? '当前展示上次结果，完成后自动替换' : '正在加载回测数据…'}
@@ -1951,7 +1951,7 @@ export function StrategyBacktest() {
               <button
                 type="button"
                 onClick={stopBacktest}
-                className="inline-flex shrink-0 items-center gap-1 rounded-btn border border-danger/40 bg-danger/10 px-2 py-1 text-[11px] text-danger transition-colors hover:bg-danger/20"
+                className="inline-flex shrink-0 items-center gap-1 rounded-btn border border-danger/40 bg-danger/10 px-2 py-1 text-[0.6875rem] text-danger transition-colors hover:bg-danger/20"
               >
                 <Square className="h-3 w-3 fill-current" />
                 停止
@@ -1978,15 +1978,15 @@ export function StrategyBacktest() {
           >
             <div className="flex items-center gap-3">
               <span className="text-sm font-medium text-foreground">{result.strategy_info?.name ?? '策略'}</span>
-              <span className="text-[10px] px-1 py-px rounded border border-accent/30 bg-accent/10 text-accent">全量模拟</span>
+              <span className="text-[0.625rem] px-1 py-px rounded border border-accent/30 bg-accent/10 text-accent">全量模拟</span>
               {resultRegimeSummary && (
-                <span className="inline-flex items-center gap-1 rounded border border-accent/25 bg-accent/10 px-1.5 py-px text-[10px] text-accent">
+                <span className="inline-flex items-center gap-1 rounded border border-accent/25 bg-accent/10 px-1.5 py-px text-[0.625rem] text-accent">
                   <Gauge className="h-2.5 w-2.5" />
                   环境 {resultRegimeSummary}
                 </span>
               )}
-              <span className="text-[10px] text-secondary">持有 {result.config?.holding_days ?? 5} 天</span>
-              <span className="ml-auto text-[11px] text-muted font-mono">
+              <span className="text-[0.625rem] text-secondary">持有 {result.config?.holding_days ?? 5} 天</span>
+              <span className="ml-auto text-[0.6875rem] text-muted font-mono">
                 {String(result.config?.start).slice(0,10)} ~ {String(result.config?.end).slice(0,10)}
               </span>
             </div>
@@ -2003,7 +2003,7 @@ export function StrategyBacktest() {
               <Stat label={<MetricLabel label="累计收益" metric="totalReturn" />} value={fmtPct(result.stats.total_return)} color={statValueColor(result.stats.total_return)} />
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.6875rem] text-muted">
               <span>候选样本 <b className="text-foreground num">{result.stats.n_candidates ?? 0}</b> (标的×信号日)</span>
               <span>信号天数 <b className="text-foreground num">{result.stats.n_days ?? 0}</b></span>
               <span>日均候选 <b className="text-foreground num">{result.stats.avg_daily_candidates ?? 0}</b></span>
@@ -2025,13 +2025,13 @@ export function StrategyBacktest() {
               <div className="rounded-card border border-border p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-medium text-secondary">候选标的收益分布(持有 {result.config?.holding_days ?? 5} 天)</span>
-                  <span className="text-[10px] text-muted">红=正收益 · 绿=负收益</span>
+                  <span className="text-[0.625rem] text-muted">红=正收益 · 绿=负收益</span>
                 </div>
                 <ReturnDistributionChart distribution={result.stats.return_distribution} />
               </div>
             )}
 
-            <div className="text-[11px] text-muted">run_id: {result.run_id}</div>
+            <div className="text-[0.6875rem] text-muted">run_id: {result.run_id}</div>
           </motion.div>
         )}
 
@@ -2048,15 +2048,15 @@ export function StrategyBacktest() {
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-medium text-foreground">{result.strategy_info.name}</span>
                   {result.stats.full_kind === 'candidate_execution' && (
-                    <span className="text-[9px] px-1 py-px rounded border border-accent/30 bg-accent/10 text-accent">全量独立执行</span>
+                    <span className="text-[0.5625rem] px-1 py-px rounded border border-accent/30 bg-accent/10 text-accent">全量独立执行</span>
                   )}
                   {result.strategy_info.source && (
-                    <span className={`text-[9px] px-1 py-px rounded border ${BADGE_CLS_MAP[result.strategy_info.source] ?? ''}`}>
+                    <span className={`text-[0.5625rem] px-1 py-px rounded border ${BADGE_CLS_MAP[result.strategy_info.source] ?? ''}`}>
                       {SRC_MAP[result.strategy_info.source] ?? ''}
                     </span>
                   )}
                   {resultRegimeSummary && (
-                    <span className="inline-flex items-center gap-1 rounded border border-accent/25 bg-accent/10 px-1.5 py-px text-[9px] text-accent">
+                    <span className="inline-flex items-center gap-1 rounded border border-accent/25 bg-accent/10 px-1.5 py-px text-[0.5625rem] text-accent">
                       <Gauge className="h-2.5 w-2.5" />
                       环境 {resultRegimeSummary}
                     </span>
@@ -2066,37 +2066,37 @@ export function StrategyBacktest() {
                 {result.strategy_info.composite_children && result.strategy_info.composite_children.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <Layers className="h-3 w-3 text-teal-400 shrink-0" />
-                    <span className="text-[10px] text-muted">叠加 {result.strategy_info.composite_children.length} 策略</span>
+                    <span className="text-[0.625rem] text-muted">叠加 {result.strategy_info.composite_children.length} 策略</span>
                     {result.strategy_info.composite_children.map(c => (
-                      <span key={c.id} className="text-[9px] px-1.5 py-px rounded border border-teal-500/25 bg-teal-500/10 text-teal-400">
+                      <span key={c.id} className="text-[0.5625rem] px-1.5 py-px rounded border border-teal-500/25 bg-teal-500/10 text-teal-400">
                         {c.id}<span className="text-teal-400/60 ml-0.5">{(c.weight * 100).toFixed(0)}%</span>
                       </span>
                     ))}
                   </div>
                 )}
                 {result.strategy_info.stop_loss != null && (
-                  <span className="text-[10px] text-secondary">止损 {fmtPct(result.strategy_info.stop_loss)}</span>
+                  <span className="text-[0.625rem] text-secondary">止损 {fmtPct(result.strategy_info.stop_loss)}</span>
                 )}
                 {result.strategy_info.take_profit != null && (
-                  <span className="text-[10px] text-secondary">止盈 {fmtPct(result.strategy_info.take_profit)}</span>
+                  <span className="text-[0.625rem] text-secondary">止盈 {fmtPct(result.strategy_info.take_profit)}</span>
                 )}
                 {result.strategy_info.trailing_stop != null && (
-                  <span className="text-[10px] text-secondary">移损 {fmtPct(result.strategy_info.trailing_stop)}</span>
+                  <span className="text-[0.625rem] text-secondary">移损 {fmtPct(result.strategy_info.trailing_stop)}</span>
                 )}
                 {result.strategy_info.trailing_take_profit_activate != null && result.strategy_info.trailing_take_profit_drawdown != null && (
-                  <span className="text-[10px] text-secondary">回撤 {fmtPct(result.strategy_info.trailing_take_profit_activate)}-{fmtPct(result.strategy_info.trailing_take_profit_drawdown)}</span>
+                  <span className="text-[0.625rem] text-secondary">回撤 {fmtPct(result.strategy_info.trailing_take_profit_activate)}-{fmtPct(result.strategy_info.trailing_take_profit_drawdown)}</span>
                 )}
                 {result.strategy_info.max_hold_days != null && (
-                  <span className="text-[10px] text-secondary">最长 {result.strategy_info.max_hold_days} 天</span>
+                  <span className="text-[0.625rem] text-secondary">最长 {result.strategy_info.max_hold_days} 天</span>
                 )}
                 {resultTradeDays > 0 && (
-                  <span className="ml-auto flex items-center gap-2 text-[11px] text-muted">
+                  <span className="ml-auto flex items-center gap-2 text-[0.6875rem] text-muted">
                     <span className="font-mono">{String(resultStartDate).slice(0, 10)} ~ {String(resultEndDate).slice(0, 10)}</span>
                     <span>{resultTradeDays} 天</span>
                   </span>
                 )}
                 {result.elapsed_ms > 0 && (
-                  <span className={`flex items-center gap-1 text-[11px] text-muted ${resultTradeDays > 0 ? '' : 'ml-auto'}`}>
+                  <span className={`flex items-center gap-1 text-[0.6875rem] text-muted ${resultTradeDays > 0 ? '' : 'ml-auto'}`}>
                     <Clock className="h-3 w-3" />
                     <span>总耗时</span>
                     <span className="num">{fmtDuration(result.elapsed_ms)}</span>
@@ -2135,7 +2135,7 @@ export function StrategyBacktest() {
             </div>
 
             {selectionStages.length > 0 && (
-              <div className="flex flex-wrap items-center gap-y-2 rounded-card border border-border bg-base/35 px-3 py-2 text-[11px] text-secondary">
+              <div className="flex flex-wrap items-center gap-y-2 rounded-card border border-border bg-base/35 px-3 py-2 text-[0.6875rem] text-secondary">
                 <span className="mr-2 font-medium text-foreground">选择漏斗</span>
                 {selectionStages.map((stage, index) => (
                   <div key={stage.key} className="flex items-center">
@@ -2150,7 +2150,7 @@ export function StrategyBacktest() {
             )}
 
             {executionSummary.length > 0 && (
-              <div className="rounded-card border border-amber-400/25 bg-amber-400/5 px-3 py-2 text-[11px] leading-5 text-secondary">
+              <div className="rounded-card border border-amber-400/25 bg-amber-400/5 px-3 py-2 text-[0.6875rem] leading-5 text-secondary">
                 <span className="font-medium text-amber-300">成交约束：</span>
                 {executionSummary.map((item, index) => (
                   <span key={item.key} className="ml-2">
@@ -2171,7 +2171,7 @@ export function StrategyBacktest() {
               <div className="rounded-card border border-border p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-medium text-secondary">独立候选交易收益分布</span>
-                  <span className="text-[10px] text-muted">红=正收益 · 绿=负收益</span>
+                  <span className="text-[0.625rem] text-muted">红=正收益 · 绿=负收益</span>
                 </div>
                 <ReturnDistributionChart distribution={result.stats.return_distribution} />
               </div>
@@ -2218,7 +2218,7 @@ export function StrategyBacktest() {
                           <tr key={row.date} className="border-t border-border hover:bg-elevated/50 transition-colors">
                             <td className="px-3 py-2.5 whitespace-nowrap">
                               <div className="font-mono text-foreground">{row.date}</div>
-                              <div className="mt-0.5 text-[11px] text-muted">
+                              <div className="mt-0.5 text-[0.6875rem] text-muted">
                                 买 {row.buys.length} / 卖 {row.sells.length}
                               </div>
                             </td>
@@ -2307,7 +2307,7 @@ export function StrategyBacktest() {
                               <div className="font-medium text-foreground group-hover:text-accent transition-colors">
                                 {t.name || t.symbol}
                               </div>
-                              <div className="mt-0.5 font-mono text-[11px] text-muted">{t.symbol}</div>
+                              <div className="mt-0.5 font-mono text-[0.6875rem] text-muted">{t.symbol}</div>
                             </td>
                             <td className="px-4 py-2.5">
                               <TradeLegCell trade={t} side="buy" signalNames={signalNames} />
@@ -2317,18 +2317,18 @@ export function StrategyBacktest() {
                             </td>
                             <td className="px-4 py-2.5 text-right">
                               <div className="num text-foreground">{fmtPct(t.position_pct, 2)}</div>
-                              <div className="mt-0.5 text-[11px] text-muted">
+                              <div className="mt-0.5 text-[0.6875rem] text-muted">
                                 <span className="num">{fmtLots(t.lots)}</span> 手
                                 <span className="ml-1 num">{fmtShares(t.shares)}</span> 股
                               </div>
                             </td>
                             <td className={`px-4 py-2.5 text-right num ${priceColorClass(t.pnl_amount ?? t.pnl_pct)}`}>
                               <div>{fmtSignedMoney(t.pnl_amount)}</div>
-                              <div className="mt-0.5 text-[11px]">{fmtPct(t.pnl_pct)}</div>
+                              <div className="mt-0.5 text-[0.6875rem]">{fmtPct(t.pnl_pct)}</div>
                             </td>
                             <td className="px-4 py-2.5 text-right num text-secondary">
                               <div>{t.duration} 天</div>
-                              {!!t.blocked_exit_days && <div className="mt-0.5 text-[11px] text-amber-400">阻塞 {t.blocked_exit_days} 天</div>}
+                              {!!t.blocked_exit_days && <div className="mt-0.5 text-[0.6875rem] text-amber-400">阻塞 {t.blocked_exit_days} 天</div>}
                             </td>
                             <td className="px-4 py-2.5"><ExitReasonBadge reason={t.exit_reason} signalId={t.exit_signal_id} signalNames={signalNames} /></td>
                           </tr>
@@ -2401,7 +2401,7 @@ export function StrategyBacktest() {
                             <div className="font-medium text-foreground group-hover:text-accent transition-colors">
                               {symbolNames[r.symbol] || r.symbol}
                             </div>
-                            <div className="mt-0.5 font-mono text-[11px] text-muted">{r.symbol}</div>
+                            <div className="mt-0.5 font-mono text-[0.6875rem] text-muted">{r.symbol}</div>
                           </td>
                           <td className="px-4 py-2 text-right num">{r.n_trades}</td>
                           <td className={`px-4 py-2 text-right num ${priceColorClass(r.total_return)}`}>
@@ -2418,7 +2418,7 @@ export function StrategyBacktest() {
               </div>
             )}
 
-            <div className="text-[11px] text-muted">
+            <div className="text-[0.6875rem] text-muted">
               run_id: {result.run_id}
             </div>
           </motion.div>
@@ -2446,12 +2446,12 @@ export function StrategyBacktest() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">高级策略设置</span>
-                    <span className={`text-[9px] px-1 py-px rounded border ${BADGE_CLS_MAP[detail.source] ?? ''}`}>
+                    <span className={`text-[0.5625rem] px-1 py-px rounded border ${BADGE_CLS_MAP[detail.source] ?? ''}`}>
                       {SRC_MAP[detail.source] ?? ''}
                     </span>
                   </div>
                   <div className="mt-1 truncate text-xs text-secondary">{detail.name}</div>
-                  <div className="mt-0.5 text-[10px] leading-4 text-muted">{advancedSummary}</div>
+                  <div className="mt-0.5 text-[0.625rem] leading-4 text-muted">{advancedSummary}</div>
                 </div>
                 <button
                   type="button"
@@ -2479,7 +2479,7 @@ export function StrategyBacktest() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-              <div className="mb-4 rounded-btn border border-accent/25 bg-accent/5 px-3 py-2.5 text-[11px] leading-5 text-secondary">
+              <div className="mb-4 rounded-btn border border-accent/25 bg-accent/5 px-3 py-2.5 text-[0.6875rem] leading-5 text-secondary">
                 <div className="font-medium text-foreground">触发 / 成交 / 仓位关系</div>
                 <div className="mt-1">触发器决定什么时候产生买卖信号；评分只在多个买点同时出现时排序。</div>
                 <div>成交口径可分别设置建仓/清仓：默认建仓次日开盘（避免未来函数）、清仓当日收盘（持仓中可盘中/收盘卖）。</div>
@@ -2491,7 +2491,7 @@ export function StrategyBacktest() {
               {settingsTab === 'range' && (
                 <ConfigSection title="回测范围">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-muted">资产类型</span>
+                    <span className="text-[0.6875rem] text-muted">资产类型</span>
                     <div className="inline-flex h-8 rounded-btn border border-border overflow-hidden">
                       {(['stock', 'etf'] as const).map(t => (
                         <button
@@ -2505,11 +2505,11 @@ export function StrategyBacktest() {
                         </button>
                       ))}
                     </div>
-                    <span className="text-[11px] text-muted">市场：{market === 'cn' ? 'A股' : market === 'hk' ? '港股' : '美股'}（跟随侧边栏全局切换器）</span>
-                    <span className="text-[11px] text-muted/70">港美股无涨跌停/连板,费率按市场(港双印花)</span>
+                    <span className="text-[0.6875rem] text-muted">市场：{market === 'cn' ? 'A股' : market === 'hk' ? '港股' : '美股'}（跟随侧边栏全局切换器）</span>
+                    <span className="text-[0.6875rem] text-muted/70">港美股无涨跌停/连板,费率按市场(港双印花)</span>
                   </div>
                   <StockPoolPicker value={symbols} onChange={setSymbols} assetType={assetType} />
-                  <div className="text-[11px] leading-5 text-muted">默认全市场回测，由基础过滤、策略条件和买卖触发器筛选；需要单票调试或自选池回测时再限定股票池。</div>
+                  <div className="text-[0.6875rem] leading-5 text-muted">默认全市场回测，由基础过滤、策略条件和买卖触发器筛选；需要单票调试或自选池回测时再限定股票池。</div>
                 </ConfigSection>
               )}
 
@@ -2551,7 +2551,7 @@ export function StrategyBacktest() {
                       const raw = basicFilter[field.key]
                       return (
                         <label key={field.key} className="block">
-                          <span className="mb-1 block text-[11px] text-secondary">{field.label}({field.unit})</span>
+                          <span className="mb-1 block text-[0.6875rem] text-secondary">{field.label}({field.unit})</span>
                           <NumberField
                             value={raw == null ? null : Number(raw) / scale}
                             min={0}
@@ -2582,7 +2582,7 @@ export function StrategyBacktest() {
                               key={board}
                               type="button"
                               onClick={() => updateBasicFilter('boards', checked ? boards.filter((b: string) => b !== board) : [...boards, board])}
-                              className={`rounded-btn border px-2.5 py-1.5 text-[11px] transition-colors ${checked ? 'border-accent/50 bg-accent/10 text-accent' : 'border-border bg-base text-muted hover:border-accent/40'}`}
+                              className={`rounded-btn border px-2.5 py-1.5 text-[0.6875rem] transition-colors ${checked ? 'border-accent/50 bg-accent/10 text-accent' : 'border-border bg-base text-muted hover:border-accent/40'}`}
                             >
                               {board}
                             </button>
@@ -2638,12 +2638,12 @@ export function StrategyBacktest() {
                   />
                   <div className="border-t border-border/40 pt-3">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-secondary">评分过滤</span>
-                      <span className="text-[10px] text-muted">留空 = 不过滤；命中范围后按评分从高到低买入</span>
+                      <span className="text-[0.6875rem] font-medium text-secondary">评分过滤</span>
+                      <span className="text-[0.625rem] text-muted">留空 = 不过滤；命中范围后按评分从高到低买入</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <label className="block">
-                        <span className="mb-1 block text-[11px] text-secondary">最小评分</span>
+                        <span className="mb-1 block text-[0.6875rem] text-secondary">最小评分</span>
                         <NumberField
                           value={overrides.score_min == null ? null : Number(overrides.score_min)}
                           min={0} max={100} step={1} placeholder="不限"
@@ -2652,7 +2652,7 @@ export function StrategyBacktest() {
                         />
                       </label>
                       <label className="block">
-                        <span className="mb-1 block text-[11px] text-secondary">最大评分</span>
+                        <span className="mb-1 block text-[0.6875rem] text-secondary">最大评分</span>
                         <NumberField
                           value={overrides.score_max == null ? null : Number(overrides.score_max)}
                           min={0} max={100} step={1} placeholder="不限"
@@ -2661,7 +2661,7 @@ export function StrategyBacktest() {
                         />
                       </label>
                     </div>
-                    <div className="mt-2 text-[10px] leading-4 text-muted">例如最小值 71 表示只把评分 ≥ 71 的股票放入下一交易日买入预选池。</div>
+                    <div className="mt-2 text-[0.625rem] leading-4 text-muted">例如最小值 71 表示只把评分 ≥ 71 的股票放入下一交易日买入预选池。</div>
                   </div>
                 </ConfigSection>
               )}
@@ -2670,7 +2670,7 @@ export function StrategyBacktest() {
                 <ConfigSection title="风控">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-secondary">止损(%)</span>
+                      <span className="mb-1 block text-[0.6875rem] text-secondary">止损(%)</span>
                       <NumberField
                         value={numOrNull(stopLossPct)}
                         min={0} max={99} step={0.5}
@@ -2679,7 +2679,7 @@ export function StrategyBacktest() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-secondary">止盈(%)</span>
+                      <span className="mb-1 block text-[0.6875rem] text-secondary">止盈(%)</span>
                       <NumberField
                         value={numOrNull(takeProfitPct)}
                         min={1} max={500} step={0.5}
@@ -2688,7 +2688,7 @@ export function StrategyBacktest() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-secondary">移动止损(%)</span>
+                      <span className="mb-1 block text-[0.6875rem] text-secondary">移动止损(%)</span>
                       <NumberField
                         value={numOrNull(trailingStopPct)}
                         min={0.5} max={50} step={0.5}
@@ -2697,7 +2697,7 @@ export function StrategyBacktest() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-secondary">回撤止盈启动(%)</span>
+                      <span className="mb-1 block text-[0.6875rem] text-secondary">回撤止盈启动(%)</span>
                       <NumberField
                         value={numOrNull(trailingTakeProfitActivatePct)}
                         min={1} max={200} step={0.5}
@@ -2714,7 +2714,7 @@ export function StrategyBacktest() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-secondary">回撤止盈回撤(点)</span>
+                      <span className="mb-1 block text-[0.6875rem] text-secondary">回撤止盈回撤(点)</span>
                       <NumberField
                         value={numOrNull(trailingTakeProfitDrawdownPct)}
                         min={0.5} max={50} step={0.5}
@@ -2723,7 +2723,7 @@ export function StrategyBacktest() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-secondary">最长持仓(天)</span>
+                      <span className="mb-1 block text-[0.6875rem] text-secondary">最长持仓(天)</span>
                       <NumberField
                         value={numOrNull(maxHoldDaysValue)}
                         min={1} step={1}

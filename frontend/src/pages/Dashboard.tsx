@@ -77,7 +77,7 @@ function SectionTitle({ icon: Icon, title, hint }: { icon: typeof Activity; titl
         <Icon className="h-3.5 w-3.5 text-accent" />
         <h2 className="text-xs font-semibold text-foreground">{title}</h2>
       </div>
-      {hint && <span className="font-mono text-[10px] text-muted">{hint}</span>}
+      {hint && <span className="font-mono text-[0.625rem] text-muted">{hint}</span>}
     </div>
   )
 }
@@ -108,7 +108,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
 
   if (events.length === 0) {
     return (
-      <div className="mt-1 py-6 text-center text-[11px] text-muted">暂无触发记录</div>
+      <div className="mt-1 py-6 text-center text-[0.6875rem] text-muted">暂无触发记录</div>
     )
   }
 
@@ -138,23 +138,23 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                   title={isSector ? '在监控中心查看板块告警' : ev.symbol ? `查看 ${ev.symbol} 日K` : undefined}
                   className={`inline-flex items-center gap-1 min-w-0 shrink-0 rounded hover:bg-elevated/60 transition-colors -mx-0.5 px-0.5 ${isSector || ev.symbol ? 'cursor-pointer' : 'cursor-default'}`}
                 >
-                  <span className="font-mono text-[10px] font-medium text-foreground/80 hover:text-accent">{ev.symbol?.replace(/\.(SH|SZ|BJ)$/, '')}</span>
+                  <span className="font-mono text-[0.625rem] font-medium text-foreground/80 hover:text-accent">{ev.symbol?.replace(/\.(SH|SZ|BJ)$/, '')}</span>
                   {ev.symbol && (() => {
                     const board = boardTag(ev.symbol)
                     return board && (
-                      <span className={`inline-flex items-center justify-center h-3 w-3 rounded text-[7px] font-bold leading-none border ${board.color}`}>
+                      <span className={`inline-flex items-center justify-center h-3 w-3 rounded text-[0.4375rem] font-bold leading-none border ${board.color}`}>
                         {board.label}
                       </span>
                     )
                   })()}
-                  {ev.name && <span className="text-[10px] text-secondary truncate max-w-[5rem] hover:text-foreground">{ev.name}</span>}
+                  {ev.name && <span className="text-[0.625rem] text-secondary truncate max-w-[5rem] hover:text-foreground">{ev.name}</span>}
                 </button>
                 <span className="flex-1" />
                 {ev.price != null && (
-                  <span className="text-[10px] font-mono text-foreground/60 shrink-0">{fmtPrice(ev.price)}</span>
+                  <span className="text-[0.625rem] font-mono text-foreground/60 shrink-0">{fmtPrice(ev.price)}</span>
                 )}
                 {ev.change_pct != null && (
-                  <span className={cn('text-[10px] font-mono font-medium shrink-0 w-12 text-right', pct >= 0 ? 'text-danger' : 'text-bear')}>
+                  <span className={cn('text-[0.625rem] font-mono font-medium shrink-0 w-12 text-right', pct >= 0 ? 'text-danger' : 'text-bear')}>
                     {fmtPct(pct)}
                   </span>
                 )}
@@ -164,22 +164,22 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                 <>
                   {ev.symbol ? (
                     <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                      <span className={cn('shrink-0 text-[9px] font-medium', eventMeta.className)}>
+                      <span className={cn('shrink-0 text-[0.5625rem] font-medium', eventMeta.className)}>
                         {eventMeta.action}
                       </span>
                       {sname
-                        ? <span className="truncate text-[9px] font-medium text-amber-400">「{sname}」</span>
-                        : ev.message && <span className="truncate text-[9px] text-muted">{ev.message}</span>}
+                        ? <span className="truncate text-[0.5625rem] font-medium text-amber-400">「{sname}」</span>
+                        : ev.message && <span className="truncate text-[0.5625rem] text-muted">{ev.message}</span>}
                       <span className="flex-1" />
-                      <span className="text-[8px] text-muted/50 shrink-0 font-mono">
+                      <span className="text-[0.5rem] text-muted/50 shrink-0 font-mono">
                         {ev.ts ? new Date(ev.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
                       </span>
                     </div>
                   ) : (
                     <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-[9px] text-muted">{ev.message}</span>
+                      <span className="truncate text-[0.5625rem] text-muted">{ev.message}</span>
                       <span className="flex-1" />
-                      <span className="text-[8px] text-muted/50 shrink-0 font-mono">
+                      <span className="text-[0.5rem] text-muted/50 shrink-0 font-mono">
                         {ev.ts ? new Date(ev.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
                       </span>
                     </div>
@@ -187,7 +187,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                   {ev.signals && ev.signals.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {ev.signals.map(signal => (
-                        <span key={signal} className="rounded bg-accent/8 px-1 py-px text-[8px] text-accent/80">{cnSignal(signal)}</span>
+                        <span key={signal} className="rounded bg-accent/8 px-1 py-px text-[0.5rem] text-accent/80">{cnSignal(signal)}</span>
                       ))}
                     </div>
                   )}
@@ -195,20 +195,20 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
               ) : (
                 <>
                   <div className="mt-0.5 flex items-center gap-1.5">
-                    <span className={cn('shrink-0 rounded px-1 py-px text-[8px] font-medium', _SOURCE_BADGE[ev.source] ?? 'bg-elevated text-muted')}>
+                    <span className={cn('shrink-0 rounded px-1 py-px text-[0.5rem] font-medium', _SOURCE_BADGE[ev.source] ?? 'bg-elevated text-muted')}>
                       {_SOURCE_LABEL[ev.source] ?? ev.source}
                     </span>
                     {ev.message && (
-                      <span className="text-[9px] text-muted truncate flex-1">{ev.message}</span>
+                      <span className="text-[0.5625rem] text-muted truncate flex-1">{ev.message}</span>
                     )}
-                    <span className="text-[8px] text-muted/50 shrink-0 font-mono">
+                    <span className="text-[0.5rem] text-muted/50 shrink-0 font-mono">
                       {ev.ts ? new Date(ev.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
                     </span>
                   </div>
                   {ev.signals && ev.signals.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {ev.signals.map((s, j) => (
-                        <span key={j} className="rounded bg-accent/8 px-1 py-px text-[8px] text-accent/80">{cnSignal(s)}</span>
+                        <span key={j} className="rounded bg-accent/8 px-1 py-px text-[0.5rem] text-accent/80">{cnSignal(s)}</span>
                       ))}
                     </div>
                   )}
@@ -227,9 +227,9 @@ function KpiCell({ label, value, sub, tone = 'neutral' }: { label: ReactNode; va
   const color = tone === 'bull' ? 'text-bull' : tone === 'bear' ? 'text-bear' : tone === 'accent' ? 'text-accent' : 'text-foreground'
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface/80 px-2 py-1 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm transition-all hover:border-accent/30 hover:shadow-[0_2px_8px_hsl(var(--accent)/0.15)]">
-      <div className="flex items-center gap-1 text-[11px] text-muted">{label}</div>
+      <div className="flex items-center gap-1 text-[0.6875rem] text-muted">{label}</div>
       <div className={`mt-1 truncate font-mono text-lg font-semibold leading-none tabular-nums ${isPlain ? color : 'text-foreground'}`}>{value}</div>
-      {sub && <div className="mt-1 truncate text-[10px] text-muted">{sub}</div>}
+      {sub && <div className="mt-1 truncate text-[0.625rem] text-muted">{sub}</div>}
     </div>
   )
 }
@@ -244,8 +244,8 @@ function IndexTicker({ item }: { item: OverviewMarket['indices'][number] }) {
     >
       <div className="truncate text-xs font-medium text-foreground">{item.name || item.symbol}</div>
       <div className={`font-mono text-xs font-semibold ${pctClass(pct)}`}>{fmtIndexPct(pct)}</div>
-      <div className="font-mono text-[10px] text-muted">{item.symbol}</div>
-      <div className={`flex items-center gap-1 font-mono text-[11px] ${pctClass(pct)}`}>
+      <div className="font-mono text-[0.625rem] text-muted">{item.symbol}</div>
+      <div className={`flex items-center gap-1 font-mono text-[0.6875rem] ${pctClass(pct)}`}>
         {isUp ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
         {fmtPrice(item.last_price)}
       </div>
@@ -265,7 +265,7 @@ function BreadthBar({ data }: { data: OverviewMarket['breadth'] }) {
         <div className="bg-muted/45" style={{ width: `${flatW}%` }} />
         <div className="bg-bear/85" style={{ width: `${downW}%` }} />
       </div>
-      <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+      <div className="grid grid-cols-3 gap-1.5 text-[0.6875rem]">
         <div className="rounded bg-bull/8 px-2 py-1 text-bull">涨 <span className="font-mono">{data.up}</span></div>
         <div className="rounded bg-elevated/70 px-2 py-1 text-muted">平 <span className="font-mono">{data.flat}</span></div>
         <div className="rounded bg-bear/8 px-2 py-1 text-bear">跌 <span className="font-mono">{data.down}</span></div>
@@ -282,13 +282,13 @@ function DistributionBars({ rows }: { rows: OverviewMarket['distribution'] }) {
         const positive = i >= 4
         return (
           <div key={r.label} className="flex h-full min-w-0 flex-col items-center justify-end gap-0.5">
-            <div className="font-mono text-[9px] text-muted">{r.count || ''}</div>
+            <div className="font-mono text-[0.5625rem] text-muted">{r.count || ''}</div>
             <div
               className={`w-2 rounded-full ${positive ? 'bg-gradient-to-t from-bull/45 to-bull/90' : 'bg-gradient-to-t from-bear/45 to-bear/90'}`}
               style={{ height: `${Math.max(4, r.count / maxCount * 86)}%` }}
               title={`${r.label}: ${r.count}只`}
             />
-            <div className="truncate text-[9px] text-muted">{r.label}</div>
+            <div className="truncate text-[0.5625rem] text-muted">{r.label}</div>
           </div>
         )
       })}
@@ -353,9 +353,9 @@ function EmotionRadar({ radar, score }: { radar: OverviewMarket['radar']; score:
         <polygon points={polygon} fill="url(#emotionRadarFill)" stroke={color} strokeWidth="2" />
         {points.map(p => <circle key={p.key} cx={p.x} cy={p.y} r="2.8" fill={color} stroke="hsl(var(--surface) / 0.9)" strokeWidth="1" />)}
         <circle cx={cx} cy={cy} r="29" fill="url(#emotionRadarCenter)" />
-        <text x={cx} y={cy + 7} textAnchor="middle" className="fill-foreground font-mono text-[24px] font-bold">{score}</text>
+        <text x={cx} y={cy + 7} textAnchor="middle" className="fill-foreground font-mono text-[1.5rem] font-bold">{score}</text>
         {points.map(p => (
-          <text key={`${p.key}-label`} x={p.lx} y={p.ly + 4} textAnchor="middle" className="fill-secondary text-[10px] font-medium">{p.label}</text>
+          <text key={`${p.key}-label`} x={p.lx} y={p.ly + 4} textAnchor="middle" className="fill-secondary text-[0.625rem] font-medium">{p.label}</text>
         ))}
       </svg>
     </div>
@@ -366,7 +366,7 @@ function LadderMini({ limit }: { limit: OverviewMarket['limit'] }) {
   const tiers = limit.tiers.filter(t => t.boards >= 2).slice(0, 6)
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between rounded bg-elevated/55 px-2 py-1.5 text-[11px]">
+      <div className="flex items-center justify-between rounded bg-elevated/55 px-2 py-1.5 text-[0.6875rem]">
         <span className="text-muted">封板率</span>
         <span className="font-mono text-accent">{(limit.seal_rate ?? 0).toFixed(0)}%</span>
       </div>
@@ -386,7 +386,7 @@ function LadderMini({ limit }: { limit: OverviewMarket['limit'] }) {
             {showStocks && (
               <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 pl-[50px]">
                 {stocks.map(s => (
-                  <span key={s.symbol} className="inline-flex items-center gap-0.5 text-[9px] text-secondary">
+                  <span key={s.symbol} className="inline-flex items-center gap-0.5 text-[0.5625rem] text-secondary">
                     {s.name || s.symbol}
                   </span>
                 ))}
@@ -402,7 +402,7 @@ function LadderMini({ limit }: { limit: OverviewMarket['limit'] }) {
 function MiniMetric({ label, value, cls = 'text-foreground' }: { label: string; value: string; cls?: string }) {
   return (
     <div className="rounded-md bg-elevated/45 px-2 py-1.5 border border-border/40">
-      <div className="text-[10px] text-muted">{label}</div>
+      <div className="text-[0.625rem] text-muted">{label}</div>
       <div className={`mt-0.5 font-mono text-xs font-semibold ${cls}`}>{value}</div>
     </div>
   )
@@ -416,7 +416,7 @@ function StockList({ title, rows, mode, onStockClick }: {
     <div className="rounded-card border border-border bg-surface/80 p-1.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm transition-shadow hover:shadow-[0_2px_8px_hsl(var(--border)/0.5)]">
       <div className="mb-1 flex items-center justify-between">
         <h3 className="text-xs font-semibold text-foreground">{title}</h3>
-        <span className="text-[9px] text-muted">TOP {Math.min(rows.length, 8)}</span>
+        <span className="text-[0.5625rem] text-muted">TOP {Math.min(rows.length, 8)}</span>
       </div>
       <div className="space-y-1">
         {rows.slice(0, 8).map((r, idx) => (
@@ -425,36 +425,36 @@ function StockList({ title, rows, mode, onStockClick }: {
             className="grid grid-cols-[18px_1fr_auto] items-center gap-1.5 rounded-md bg-elevated/40 px-1.5 py-1 cursor-pointer hover:bg-elevated hover:brightness-110 transition-colors border border-transparent hover:border-border/60"
             onClick={() => onStockClick?.(r.symbol, r.name ?? undefined)}
           >
-            <span className="text-center font-mono text-[10px] text-muted">{idx + 1}</span>
+            <span className="text-center font-mono text-[0.625rem] text-muted">{idx + 1}</span>
             <div className="min-w-0">
               <div className="flex items-center gap-1">
-                <span className="truncate text-[11px] text-foreground">{r.name || r.symbol}</span>
+                <span className="truncate text-[0.6875rem] text-foreground">{r.name || r.symbol}</span>
                 {(() => {
                   const board = boardTag(r.symbol)
                   return board ? (
-                    <span className={`shrink-0 inline-flex items-center justify-center h-3 px-1 rounded text-[8px] font-bold leading-none border ${board.color}`}>
+                    <span className={`shrink-0 inline-flex items-center justify-center h-3 px-1 rounded text-[0.5rem] font-bold leading-none border ${board.color}`}>
                       {board.label}
                     </span>
                   ) : null
                 })()}
               </div>
-              <span className="font-mono text-[9px] text-muted">{r.symbol}</span>
+              <span className="font-mono text-[0.5625rem] text-muted">{r.symbol}</span>
             </div>
             <div className="text-right">
               {mode === 'amount' ? (
                 <>
-                  <div className="font-mono text-[11px] text-foreground">{fmtBigNum(r.amount)}</div>
-                  <div className={`font-mono text-[9px] ${pctClass(r.change_pct)}`}>{fmtStockPct(r.change_pct)}</div>
+                  <div className="font-mono text-[0.6875rem] text-foreground">{fmtBigNum(r.amount)}</div>
+                  <div className={`font-mono text-[0.5625rem] ${pctClass(r.change_pct)}`}>{fmtStockPct(r.change_pct)}</div>
                 </>
               ) : mode === 'active' ? (
                 <>
-                  <div className="font-mono text-[11px] text-accent">{fmtPrice(r.turnover_rate, 1)}%</div>
-                  <div className={`font-mono text-[9px] ${pctClass(r.change_pct)}`}>{fmtStockPct(r.change_pct)}</div>
+                  <div className="font-mono text-[0.6875rem] text-accent">{fmtPrice(r.turnover_rate, 1)}%</div>
+                  <div className={`font-mono text-[0.5625rem] ${pctClass(r.change_pct)}`}>{fmtStockPct(r.change_pct)}</div>
                 </>
               ) : (
                 <>
-                  <div className={`font-mono text-[11px] font-semibold ${pctClass(r.change_pct)}`}>{fmtStockPct(r.change_pct)}</div>
-                  <div className="font-mono text-[9px] text-muted">{fmtPrice(r.close)}</div>
+                  <div className={`font-mono text-[0.6875rem] font-semibold ${pctClass(r.change_pct)}`}>{fmtStockPct(r.change_pct)}</div>
+                  <div className="font-mono text-[0.5625rem] text-muted">{fmtPrice(r.close)}</div>
                 </>
               )}
             </div>
@@ -472,35 +472,35 @@ function RankColumn({ title, rows, tone, onStockClick }: {
 }) {
   return (
     <div className="min-w-0 space-y-1">
-      <div className={`text-[10px] font-medium ${tone === 'bull' ? 'text-bull' : 'text-bear'}`}>{title}</div>
+      <div className={`text-[0.625rem] font-medium ${tone === 'bull' ? 'text-bull' : 'text-bear'}`}>{title}</div>
       {rows.slice(0, 5).map((r, idx) => (
         <div key={`${title}-${r.name}-${idx}`} className="grid grid-cols-[14px_1fr_auto] items-center gap-1 rounded-md bg-elevated/40 px-1.5 py-1 border border-transparent hover:border-border/60 transition-colors">
-          <span className="text-center font-mono text-[9px] text-muted">{idx + 1}</span>
+          <span className="text-center font-mono text-[0.5625rem] text-muted">{idx + 1}</span>
           <div className="min-w-0">
-            <div className="truncate text-[11px] text-foreground" title={r.name}>{r.name}</div>
+            <div className="truncate text-[0.6875rem] text-foreground" title={r.name}>{r.name}</div>
             <div className="mt-0.5 flex items-center gap-1">
-              <span className="shrink-0 font-mono text-[9px] text-muted">{r.count}只</span>
+              <span className="shrink-0 font-mono text-[0.5625rem] text-muted">{r.count}只</span>
               <span className="text-muted">·</span>
               {r.leader?.symbol ? (
                 <button
                   onClick={(e) => { e.stopPropagation(); onStockClick?.(r.leader!.symbol!, r.leader!.name ?? undefined) }}
-                  className="truncate text-[10px] font-medium text-secondary hover:text-accent cursor-pointer transition-colors"
+                  className="truncate text-[0.625rem] font-medium text-secondary hover:text-accent cursor-pointer transition-colors"
                   title={r.leader?.symbol ?? undefined}
                 >{r.leader?.name ?? '—'}</button>
               ) : (
-                <span className="truncate text-[10px] text-muted">{r.leader?.name ?? '—'}</span>
+                <span className="truncate text-[0.625rem] text-muted">{r.leader?.name ?? '—'}</span>
               )}
               {r.leader?.symbol && (() => {
                 const board = boardTag(r.leader!.symbol!)
                 return board ? (
-                  <span className={`shrink-0 inline-flex items-center justify-center h-3 px-1 rounded text-[8px] font-bold leading-none border ${board.color}`}>
+                  <span className={`shrink-0 inline-flex items-center justify-center h-3 px-1 rounded text-[0.5rem] font-bold leading-none border ${board.color}`}>
                     {board.label}
                   </span>
                 ) : null
               })()}
             </div>
           </div>
-          <div className={`font-mono text-[10px] font-semibold ${pctClass(r.avg_pct)}`}>{fmtStockPct(r.avg_pct)}</div>
+          <div className={`font-mono text-[0.625rem] font-semibold ${pctClass(r.avg_pct)}`}>{fmtStockPct(r.avg_pct)}</div>
         </div>
       ))}
       {rows.length === 0 && <div className="rounded border border-dashed border-border py-4 text-center text-xs text-muted">暂无数据</div>}
@@ -523,10 +523,10 @@ function HotRankCard({ title, rank, configUrl, onStockClick }: {
         </div>
       ) : (
         <div className="py-4 text-center">
-          <p className="text-[11px] text-muted">未配置扩展数据源</p>
+          <p className="text-[0.6875rem] text-muted">未配置扩展数据源</p>
           <Link
             to={configUrl}
-            className="mt-1.5 inline-block text-[11px] text-accent hover:text-accent/80 transition-colors"
+            className="mt-1.5 inline-block text-[0.6875rem] text-accent hover:text-accent/80 transition-colors"
           >
             前往配置 →
           </Link>
@@ -708,7 +708,7 @@ export function Dashboard() {
           <Gauge className="h-4 w-4 text-accent" />
           <h1 className="text-base font-semibold text-foreground">市场看板</h1>
           <span
-            className="rounded-full border px-2 py-0.5 text-[10px] font-medium"
+            className="rounded-full border px-2 py-0.5 text-[0.625rem] font-medium"
             style={{
               color: scoreColor(score),
               borderColor: `${scoreColor(score)}40`,
@@ -718,7 +718,7 @@ export function Dashboard() {
             {data.emotion.label} · {score}
           </span>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-muted">
+        <div className="flex items-center gap-3 text-[0.6875rem] text-muted">
           {currentDate ? (
             <DatePicker
               value={currentDate}
@@ -735,7 +735,7 @@ export function Dashboard() {
           <button
             onClick={handleRefresh}
             disabled={manualFetching}
-            className="inline-flex items-center gap-1 rounded-btn border border-border bg-elevated px-2 py-1 text-[11px] text-secondary transition-colors hover:text-foreground disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-btn border border-border bg-elevated px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:text-foreground disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${manualFetching ? 'animate-spin' : ''}`} />重载
           </button>
@@ -744,7 +744,7 @@ export function Dashboard() {
 
       {/* 自选实时模式提示: 大盘看板为盘后数据, 仅自选股实时。避免用户误读为全市场实时。 */}
       {quoteMode === 'watchlist' && (
-        <div className="mb-1.5 flex items-start gap-2 rounded-card border border-amber-500/30 bg-amber-500/8 px-3 py-1.5 text-[11px] leading-relaxed">
+        <div className="mb-1.5 flex items-start gap-2 rounded-card border border-amber-500/30 bg-amber-500/8 px-3 py-1.5 text-[0.6875rem] leading-relaxed">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
           <div className="min-w-0 flex-1 text-secondary">
             当前为「自选实时」模式,看板展示的大盘数据为<strong className="text-foreground">盘后快照</strong>(最新有数据日),并非盘中实时;
@@ -836,7 +836,7 @@ export function Dashboard() {
 
         <aside className="min-w-0 space-y-1.5">
           <section className="rounded-card border border-border bg-surface/80 p-1.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm transition-shadow hover:shadow-[0_2px_8px_hsl(var(--border)/0.5)]">
-            <SectionTitle icon={Flame} title="涨停梯队" hint={<span className="inline-flex items-center gap-1">{`涨停 ${data.limit.limit_up}`}{isSealedDegrade && <span className="text-[9px] px-1 rounded bg-yellow-500/10 text-yellow-600 dark:text-yellow-500">{hasDepth ? '未修正' : '降级'}</span>}</span>} />
+            <SectionTitle icon={Flame} title="涨停梯队" hint={<span className="inline-flex items-center gap-1">{`涨停 ${data.limit.limit_up}`}{isSealedDegrade && <span className="text-[0.5625rem] px-1 rounded bg-yellow-500/10 text-yellow-600 dark:text-yellow-500">{hasDepth ? '未修正' : '降级'}</span>}</span>} />
             <LadderMini limit={data.limit} />
           </section>
           <section className="rounded-card border border-border bg-surface/80 p-1.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm transition-shadow hover:shadow-[0_2px_8px_hsl(var(--border)/0.5)]">
@@ -844,7 +844,7 @@ export function Dashboard() {
               <div className="flex items-center gap-1.5">
                 <BellRing className="h-3.5 w-3.5 text-accent" />
                 <h2 className="text-xs font-semibold text-foreground">监控中心</h2>
-                <span className="font-mono text-[10px] text-muted">实时信号</span>
+                <span className="font-mono text-[0.625rem] text-muted">实时信号</span>
               </div>
               <Link to="/monitor" className="inline-flex items-center justify-center h-5 w-5 rounded text-muted hover:text-accent hover:bg-accent/10 transition-colors" title="进入监控中心">
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -902,14 +902,14 @@ function FetchDataCard({
               : `将从当前数据源「${providerLabel}」拉取近 1 年全 A 股日K`}(约 5500 只),预计 1-3 分钟,期间可继续浏览其他页面。
           </p>
           {isTickflowProvider && (
-            <p className="mt-1 text-[11px] text-warning/80 leading-relaxed">
+            <p className="mt-1 text-[0.6875rem] text-warning/80 leading-relaxed">
               ⓘ 获取数据后即可进行策略定制、回测验证、选股扫描等本地分析功能。
             </p>
           )}
 
           {isFetching ? (
             <div className="mt-3">
-              <div className="flex items-center justify-between text-[11px] text-muted mb-1.5">
+              <div className="flex items-center justify-between text-[0.6875rem] text-muted mb-1.5">
                 <span className="inline-flex items-center gap-1.5">
                   <Loader2 className="h-3 w-3 animate-spin" />
                   {isStarting ? '正在启动同步任务…' : stageText}
@@ -988,7 +988,7 @@ function WelcomeFetchModal({
           同步期间可继续浏览其他页面,完成后看板自动刷新。
         </p>
         {isTickflowProvider && (
-          <div className="mt-3 rounded-btn bg-elevated/60 px-3 py-2 text-[11px] text-muted leading-relaxed">
+          <div className="mt-3 rounded-btn bg-elevated/60 px-3 py-2 text-[0.6875rem] text-muted leading-relaxed">
             ⓘ 获取数据后即可进行策略定制、回测验证等本地分析功能。
           </div>
         )}

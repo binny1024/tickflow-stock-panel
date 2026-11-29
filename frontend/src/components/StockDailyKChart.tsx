@@ -478,7 +478,7 @@ export function StockDailyKChart({
             <button
               key={ind.key}
               onClick={() => toggleIndicator(ind.key)}
-              className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
+              className={`px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
                 activeIndicators.includes(ind.key)
                   ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
                   : 'bg-elevated/60 text-muted hover:text-foreground'
@@ -491,7 +491,7 @@ export function StockDailyKChart({
             <button
               key={ind.key}
               onClick={() => toggleIndicator(ind.key)}
-              className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
+              className={`px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
                 activeIndicators.includes(ind.key)
                   ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
                   : 'bg-elevated/60 text-muted hover:text-foreground'
@@ -503,13 +503,13 @@ export function StockDailyKChart({
           <button
             onClick={() => { setTdxCfgDraft(tdxConfig); setTdxCfgOpen(true) }}
             title="内置 TDX 主图参数"
-            className="px-1.5 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors bg-elevated text-muted hover:text-accent"
+            className="px-1.5 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors bg-elevated text-muted hover:text-accent"
           >
             ⚙ TDX
           </button>
           <button
             onClick={() => { setFormulaDraft(formulaText); setFormulaOpen(true); setFormulaWarn([]) }}
-            className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
+            className={`px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
               formulaText.trim() ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60' : 'bg-elevated/60 text-muted hover:text-foreground'
             }`}
             title="粘贴通达信公式作为主图指标"
@@ -518,7 +518,7 @@ export function StockDailyKChart({
           </button>
           {activeIndicators.includes('vol') && (
             <div className="ml-0.5 flex h-5 items-center gap-1.5 border-l border-border/70 pl-2">
-              <span className="text-[10px] text-muted">量比</span>
+              <span className="text-[0.625rem] text-muted">量比</span>
               <button
                 type="button"
                 role="switch"
@@ -539,7 +539,7 @@ export function StockDailyKChart({
                 value={volumeCompare.days}
                 disabled={!volumeCompare.enabled}
                 onChange={event => updateVolumeCompare({ days: Number(event.target.value) })}
-                className="h-5 rounded border border-border bg-base px-1 text-[10px] text-secondary outline-none disabled:opacity-40"
+                className="h-5 rounded border border-border bg-base px-1 text-[0.625rem] text-secondary outline-none disabled:opacity-40"
               >
                 {Array.from({ length: 20 }, (_, index) => index + 1).map(days => (
                   <option key={days} value={days}>前{days}日均量</option>
@@ -551,7 +551,7 @@ export function StockDailyKChart({
             type="button"
             onClick={() => setShowChips(v => !v)}
             title="在K线右侧显示最新交易日的筹码分布 (换手率衰减模型)"
-            className={`px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
+            className={`px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
               showChips
                 ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
                 : 'bg-elevated/60 text-muted hover:text-foreground'
@@ -560,12 +560,12 @@ export function StockDailyKChart({
             筹码
           </button>
           <div className="flex h-5 items-center gap-1 border-l border-border/70 pl-2">
-            <span className="text-[10px] text-muted" title="在最后一根真实K线后追加示意涨停K线, 纯预测不下单">预测</span>
+            <span className="text-[0.625rem] text-muted" title="在最后一根真实K线后追加示意涨停K线, 纯预测不下单">预测</span>
             <select
               aria-label="预测涨停K线根数"
               value={predictBars}
               onChange={event => updatePredictBars(Number(event.target.value))}
-              className="h-5 rounded border border-border bg-base px-1 text-[10px] text-secondary outline-none"
+              className="h-5 rounded border border-border bg-base px-1 text-[0.625rem] text-secondary outline-none"
             >
               <option value={0}>关</option>
               {[1, 2, 3, 4, 5].map(n => (
@@ -576,7 +576,7 @@ export function StockDailyKChart({
           {showMarkerToggle && showLimitMarkers && (
             <button
               onClick={() => setShowMarkers(v => !v)}
-              className={`ml-auto px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
+              className={`ml-auto px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
                 showMarkers
                   ? 'text-[#FACC15] bg-[#FACC15]/10'
                   : 'bg-elevated text-muted hover:text-secondary'
@@ -632,11 +632,11 @@ export function StockDailyKChart({
           >
             <div className="mb-3 flex items-center gap-2">
               <span className="text-sm font-semibold text-foreground">TDX 主图 · 指标信息</span>
-              <span className="text-[10px] text-muted">参数口径与通达信一致</span>
+              <span className="text-[0.625rem] text-muted">参数口径与通达信一致</span>
               <button className="ml-auto text-xs text-muted hover:text-foreground" onClick={() => setTdxCfgOpen(false)}>✕</button>
             </div>
 
-            <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+            <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.6875rem]">
               <div className="flex items-center gap-1.5">
                 <span className="w-16 text-muted">指标类型</span>
                 <span className="rounded bg-accent/10 px-2 py-0.5 text-accent">技术</span>
@@ -651,11 +651,11 @@ export function StockDailyKChart({
             </div>
 
             <div className="mt-3 mb-1.5 flex items-center gap-2">
-              <span className="text-[11px] font-medium text-foreground">参数设置</span>
-              <span className="text-[10px] text-muted">M=通道窗口　MB=连阴上限　T=天量比　FT=回看窗口</span>
+              <span className="text-[0.6875rem] font-medium text-foreground">参数设置</span>
+              <span className="text-[0.625rem] text-muted">M=通道窗口　MB=连阴上限　T=天量比　FT=回看窗口</span>
             </div>
             <div className="overflow-hidden rounded border border-border">
-              <div className="grid grid-cols-[28px_1fr_1fr_1fr_1fr_22px] items-center gap-1 bg-elevated px-2 py-1 text-[10px] text-muted">
+              <div className="grid grid-cols-[28px_1fr_1fr_1fr_1fr_22px] items-center gap-1 bg-elevated px-2 py-1 text-[0.625rem] text-muted">
                 <span />
                 <span>参数名</span>
                 <span>最小值</span>
@@ -664,7 +664,7 @@ export function StockDailyKChart({
                 <span />
               </div>
               {tdxCfgDraft.params.map((row, idx) => (
-                <div key={row.name} className="grid grid-cols-[28px_1fr_1fr_1fr_1fr_22px] items-center gap-1 border-t border-border/60 px-2 py-1 text-[11px]">
+                <div key={row.name} className="grid grid-cols-[28px_1fr_1fr_1fr_1fr_22px] items-center gap-1 border-t border-border/60 px-2 py-1 text-[0.6875rem]">
                   <span className="text-muted">{idx + 1}</span>
                   <input
                     value={row.name}
@@ -692,7 +692,7 @@ export function StockDailyKChart({
                   <button
                     title="删除该参数"
                     onClick={() => setTdxCfgDraft(d => ({ ...d, params: d.params.filter((_, i) => i !== idx) }))}
-                    className="text-[10px] text-muted hover:text-danger"
+                    className="text-[0.625rem] text-muted hover:text-danger"
                   >
                     ✕
                   </button>
@@ -700,15 +700,15 @@ export function StockDailyKChart({
               ))}
               <button
                 onClick={() => setTdxCfgDraft(d => ({ ...d, params: [...d.params, { name: 'P', min: 0, max: 2000, value: 1 }] }))}
-                className="w-full border-t border-border/60 py-1 text-[10px] text-muted hover:text-accent"
+                className="w-full border-t border-border/60 py-1 text-[0.625rem] text-muted hover:text-accent"
               >
                 + 添加参数
               </button>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.6875rem]">
               {tdxCfgDraft.useFormula && (
-                <span className="text-[10px] text-muted">源码模式下，线的显隐由公式里的 NODRAW / 输出决定，下面勾选只管移植版画线</span>
+                <span className="text-[0.625rem] text-muted">源码模式下，线的显隐由公式里的 NODRAW / 输出决定，下面勾选只管移植版画线</span>
               )}
               {([
                 ['showMa5', 'M5 均线'],
@@ -732,9 +732,9 @@ export function StockDailyKChart({
 
             <div className="mt-3">
               <div className="mb-1 flex items-center gap-2">
-                <span className="text-[11px] font-medium text-foreground">源码编辑</span>
-                <span className="text-[10px] text-muted">后端公式引擎执行，参数按名字注入（改哪个参数都会重算）</span>
-                <label className="ml-auto flex items-center gap-1.5 cursor-pointer text-[10px] text-secondary">
+                <span className="text-[0.6875rem] font-medium text-foreground">源码编辑</span>
+                <span className="text-[0.625rem] text-muted">后端公式引擎执行，参数按名字注入（改哪个参数都会重算）</span>
+                <label className="ml-auto flex items-center gap-1.5 cursor-pointer text-[0.625rem] text-secondary">
                   <input
                     type="checkbox"
                     checked={tdxCfgDraft.useFormula}
@@ -748,28 +748,28 @@ export function StockDailyKChart({
                 value={tdxCfgDraft.formula}
                 onChange={(e) => setTdxCfgDraft(d => ({ ...d, formula: e.target.value }))}
                 spellCheck={false}
-                className="h-40 w-full resize-y rounded border border-border bg-elevated p-2 font-mono text-[11px] leading-5 text-foreground outline-none focus:border-accent"
+                className="h-40 w-full resize-y rounded border border-border bg-elevated p-2 font-mono text-[0.6875rem] leading-5 text-foreground outline-none focus:border-accent"
               />
               {(tdxQ.data?.warnings?.length ?? 0) > 0 && (
-                <div className="mt-1 space-y-0.5 text-[10px] text-warning">
+                <div className="mt-1 space-y-0.5 text-[0.625rem] text-warning">
                   {tdxQ.data?.warnings.map((w) => <div key={w}>· {w}</div>)}
                 </div>
               )}
               <button
                 onClick={() => setTdxCfgDraft(d => ({ ...d, formula: DEFAULT_TDX_MAIN_CONFIG.formula }))}
-                className="mt-1 text-[10px] text-muted hover:text-accent"
+                className="mt-1 text-[0.625rem] text-muted hover:text-accent"
               >
                 恢复官方公式
               </button>
             </div>
 
             <div className="mt-3">
-              <div className="mb-1 text-[11px] text-muted">用法注释</div>
+              <div className="mb-1 text-[0.6875rem] text-muted">用法注释</div>
               <textarea
                 value={tdxCfgDraft.note}
                 onChange={(e) => setTdxCfgDraft(d => ({ ...d, note: e.target.value }))}
                 placeholder="例如：M 为高低通道周期，MB 为连阴根数上限，T 为天量比，FT 为放量回看窗口"
-                className="h-16 w-full resize-y rounded border border-border bg-elevated p-2 text-[11px] text-foreground outline-none focus:border-accent"
+                className="h-16 w-full resize-y rounded border border-border bg-elevated p-2 text-[0.6875rem] text-foreground outline-none focus:border-accent"
               />
             </div>
 
@@ -786,7 +786,7 @@ export function StockDailyKChart({
               >
                 恢复默认
               </button>
-              <span className="ml-auto text-[10px] text-muted">参数与开关写入本地，主图按此重算</span>
+              <span className="ml-auto text-[0.625rem] text-muted">参数与开关写入本地，主图按此重算</span>
             </div>
           </div>
         </div>
@@ -803,7 +803,7 @@ export function StockDailyKChart({
           >
             <div className="mb-2 flex items-center gap-2">
               <span className="text-sm font-semibold text-foreground">公式主图 · 通达信语法</span>
-              <span className="text-[10px] text-muted">支持 MA/EMA/SMA/REF/HHV/LLV/SUM/CROSS/COUNT/IF/STD/COST/WINNER/DRAWTEXT…</span>
+              <span className="text-[0.625rem] text-muted">支持 MA/EMA/SMA/REF/HHV/LLV/SUM/CROSS/COUNT/IF/STD/COST/WINNER/DRAWTEXT…</span>
               <button className="ml-auto text-xs text-muted hover:text-foreground" onClick={() => setFormulaOpen(false)}>✕</button>
             </div>
             <textarea
@@ -811,22 +811,22 @@ export function StockDailyKChart({
               onChange={(e) => setFormulaDraft(e.target.value)}
               spellCheck={false}
               placeholder={"例如：\nM5:MA(C,5),COLORRED;\nM21:MA(C,21),COLORMAGENTA;\n高:HHV(H,30),COLORYELLOW,DOTLINE;\n低:LLV(L,30),COLORGREEN;"}
-              className="h-64 w-full resize-y rounded border border-border bg-elevated p-2 font-mono text-[12px] leading-5 text-foreground outline-none focus:border-accent"
+              className="h-64 w-full resize-y rounded border border-border bg-elevated p-2 font-mono text-[0.75rem] leading-5 text-foreground outline-none focus:border-accent"
             />
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-[10px] text-muted">参数</span>
+              <span className="text-[0.625rem] text-muted">参数</span>
               <input
                 value={formulaParams}
                 onChange={(e) => setFormulaParams(e.target.value)}
                 placeholder="N=20,M=60（公式里可直接写 MA(C,N)）"
-                className="h-6 w-56 rounded border border-border bg-elevated px-2 font-mono text-[11px] text-foreground outline-none focus:border-accent"
+                className="h-6 w-56 rounded border border-border bg-elevated px-2 font-mono text-[0.6875rem] text-foreground outline-none focus:border-accent"
               />
-              <span className="text-[10px] text-muted">名称</span>
+              <span className="text-[0.625rem] text-muted">名称</span>
               <input
                 value={formulaSaveName}
                 onChange={(e) => setFormulaSaveName(e.target.value)}
                 placeholder="保存为…"
-                className="h-6 w-32 rounded border border-border bg-elevated px-2 text-[11px] text-foreground outline-none focus:border-accent"
+                className="h-6 w-32 rounded border border-border bg-elevated px-2 text-[0.6875rem] text-foreground outline-none focus:border-accent"
               />
               <button
                 onClick={() => {
@@ -835,7 +835,7 @@ export function StockDailyKChart({
                   setFormulaLibTick(v => v + 1)
                   setFormulaSaveName('')
                 }}
-                className="h-6 rounded bg-elevated px-2 text-[10px] text-secondary hover:text-accent"
+                className="h-6 rounded bg-elevated px-2 text-[0.625rem] text-secondary hover:text-accent"
               >
                 保存到公式库
               </button>
@@ -852,7 +852,7 @@ export function StockDailyKChart({
                       key={f.id}
                       title={f.text}
                       onClick={() => { setFormulaDraft(f.text); setFormulaParams(f.params); setFormulaSaveName(f.name) }}
-                      className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] text-accent hover:bg-accent/20"
+                      className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[0.625rem] text-accent hover:bg-accent/20"
                     >
                       ★ {f.name}
                     </button>
@@ -862,7 +862,7 @@ export function StockDailyKChart({
                       key={f.id}
                       title={f.text}
                       onClick={() => { setFormulaDraft(f.text); setFormulaParams(f.params) }}
-                      className="max-w-[220px] truncate rounded-full border border-border bg-elevated px-2 py-0.5 text-[10px] text-muted hover:text-foreground"
+                      className="max-w-[220px] truncate rounded-full border border-border bg-elevated px-2 py-0.5 text-[0.625rem] text-muted hover:text-foreground"
                     >
                       最近 {i + 1}: {f.text.slice(0, 24)}
                     </button>
@@ -879,18 +879,18 @@ export function StockDailyKChart({
                 <button
                   key={label}
                   onClick={() => setFormulaDraft(text)}
-                  className="rounded bg-elevated px-2 py-0.5 text-[10px] text-muted hover:text-foreground"
+                  className="rounded bg-elevated px-2 py-0.5 text-[0.625rem] text-muted hover:text-foreground"
                 >
                   {label}
                 </button>
               ))}
-              {(formulaQ.isFetching) && <span className="text-[10px] text-muted">计算中…</span>}
+              {(formulaQ.isFetching) && <span className="text-[0.625rem] text-muted">计算中…</span>}
               {formulaQ.isError && (
-                <span className="text-[10px] text-danger">{(formulaQ.error as Error)?.message ?? '求值失败'}</span>
+                <span className="text-[0.625rem] text-danger">{(formulaQ.error as Error)?.message ?? '求值失败'}</span>
               )}
             </div>
             {formulaWarn.length > 0 && (
-              <div className="mt-1 text-[10px] text-warning">已忽略：{formulaWarn.join('；')}</div>
+              <div className="mt-1 text-[0.625rem] text-warning">已忽略：{formulaWarn.join('；')}</div>
             )}
             <div className="mt-3 flex items-center gap-2">
               <button
@@ -919,7 +919,7 @@ export function StockDailyKChart({
               >
                 清空 / 关闭公式
               </button>
-              <span className="ml-auto text-[10px] text-muted">不支持的函数会在应用后提示，其余照常计算</span>
+              <span className="ml-auto text-[0.625rem] text-muted">不支持的函数会在应用后提示，其余照常计算</span>
             </div>
           </div>
         </div>

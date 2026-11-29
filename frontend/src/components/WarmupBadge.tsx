@@ -52,7 +52,7 @@ export function WarmupBadge() {
         ref={anchorRef}
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center gap-0.5 rounded-full px-1.5 text-[10px] text-amber-500/70 transition-colors hover:bg-amber-400/10 hover:text-amber-500"
+        className="inline-flex items-center gap-0.5 rounded-full px-1.5 text-[0.625rem] text-amber-500/70 transition-colors hover:bg-amber-400/10 hover:text-amber-500"
         title="为什么开头可能没交易?"
       >
         <Info className="h-3 w-3" strokeWidth={1.5} />
@@ -75,7 +75,7 @@ export function WarmupBadge() {
                 exit={{ opacity: 0, y: -4, scale: 0.96 }}
                 transition={{ duration: 0.15 }}
                 style={{ position: 'fixed', top: pos.top, left: pos.left, width: 272 }}
-                className="z-[70] rounded-btn border border-border bg-surface p-3 text-[11px] leading-relaxed text-secondary shadow-2xl"
+                className="z-[70] rounded-btn border border-border bg-surface p-3 text-[0.6875rem] leading-relaxed text-secondary shadow-2xl"
                 onClick={e => e.stopPropagation()}
               >
                 <div className="mb-1.5 font-medium text-foreground">为什么开头几个月可能没有交易?</div>

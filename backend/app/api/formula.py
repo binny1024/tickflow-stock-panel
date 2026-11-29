@@ -260,3 +260,81 @@ def formula_import(payload: FormulaImportIn):
 
     result = formula_store.import_many(payload.items)
     return result
+
+
+# ── 批量试算 ────────────────────────────────────────────────
+
+class EvalBatchRequest(BaseModel):
+    formula: str
+    symbols: list[str]
+    days: int = 400
+    market: str = "cn"
+    asset_type: Optional[str] = None
+    params: dict[str, float] = {}
+
+
+@router.post("/eval-batch")
+def eval_formula_batch(req: EvalBatchRequest, request: Request):
+    """同一公式批量跑多只票，返回每只票各输出线的最新值（试算对比用）。"""
+    if not req.formula.strip():
+        raise HTTPException(400, "公式为空")
+    symbols = [s.strip().upper() for s in (req.symbols or []) if s and s.strip()][:60]
+    if not symbols:
+        raise HTTPException(400, "请至少填写一个标的")
+    repo = request.app.state.repo
+    end = date.today()
+    start = end - timedelta(days=max(req.days, 60) * 2)
+    rows: list[dict] = []
+    errors: list[dict] = []
+    for symbol in symbols:
+        try:
+            asset_type = req.asset_type or repo.resolve_asset_type(symbol)
+            df = repo.get_daily_asset(asset_type, symbol, start, end, market=req.market)
+            if df.is_empty():
+                errors.append({"symbol": symbol, "error": "该区间没有日线数据"})
+                continue
+            df = _with_float_shares(df.sort("date"), repo, symbol, asset_type)
+            bars, dates = _bars_from_df(df)
+            res = evaluate_formula(req.formula, bars, dates, req.params or None, code=symbol)
+            outs = {line["name"]: (line["values"][-1] if line["values"] else None) for line in res.get("lines", [])}
+            try:
+                name = repo.get_name_map([symbol]).get(symbol)
+            except Exception:  # noqa: BLE001
+                name = None
+            rows.append({
+                "symbol": symbol,
+                "name": name,
+                "date": dates[-1] if dates else None,
+                "close": bars["close"][-1] if bars.get("close") else None,
+                "outputs": outs,
+                "warnings": res.get("warnings") or [],
+            })
+        except FormulaError as e:
+            errors.append({"symbol": symbol, "error": str(e)})
+        except Exception as e:  # noqa: BLE001
+            errors.append({"symbol": symbol, "error": f"求值失败: {e}"})
+    out_names: list[str] = []
+    for r in rows:
+        for k in r["outputs"]:
+            if k not in out_names:
+                out_names.append(k)
+    return {"rows": rows, "errors": errors, "outputs": out_names}
+
+
+# ── 历史版本 ────────────────────────────────────────────────
+
+@router.get("/lib/{item_id}/versions")
+def formula_versions(item_id: str):
+    from app.services import formula_store
+
+    return {"items": formula_store.list_versions(item_id)}
+
+
+@router.post("/lib/{item_id}/restore/{version_id}")
+def formula_restore(item_id: str, version_id: str):
+    from app.services import formula_store
+
+    item = formula_store.restore_version(item_id, version_id)
+    if not item:
+        raise HTTPException(404, "版本不存在")
+    return {"item": item}

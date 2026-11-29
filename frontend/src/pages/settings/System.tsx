@@ -139,7 +139,7 @@ export function SettingsSystemPanel() {
         <div className="flex items-center justify-between gap-4 py-2">
           <div className="min-w-0">
             <div className="text-sm text-foreground">最大弹窗个数</div>
-            <div className="text-[11px] text-muted truncate">同时显示的通知数量 (1-5), 超出丢弃最旧的</div>
+            <div className="text-[0.6875rem] text-muted truncate">同时显示的通知数量 (1-5), 超出丢弃最旧的</div>
           </div>
           <select
             value={toastMax}
@@ -173,7 +173,7 @@ export function SettingsSystemPanel() {
             <Volume2 className="h-3.5 w-3.5 text-muted" />
             <div>
               <div className="text-sm text-foreground">声效选择</div>
-              <div className="text-[11px] text-muted truncate">选择提示音风格</div>
+              <div className="text-[0.6875rem] text-muted truncate">选择提示音风格</div>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -224,7 +224,7 @@ export function SettingsSystemPanel() {
             <Volume2 className="h-3.5 w-3.5 text-muted" />
             <div>
               <div className="text-sm text-foreground">语音音色</div>
-              <div className="text-[11px] text-muted truncate">
+              <div className="text-[0.6875rem] text-muted truncate">
                 {voices.length === 0
                   ? '未检测到中文语音, 将用系统默认'
                   : '默认优先 Google 中国大陆 (音质最佳)'}
@@ -270,7 +270,7 @@ export function SettingsSystemPanel() {
         <div className="flex items-center justify-between gap-4 py-2">
           <div className="min-w-0">
             <div className="text-sm text-foreground">语速</div>
-            <div className="text-[11px] text-muted truncate">0.5 慢 — 2.0 快</div>
+            <div className="text-[0.6875rem] text-muted truncate">0.5 慢 — 2.0 快</div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <input
@@ -297,7 +297,7 @@ export function SettingsSystemPanel() {
         <div className="flex items-center justify-between gap-4 py-2">
           <div className="min-w-0">
             <div className="text-sm text-foreground">刷新前端缓存</div>
-            <div className="text-[11px] text-muted truncate">
+            <div className="text-[0.6875rem] text-muted truncate">
               清除页面缓存并强制重新加载 (不影响个人配置和本地股票数据)
             </div>
           </div>
@@ -327,7 +327,7 @@ export function SettingsSystemPanel() {
         <div className="flex items-center justify-between gap-4 py-2">
           <div className="min-w-0">
             <div className="text-sm text-foreground">版本</div>
-            <div className="text-[11px] text-muted truncate">当前安装的应用版本</div>
+            <div className="text-[0.6875rem] text-muted truncate">当前安装的应用版本</div>
           </div>
           <span className="font-mono text-xs text-secondary shrink-0">
             {versionData?.version ?? '—'}
@@ -337,7 +337,7 @@ export function SettingsSystemPanel() {
         <div className="flex items-center justify-between gap-4 py-2">
           <div className="min-w-0">
             <div className="text-sm text-foreground">检查更新</div>
-            <div className="text-[11px] text-muted truncate">前往 GitHub Releases 下载最新版本</div>
+            <div className="text-[0.6875rem] text-muted truncate">前往 GitHub Releases 下载最新版本</div>
           </div>
           <a
             href="https://github.com/shy3130/tickflow-stock-panel/releases/latest"
@@ -375,7 +375,7 @@ function ToggleRow({
     <div className="flex items-center justify-between gap-4 py-2">
       <div className="min-w-0">
         <div className="text-sm text-foreground">{label}</div>
-        <div className="text-[11px] text-muted truncate">{desc}</div>
+        <div className="text-[0.6875rem] text-muted truncate">{desc}</div>
       </div>
       <button
         onClick={() => onChange(!checked)}

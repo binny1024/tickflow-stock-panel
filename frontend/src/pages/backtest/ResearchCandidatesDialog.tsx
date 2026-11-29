@@ -134,7 +134,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
         <BookmarkCheck className="h-4 w-4 text-accent" />
         <div className="min-w-0">
           <h2 id="research-candidates-title" className="text-sm font-semibold text-foreground">候选方案</h2>
-          <div className="mt-0.5 text-[11px] text-muted">仅保存研究定义、配置与指标摘要</div>
+          <div className="mt-0.5 text-[0.6875rem] text-muted">仅保存研究定义、配置与指标摘要</div>
         </div>
         <button
           type="button"
@@ -162,7 +162,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
             {label}
           </button>
         ))}
-        <span className="ml-auto text-[11px] text-muted">{visible.length} 个</span>
+        <span className="ml-auto text-[0.6875rem] text-muted">{visible.length} 个</span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -191,7 +191,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
             <div className="grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_8rem_7rem] md:items-center">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-medium ${item.kind === 'factor'
+                  <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[0.5625rem] font-medium ${item.kind === 'factor'
                     ? 'border-cyan-400/30 bg-cyan-400/10 text-cyan-400'
                     : 'border-amber-400/30 bg-amber-400/10 text-amber-400'
                   }`}>
@@ -199,7 +199,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
                   </span>
                   <span className="truncate text-sm font-medium text-foreground">{item.name}</span>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted">
                   <span>{metricSummary(item)}</span>
                   {item.data_as_of && <span>数据截至 {item.data_as_of}</span>}
                   {item.kind === 'factor' && !factorSupported && !factorColumns.isLoading && (
@@ -224,7 +224,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
                     type="button"
                     onClick={() => linking ? setLinkDraft(null) : startLink(item)}
                     disabled={!canLink || strategies.isLoading || factorColumns.isLoading}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-btn px-2 text-[11px] text-accent transition-colors hover:bg-accent/10 disabled:cursor-not-allowed disabled:text-muted disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-btn px-2 text-[0.6875rem] text-accent transition-colors hover:bg-accent/10 disabled:cursor-not-allowed disabled:text-muted disabled:opacity-50"
                     title={item.status !== 'validated' ? '验证通过后可加入策略' : factorSupported ? '加入策略评分' : '当前因子不可用于策略评分'}
                   >
                     <Link2 className="h-3.5 w-3.5" />
@@ -248,7 +248,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
             {linking && linkDraft && (
               <div className="grid gap-3 border-t border-border/60 bg-surface/45 px-4 py-3 md:grid-cols-[minmax(12rem,1fr)_9rem_8rem_auto] md:items-end">
                 <label className="block min-w-0">
-                  <span className="mb-1 block text-[10px] text-muted">目标策略</span>
+                  <span className="mb-1 block text-[0.625rem] text-muted">目标策略</span>
                   <select
                     value={linkDraft.strategyId}
                     onChange={event => setLinkDraft(current => current ? { ...current, strategyId: event.target.value } : current)}
@@ -262,14 +262,14 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
                   </select>
                 </label>
                 <div>
-                  <span className="mb-1 block text-[10px] text-muted">评分方向</span>
+                  <span className="mb-1 block text-[0.625rem] text-muted">评分方向</span>
                   <div className="grid h-8 grid-cols-2 overflow-hidden rounded-input border border-border bg-base">
                     {([['high', ArrowUp, '高值'], ['low', ArrowDown, '低值']] as const).map(([value, Icon, label]) => (
                       <button
                         key={value}
                         type="button"
                         onClick={() => setLinkDraft(current => current ? { ...current, direction: value } : current)}
-                        className={`flex items-center justify-center gap-1 text-[11px] transition-colors ${linkDraft.direction === value
+                        className={`flex items-center justify-center gap-1 text-[0.6875rem] transition-colors ${linkDraft.direction === value
                           ? value === 'high' ? 'bg-emerald-400/15 text-emerald-400' : 'bg-cyan-400/15 text-cyan-400'
                           : 'text-muted hover:bg-elevated'
                         }`}
@@ -284,7 +284,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
                 <label className="block">
-                  <span className="mb-1 flex items-center justify-between text-[10px] text-muted">
+                  <span className="mb-1 flex items-center justify-between text-[0.625rem] text-muted">
                     初始权重
                     {ic != null && <span>{ic < 0 ? 'IC<0 推荐低值' : 'IC≥0 推荐高值'}</span>}
                   </span>
@@ -302,7 +302,7 @@ export function ResearchCandidatesDialog({ onClose }: { onClose: () => void }) {
                       } : current)}
                       className="h-8 w-full rounded-input border border-border bg-base px-2 pr-7 text-xs text-foreground focus:border-accent focus:outline-none"
                     />
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted">%</span>
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[0.625rem] text-muted">%</span>
                   </div>
                 </label>
                 <div className="flex items-center justify-end gap-2">

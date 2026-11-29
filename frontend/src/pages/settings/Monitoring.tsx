@@ -300,11 +300,11 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
             <div className="flex items-center justify-between gap-4 py-1">
               <div className="min-w-0">
                 <div className="text-sm text-foreground">轮询间隔</div>
-                <div className="text-[11px] text-muted">
+                <div className="text-[0.6875rem] text-muted">
                   {isWatchlistMode ? '每轮拉取自选股实时行情的时间间隔' : '每轮拉取全市场行情的时间间隔'}
                 </div>
               </div>
-              <span className="text-[11px] font-mono text-foreground shrink-0 tabular-nums">
+              <span className="text-[0.6875rem] font-mono text-foreground shrink-0 tabular-nums">
                 {intervalDraft < 1 ? intervalDraft.toFixed(1) : intervalDraft.toFixed(0)}s
               </span>
             </div>
@@ -318,7 +318,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                 onChange={(e) => setIntervalDraft(parseFloat(e.target.value))}
                 className="flex-1 h-1 accent-accent cursor-pointer"
               />
-              <span className="text-[10px] text-muted shrink-0">
+              <span className="text-[0.625rem] text-muted shrink-0">
                 {intervalDraft !== interval ? '2秒后保存' : `${minInterval}s — ${maxInterval}s`}
               </span>
             </div>
@@ -338,9 +338,9 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   <div key={symbol} className="flex items-center justify-between rounded-btn bg-base/50 border border-border px-2 py-1.5">
                     <div className="min-w-0 flex items-baseline gap-1.5">
                       <span className="text-xs font-mono text-foreground">{symbol}</span>
-                      {name && <span className="truncate text-[11px] text-secondary">{name}</span>}
+                      {name && <span className="truncate text-[0.6875rem] text-secondary">{name}</span>}
                     </div>
-                    <span className="text-[10px] text-muted shrink-0">自选页</span>
+                    <span className="text-[0.625rem] text-muted shrink-0">自选页</span>
                   </div>
                 )
               })}
@@ -351,7 +351,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
             </div>
           )}
           <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="text-[10px] text-muted">当前 {watchlistSymbols.length}/5 只</span>
+            <span className="text-[0.625rem] text-muted">当前 {watchlistSymbols.length}/5 只</span>
             <Link
               to="/watchlist"
               className="px-3 py-1 rounded-btn bg-elevated text-secondary text-xs font-medium hover:text-foreground transition-colors"
@@ -393,11 +393,11 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
             <div className="flex items-center justify-between gap-4 py-1">
               <div className="min-w-0">
                 <div className="text-sm text-foreground">刷新间隔</div>
-                <div className="text-[11px] text-muted">
+                <div className="text-[0.6875rem] text-muted">
                   间隔越短更新越及时, 但越耗数据源配额 (rpm)
                 </div>
               </div>
-              <span className="text-[11px] font-mono text-foreground shrink-0 tabular-nums">
+              <span className="text-[0.6875rem] font-mono text-foreground shrink-0 tabular-nums">
                 {intradayIntervalDraft}s
               </span>
             </div>
@@ -411,7 +411,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                 onChange={(e) => setIntradayIntervalDraft(parseInt(e.target.value, 10))}
                 className="flex-1 h-1 accent-accent cursor-pointer"
               />
-              <span className="text-[10px] text-muted shrink-0">
+              <span className="text-[0.625rem] text-muted shrink-0">
                 {intradayIntervalDraft !== intradayInterval ? '2秒后保存' : '3s — 60s'}
               </span>
             </div>
@@ -461,7 +461,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
             <button
               onClick={() => runFix.mutate()}
               disabled={runFix.isPending}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px]
+              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[0.6875rem]
                          bg-accent/15 text-accent hover:bg-accent/25 transition-colors
                          disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -483,7 +483,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                 onChange={toggleLimitLadderMonitor}
               />
               <div className="mt-4 pt-3 border-t border-border">
-                <div className="text-[10px] uppercase tracking-widest text-muted mb-3">
+                <div className="text-[0.625rem] uppercase tracking-widest text-muted mb-3">
                   五档盘口配置
                 </div>
                 <DepthConfigContent disabled={!limitLadderMonitor} />
@@ -520,12 +520,12 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   title="作为新建规则的默认推送渠道"
                   className="h-3 w-3 accent-accent cursor-pointer"
                 />
-                <span className="text-[11px] font-medium text-foreground">飞书</span>
-                <span className="text-[9px] text-muted">群推送 Webhook</span>
+                <span className="text-[0.6875rem] font-medium text-foreground">飞书</span>
+                <span className="text-[0.5625rem] text-muted">群推送 Webhook</span>
                 {webhookDefaultChannels.includes('feishu') && (
-                  <span className="rounded bg-accent/15 px-1 py-px text-[9px] text-accent">默认</span>
+                  <span className="rounded bg-accent/15 px-1 py-px text-[0.5625rem] text-accent">默认</span>
                 )}
-                <span className={`ml-auto text-[9px] ${feishuWebhookUrl ? 'text-emerald-500' : 'text-warning'}`}>
+                <span className={`ml-auto text-[0.5625rem] ${feishuWebhookUrl ? 'text-emerald-500' : 'text-warning'}`}>
                   {feishuWebhookUrl ? '已配置' : '未配置'}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${channelOpen ? 'rotate-180' : ''}`} />
@@ -535,7 +535,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
               {channelOpen && (
                 <div className="border-t border-border/60 bg-base/30 p-3">
                   <label className="block space-y-1.5">
-                    <span className="text-[11px] text-muted">Webhook 地址</span>
+                    <span className="text-[0.6875rem] text-muted">Webhook 地址</span>
                     <input
                       value={feishuDraft}
                       onChange={e => setFeishuDraft(e.target.value)}
@@ -545,7 +545,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   </label>
 
                   <label className="block mt-2 space-y-1.5">
-                    <span className="text-[11px] text-muted">签名密钥 (可选 · 启用签名校验时填)</span>
+                    <span className="text-[0.6875rem] text-muted">签名密钥 (可选 · 启用签名校验时填)</span>
                     <input
                       type="password"
                       value={feishuSecretDraft}
@@ -556,7 +556,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   </label>
 
                   {feishuError && (
-                    <div className="mt-2 text-[11px] text-danger">{feishuError}</div>
+                    <div className="mt-2 text-[0.6875rem] text-danger">{feishuError}</div>
                   )}
 
                   <div className="mt-2 flex items-center gap-2">
@@ -568,11 +568,11 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                       {saveFeishuWebhook.isPending ? '保存中…' : '保存'}
                     </button>
                     {feishuWebhookUrl && (
-                      <span className="text-[10px] text-emerald-500">● 已配置</span>
+                      <span className="text-[0.625rem] text-emerald-500">● 已配置</span>
                     )}
                   </div>
 
-                  <details className="mt-3 text-[10px] text-muted">
+                  <details className="mt-3 text-[0.625rem] text-muted">
                     <summary className="cursor-pointer hover:text-secondary">如何获取飞书 Webhook 地址?</summary>
                     <ol className="mt-1.5 space-y-1 pl-4 list-decimal leading-relaxed">
                       <li>打开飞书,进入目标群聊 → 群设置 → <b>群推送 Webhook</b></li>
@@ -606,12 +606,12 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   title="作为新建规则的默认推送渠道"
                   className="h-3 w-3 accent-accent cursor-pointer"
                 />
-                <span className="text-[11px] font-medium text-foreground">企业微信</span>
-                <span className="text-[9px] text-muted">群推送 Webhook</span>
+                <span className="text-[0.6875rem] font-medium text-foreground">企业微信</span>
+                <span className="text-[0.5625rem] text-muted">群推送 Webhook</span>
                 {webhookDefaultChannels.includes('wecom') && (
-                  <span className="rounded bg-accent/15 px-1 py-px text-[9px] text-accent">默认</span>
+                  <span className="rounded bg-accent/15 px-1 py-px text-[0.5625rem] text-accent">默认</span>
                 )}
-                <span className={`ml-auto text-[9px] ${wecomWebhookUrl ? 'text-emerald-500' : 'text-warning'}`}>
+                <span className={`ml-auto text-[0.5625rem] ${wecomWebhookUrl ? 'text-emerald-500' : 'text-warning'}`}>
                   {wecomWebhookUrl ? '已配置' : '未配置'}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${wecomOpen ? 'rotate-180' : ''}`} />
@@ -620,7 +620,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
               {wecomOpen && (
                 <div className="border-t border-border/60 bg-base/30 p-3">
                   <label className="block space-y-1.5">
-                    <span className="text-[11px] text-muted">Webhook 地址 或 Key</span>
+                    <span className="text-[0.6875rem] text-muted">Webhook 地址 或 Key</span>
                     <input
                       value={wecomDraft}
                       onChange={e => setWecomDraft(e.target.value)}
@@ -630,7 +630,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   </label>
 
                   {wecomError && (
-                    <div className="mt-2 text-[11px] text-danger">{wecomError}</div>
+                    <div className="mt-2 text-[0.6875rem] text-danger">{wecomError}</div>
                   )}
 
                   <div className="mt-2 flex items-center gap-2">
@@ -642,11 +642,11 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                       {saveWecomWebhook.isPending ? '保存中…' : '保存'}
                     </button>
                     {wecomWebhookUrl && (
-                      <span className="text-[10px] text-emerald-500">● 已配置</span>
+                      <span className="text-[0.625rem] text-emerald-500">● 已配置</span>
                     )}
                   </div>
 
-                  <details className="mt-3 text-[10px] text-muted">
+                  <details className="mt-3 text-[0.625rem] text-muted">
                     <summary className="cursor-pointer hover:text-secondary">如何获取企业微信 Webhook 地址?</summary>
                     <ol className="mt-1.5 space-y-1 pl-4 list-decimal leading-relaxed">
                       <li>打开企业微信,进入目标群聊 → 右上角「...」→ <b>群推送 Webhook</b></li>
@@ -681,9 +681,9 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   title="开启后建立长连接保活, 关闭则断开"
                   className="h-3 w-3 accent-accent cursor-pointer disabled:opacity-40"
                 />
-                <span className="text-[11px] font-medium text-foreground">企业微信</span>
-                <span className="text-[9px] text-muted">智能机器人</span>
-                <span className={`ml-auto text-[9px] ${wecomBotId ? (botStatus?.connected ? 'text-emerald-500' : 'text-warning') : 'text-muted'}`}>
+                <span className="text-[0.6875rem] font-medium text-foreground">企业微信</span>
+                <span className="text-[0.5625rem] text-muted">智能机器人</span>
+                <span className={`ml-auto text-[0.5625rem] ${wecomBotId ? (botStatus?.connected ? 'text-emerald-500' : 'text-warning') : 'text-muted'}`}>
                   {wecomBotId ? (botStatus?.connected ? '已连接' : (wecomBotEnabled ? '连接中' : '已配置')) : '未配置'}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${botOpen ? 'rotate-180' : ''}`} />
@@ -691,12 +691,12 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
 
               {botOpen && (
                 <div className="border-t border-border/60 bg-base/30 p-3">
-                  <p className="mb-2.5 text-[10px] text-muted leading-relaxed">
+                  <p className="mb-2.5 text-[0.625rem] text-muted leading-relaxed">
                     勾选卡片左侧开关可启用长连接保活(开启后后端持续保持与企业微信的
                     WebSocket 连接)。保存凭证后需勾选才会连接, 取消勾选则立即断开。
                   </p>
                   <label className="block space-y-1.5">
-                    <span className="text-[11px] text-muted">BotID</span>
+                    <span className="text-[0.6875rem] text-muted">BotID</span>
                     <input
                       value={botIdDraft}
                       onChange={e => setBotIdDraft(e.target.value)}
@@ -706,7 +706,7 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   </label>
 
                   <label className="block mt-2 space-y-1.5">
-                    <span className="text-[11px] text-muted">Secret (长连接专用密钥)</span>
+                    <span className="text-[0.6875rem] text-muted">Secret (长连接专用密钥)</span>
                     <input
                       type="password"
                       value={botSecretDraft}
@@ -717,11 +717,11 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                   </label>
 
                   {botError && (
-                    <div className="mt-2 text-[11px] text-danger">{botError}</div>
+                    <div className="mt-2 text-[0.6875rem] text-danger">{botError}</div>
                   )}
 
                   {botStatus?.last_error && !botError && (
-                    <div className="mt-2 text-[11px] text-warning">连接异常: {botStatus.last_error}</div>
+                    <div className="mt-2 text-[0.6875rem] text-warning">连接异常: {botStatus.last_error}</div>
                   )}
 
                   <div className="mt-2 flex items-center gap-2">
@@ -733,11 +733,11 @@ export function SettingsMonitoringPanel({ highlight }: { highlight?: string } = 
                       {saveWecomBot.isPending ? '保存中…' : '保存并连接'}
                     </button>
                     {wecomBotId && (
-                      <span className="text-[10px] text-emerald-500">● 已配置</span>
+                      <span className="text-[0.625rem] text-emerald-500">● 已配置</span>
                     )}
                   </div>
 
-                  <details className="mt-3 text-[10px] text-muted">
+                  <details className="mt-3 text-[0.625rem] text-muted">
                     <summary className="cursor-pointer hover:text-secondary">如何获取 BotID 和 Secret?</summary>
                     <ol className="mt-1.5 space-y-1 pl-4 list-decimal leading-relaxed">
                       <li>登录<b>企业微信管理后台</b> → 应用管理 → <b>智能机器人</b> → 创建机器人</li>
@@ -791,7 +791,7 @@ function ToggleRow({
         {Icon && <Icon className="h-3.5 w-3.5 text-secondary shrink-0 mt-0.5" />}
         <div className="min-w-0">
           <div className="text-sm text-foreground">{label}</div>
-          <div className="text-[11px] text-muted truncate">{desc}</div>
+          <div className="text-[0.6875rem] text-muted truncate">{desc}</div>
         </div>
       </div>
       <button
@@ -830,7 +830,7 @@ function Card({ icon: Icon, title, badge, right, children }: CardProps) {
           <Icon className="h-4 w-4 text-secondary" />
           <h2 className="text-sm font-medium text-foreground">{title}</h2>
           {badge && (
-            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-elevated text-muted">
+            <span className="px-1.5 py-0.5 text-[0.625rem] font-mono rounded bg-elevated text-muted">
               {badge}
             </span>
           )}

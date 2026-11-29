@@ -93,7 +93,7 @@ export function StockIntradayChart({
             // 数据源确认无此日分钟数据 (停牌/复牌延迟等): 静态提示 + 保留重试
             <div className="flex flex-col items-center justify-center h-full gap-2 px-4 text-center">
               <div className="text-xs text-muted">该日暂无免费分时数据</div>
-              <div className="text-[11px] text-muted/80">
+              <div className="text-[0.6875rem] text-muted/80">
                 免费源只覆盖最近 5 个交易日；更早的日期需要本地已同步分钟K（TickFlow Pro+）
               </div>
             </div>

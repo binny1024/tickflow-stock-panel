@@ -126,7 +126,7 @@ export function ExtDataPullPanel({ config, onSaved }: {
     <div className="space-y-3">
       {/* ===== 分区 ①: 请求配置 ===== */}
       <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-secondary">
+        <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-secondary">
           <Settings2 className="h-3 w-3 text-muted" />
           <span>请求配置</span>
         </div>
@@ -134,7 +134,7 @@ export function ExtDataPullPanel({ config, onSaved }: {
         <div className="flex gap-1.5">
           <select
             value={method} onChange={e => setMethod(e.target.value)}
-            className="shrink-0 rounded-btn border border-border bg-elevated px-2 py-1.5 text-[11px] text-foreground"
+            className="shrink-0 rounded-btn border border-border bg-elevated px-2 py-1.5 text-[0.6875rem] text-foreground"
           >
             <option value="GET">GET</option>
             <option value="POST">POST</option>
@@ -142,74 +142,74 @@ export function ExtDataPullPanel({ config, onSaved }: {
           <input
             value={url} onChange={e => setUrl(e.target.value)}
             placeholder="https://api.example.com/data"
-            className="flex-1 min-w-0 rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[11px] font-mono text-foreground placeholder:text-muted/50"
+            className="flex-1 min-w-0 rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[0.6875rem] font-mono text-foreground placeholder:text-muted/50"
           />
         </div>
 
         <div>
-          <div className="text-[10px] text-muted mb-1">Headers (JSON，可选)</div>
+          <div className="text-[0.625rem] text-muted mb-1">Headers (JSON，可选)</div>
           <textarea
             value={headerStr} onChange={e => setHeaderStr(e.target.value)}
             placeholder='{"Authorization": "Bearer xxx"}'
             rows={2}
-            className="w-full rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted/40 resize-none"
+            className="w-full rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40 resize-none"
           />
         </div>
 
         {method === 'POST' && (
           <div>
-            <div className="text-[10px] text-muted mb-1">请求体 (JSON，可选)</div>
+            <div className="text-[0.625rem] text-muted mb-1">请求体 (JSON，可选)</div>
             <textarea
               value={body} onChange={e => setBody(e.target.value)}
               placeholder='{"page": 1}'
               rows={2}
-              className="w-full rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted/40 resize-none"
+              className="w-full rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40 resize-none"
             />
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <div className="text-[10px] text-muted mb-1">响应数据路径</div>
+            <div className="text-[0.625rem] text-muted mb-1">响应数据路径</div>
             <input
               value={responsePath} onChange={e => setResponsePath(e.target.value)}
               placeholder="data.list"
-              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted/40"
+              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40"
             />
           </div>
           <div>
-            <div className="text-[10px] text-muted mb-1">调度间隔 (分钟)</div>
+            <div className="text-[0.625rem] text-muted mb-1">调度间隔 (分钟)</div>
             <input
               type="number" min={1} value={schedule} onChange={e => setSchedule(Number(e.target.value))}
-              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[10px] font-mono text-foreground"
+              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[0.625rem] font-mono text-foreground"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <div className="text-[10px] text-muted mb-1">拉取起始时间 (留空=不限)</div>
+            <div className="text-[0.625rem] text-muted mb-1">拉取起始时间 (留空=不限)</div>
             <input
               type="time" value={timeWindowStart} onChange={e => setTimeWindowStart(e.target.value)}
-              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[10px] font-mono text-foreground"
+              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[0.625rem] font-mono text-foreground"
             />
           </div>
           <div>
-            <div className="text-[10px] text-muted mb-1">拉取结束时间 (留空=不限)</div>
+            <div className="text-[0.625rem] text-muted mb-1">拉取结束时间 (留空=不限)</div>
             <input
               type="time" value={timeWindowEnd} onChange={e => setTimeWindowEnd(e.target.value)}
-              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[10px] font-mono text-foreground"
+              className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 text-[0.625rem] font-mono text-foreground"
             />
           </div>
         </div>
 
         <div>
-          <div className="text-[10px] text-muted mb-1">字段映射 (外部名 → 内部名，JSON，可选)</div>
+          <div className="text-[0.625rem] text-muted mb-1">字段映射 (外部名 → 内部名，JSON，可选)</div>
           <textarea
             value={fieldMapStr} onChange={e => setFieldMapStr(e.target.value)}
             placeholder='{"code": "symbol", "val": "score"}'
             rows={2}
-            className="w-full rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted/40 resize-none"
+            className="w-full rounded-btn border border-border bg-elevated px-2.5 py-1.5 text-[0.625rem] font-mono text-foreground placeholder:text-muted/40 resize-none"
           />
         </div>
       </div>
@@ -217,7 +217,7 @@ export function ExtDataPullPanel({ config, onSaved }: {
       {/* ===== 分区 ②: 定时拉取状态 ===== */}
       <div className="rounded-card border border-border/60 bg-elevated/30 p-2.5 space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-secondary">
+          <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-secondary">
             <Clock className="h-3 w-3 text-muted" />
             <span>定时拉取</span>
           </div>
@@ -241,7 +241,7 @@ export function ExtDataPullPanel({ config, onSaved }: {
         </div>
 
         {/* 状态文案 */}
-        <div className="text-[10px] leading-relaxed">
+        <div className="text-[0.625rem] leading-relaxed">
           {enabled ? (
             <div className="space-y-0.5">
               <div className="flex items-center gap-1 text-accent">
@@ -269,11 +269,11 @@ export function ExtDataPullPanel({ config, onSaved }: {
               <AlertCircle className="h-3 w-3 text-danger shrink-0 mt-px" />
             )}
             <div className="min-w-0 flex-1">
-              <div className={`text-[10px] font-medium ${pull.last_status === 'success' ? 'text-emerald-500' : 'text-danger'}`}>
+              <div className={`text-[0.625rem] font-medium ${pull.last_status === 'success' ? 'text-emerald-500' : 'text-danger'}`}>
                 {pull.last_message || (pull.last_status === 'success' ? '成功' : '失败')}
               </div>
               {fmtTime(pull.last_run) && (
-                <div className="text-[9px] text-muted">{fmtTime(pull.last_run)}</div>
+                <div className="text-[0.5625rem] text-muted">{fmtTime(pull.last_run)}</div>
               )}
             </div>
           </div>
@@ -312,7 +312,7 @@ export function ExtDataPullPanel({ config, onSaved }: {
 
       {/* ===== 结果展示 ===== */}
       {runResult && (
-        <div className="rounded-card border border-emerald-500/30 bg-emerald-500/[0.06] p-2.5 flex items-center justify-between text-[10px]">
+        <div className="rounded-card border border-emerald-500/30 bg-emerald-500/[0.06] p-2.5 flex items-center justify-between text-[0.625rem]">
           <span className="text-emerald-500 font-medium flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3" />拉取成功
           </span>
@@ -322,15 +322,15 @@ export function ExtDataPullPanel({ config, onSaved }: {
 
       {testResult && (
         <div className="rounded-card border border-accent/30 bg-accent/[0.04] p-2.5 space-y-1.5">
-          <div className="flex items-center justify-between text-[10px]">
+          <div className="flex items-center justify-between text-[0.625rem]">
             <span className="text-accent font-medium">测试成功</span>
             <span className="text-secondary">{testResult.total_rows} 行</span>
           </div>
           {!testResult.has_symbol && (
-            <div className="text-[10px] text-amber-500">数据缺少 symbol 字段，请配置字段映射</div>
+            <div className="text-[0.625rem] text-amber-500">数据缺少 symbol 字段，请配置字段映射</div>
           )}
           {testResult.preview.length > 0 && (
-            <pre className="text-[9px] font-mono text-muted bg-elevated rounded px-2 py-1.5 overflow-x-auto max-h-32">
+            <pre className="text-[0.5625rem] font-mono text-muted bg-elevated rounded px-2 py-1.5 overflow-x-auto max-h-32">
               {JSON.stringify(testResult.preview, null, 2)}
             </pre>
           )}
@@ -338,7 +338,7 @@ export function ExtDataPullPanel({ config, onSaved }: {
       )}
 
       {error && (
-        <div className="text-[10px] text-danger text-center bg-danger/[0.06] rounded-btn py-1.5">
+        <div className="text-[0.625rem] text-danger text-center bg-danger/[0.06] rounded-btn py-1.5">
           {error}
         </div>
       )}

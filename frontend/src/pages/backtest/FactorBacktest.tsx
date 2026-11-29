@@ -33,7 +33,7 @@ function StatCard({ label, value, highlight }: {
     ? 'text-bull' : highlight === 'bear' ? 'text-bear' : ''
   return (
     <div>
-      <div className="text-[11px] text-muted">{label}</div>
+      <div className="text-[0.6875rem] text-muted">{label}</div>
       <div className={`mt-1 text-lg font-mono font-semibold tracking-tight num ${colorCls}`}>
         {value ?? '—'}
       </div>
@@ -69,7 +69,7 @@ function LoadingPanel({ symbolsText }: { symbolsText: string }) {
       <div className="rounded-card border border-border bg-surface p-4">
         <div className="flex items-center justify-between">
           <div className="text-xs font-medium text-secondary">分层净值预览</div>
-          <div className="text-[11px] text-muted">等待后端返回完整结果</div>
+          <div className="text-[0.6875rem] text-muted">等待后端返回完整结果</div>
         </div>
         <div className="mt-4 h-[260px] rounded-btn border border-border bg-base/60 p-4">
           <div className="flex h-full items-end gap-2 opacity-70">
@@ -182,7 +182,7 @@ export function FactorBacktest({ initialFactorName = 'momentum_20d' }: { initial
         : rangeKey === 'all'
           ? '全部历史'
           : '自定义区间'
-  const rangeButtonCls = (key: string) => `rounded-btn px-2 py-1 text-[11px] font-medium transition-colors ${rangeKey === key
+  const rangeButtonCls = (key: string) => `rounded-btn px-2 py-1 text-[0.6875rem] font-medium transition-colors ${rangeKey === key
     ? 'bg-accent/15 text-accent'
     : 'text-muted hover:bg-elevated/70 hover:text-secondary'
   }`
@@ -193,7 +193,7 @@ export function FactorBacktest({ initialFactorName = 'momentum_20d' }: { initial
       <section className="space-y-3 border-b xl:border-b-0 xl:border-r border-border bg-base/25 px-3 py-3 xl:overflow-y-auto">
         <div className="border-b border-border/70 pb-2">
           <div className="text-xs font-semibold text-foreground">因子配置</div>
-          <div className="mt-0.5 text-[10px] leading-4 text-muted">选择因子、区间和分组方式。默认最近 3 个月。</div>
+          <div className="mt-0.5 text-[0.625rem] leading-4 text-muted">选择因子、区间和分组方式。默认最近 3 个月。</div>
         </div>
 
         <div>
@@ -212,7 +212,7 @@ export function FactorBacktest({ initialFactorName = 'momentum_20d' }: { initial
             ))}
           </select>
           {factorDesc && (
-            <p className="mt-1 text-[11px] text-muted">{factorDesc}</p>
+            <p className="mt-1 text-[0.6875rem] text-muted">{factorDesc}</p>
           )}
         </div>
 
@@ -247,14 +247,14 @@ export function FactorBacktest({ initialFactorName = 'momentum_20d' }: { initial
         <div className="rounded-btn border border-border bg-surface p-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-medium text-foreground">回测区间</div>
-            <span className="shrink-0 rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
+            <span className="shrink-0 rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-[0.625rem] font-medium text-accent">
               {rangeTitle}
             </span>
           </div>
 
           <div className="mt-2 grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[11px] text-secondary block mb-1">开始</label>
+              <label className="text-[0.6875rem] text-secondary block mb-1">开始</label>
               <DatePicker
                 value={start}
                 onChange={setStart}
@@ -266,7 +266,7 @@ export function FactorBacktest({ initialFactorName = 'momentum_20d' }: { initial
               />
             </div>
             <div>
-              <label className="text-[11px] text-secondary block mb-1">结束</label>
+              <label className="text-[0.6875rem] text-secondary block mb-1">结束</label>
               <DatePicker
                 value={end}
                 onChange={setEnd}
@@ -368,16 +368,16 @@ export function FactorBacktest({ initialFactorName = 'momentum_20d' }: { initial
                     type="button"
                     onClick={() => saveCandidate.mutate()}
                     disabled={saveCandidate.isPending}
-                    className="inline-flex items-center gap-1 rounded-btn border border-border bg-base/50 px-2 py-1 text-[11px] text-secondary transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-btn border border-border bg-base/50 px-2 py-1 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
                   >
                     <BookmarkPlus className="h-3 w-3" />
                     {saveCandidate.isPending ? '保存中' : '保存候选'}
                   </button>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-[0.6875rem] text-muted">
                     Rank IC · 日度调仓
                   </span>
                   {result.elapsed_ms > 0 && (
-                    <span className="flex items-center gap-1 text-[11px] text-muted">
+                    <span className="flex items-center gap-1 text-[0.6875rem] text-muted">
                       <Clock className="h-3 w-3" />
                       <span className="num">{result.elapsed_ms.toFixed(0)} ms</span>
                     </span>
@@ -480,7 +480,7 @@ export function FactorBacktest({ initialFactorName = 'momentum_20d' }: { initial
             )}
 
             {/* 数据概要 */}
-            <div className="flex items-center gap-4 text-[11px] text-muted">
+            <div className="flex items-center gap-4 text-[0.6875rem] text-muted">
               <span>{result.n_symbols} 只标的</span>
               <span>{result.n_dates} 个交易日</span>
               <span>run_id: {result.run_id}</span>

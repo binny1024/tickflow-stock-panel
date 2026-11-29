@@ -140,12 +140,12 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
         <div className="flex items-center justify-between border-b border-border/70 pb-2">
           <div>
             <div className="text-xs font-semibold text-foreground">筛选配置</div>
-            <div className="mt-0.5 text-[10px] text-muted">已选 {selected.length} / {allColumns.length}</div>
+            <div className="mt-0.5 text-[0.625rem] text-muted">已选 {selected.length} / {allColumns.length}</div>
           </div>
           <button
             type="button"
             onClick={() => setSelected(allSelected ? [] : allColumns.map(item => item.id))}
-            className="rounded-btn px-2 py-1 text-[10px] text-accent transition-colors hover:bg-accent/10"
+            className="rounded-btn px-2 py-1 text-[0.625rem] text-accent transition-colors hover:bg-accent/10"
           >
             {allSelected ? '清空' : '全选'}
           </button>
@@ -157,18 +157,18 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
             return (
               <div key={group} className="border-b border-border/50 pb-2 last:border-b-0">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-secondary">{group}</span>
+                  <span className="text-[0.6875rem] font-medium text-secondary">{group}</span>
                   <button
                     type="button"
                     onClick={() => toggleGroup(items)}
-                    className="text-[9px] text-muted transition-colors hover:text-accent"
+                    className="text-[0.5625rem] text-muted transition-colors hover:text-accent"
                   >
                     {groupSelected === items.length ? '取消本组' : `选择本组 ${groupSelected}/${items.length}`}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
                   {items.map(item => (
-                    <label key={item.id} className="flex min-w-0 cursor-pointer items-center gap-1.5 text-[10px] text-secondary">
+                    <label key={item.id} className="flex min-w-0 cursor-pointer items-center gap-1.5 text-[0.625rem] text-secondary">
                       <input
                         type="checkbox"
                         checked={selected.includes(item.id)}
@@ -218,7 +218,7 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
               disableEmpty
               menuLabel="选择自选分组"
               align="right"
-              triggerClassName="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-input border border-border bg-surface px-2 text-[11px] text-secondary transition-colors hover:border-accent/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              triggerClassName="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-input border border-border bg-surface px-2 text-[0.6875rem] text-secondary transition-colors hover:border-accent/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               title="从自选分组加入筛选范围"
               ariaLabel="从自选加入筛选范围"
             >
@@ -231,11 +231,11 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
         <div className="rounded-btn border border-border bg-surface p-2.5">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="mb-1 block text-[11px] text-secondary">开始</label>
+              <label className="mb-1 block text-[0.6875rem] text-secondary">开始</label>
               <DatePicker value={start} onChange={setStart} max={end || undefined} className="w-full" buttonClassName="w-full justify-start" align="left" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-secondary">结束</label>
+              <label className="mb-1 block text-[0.6875rem] text-secondary">结束</label>
               <DatePicker value={end} onChange={setEnd} min={start || undefined} className="w-full" buttonClassName="w-full justify-start" />
             </div>
           </div>
@@ -245,7 +245,7 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
                 key={months}
                 type="button"
                 onClick={() => { setStart(monthsAgo(months)); setEnd(TODAY) }}
-                className="flex-1 rounded-btn px-2 py-1 text-[10px] text-muted transition-colors hover:bg-elevated hover:text-secondary"
+                className="flex-1 rounded-btn px-2 py-1 text-[0.625rem] text-muted transition-colors hover:bg-elevated hover:text-secondary"
               >
                 {months === 12 ? '1年' : `${months}个月`}
               </button>
@@ -255,7 +255,7 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
 
         <div className="grid grid-cols-3 gap-2">
           <label className="block">
-            <span className="mb-1 block text-[10px] text-muted">调仓</span>
+            <span className="mb-1 block text-[0.625rem] text-muted">调仓</span>
             <select value={rebalance} onChange={event => setRebalance(event.target.value as typeof rebalance)} className={INPUT_CLS}>
               <option value="daily">日度</option>
               <option value="weekly">周度</option>
@@ -263,7 +263,7 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[10px] text-muted">分组</span>
+            <span className="mb-1 block text-[0.625rem] text-muted">分组</span>
             <select value={nGroups} onChange={event => setNGroups(Number(event.target.value))} className={INPUT_CLS}>
               <option value={3}>3组</option>
               <option value={5}>5组</option>
@@ -271,7 +271,7 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[10px] text-muted">佣金/万</span>
+            <span className="mb-1 block text-[0.625rem] text-muted">佣金/万</span>
             <input type="number" value={fees} onChange={event => setFees(event.target.value)} className={INPUT_CLS} />
           </label>
         </div>
@@ -310,14 +310,14 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
             <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
               <div>
                 <div className="text-sm font-medium text-foreground">筛选结果</div>
-                <div className="mt-0.5 flex items-center gap-3 text-[10px] text-muted">
+                <div className="mt-0.5 flex items-center gap-3 text-[0.625rem] text-muted">
                   <span>{run.data.results.length} 个因子</span>
                   <span>{run.data.n_symbols} 只标的</span>
                   <span>{run.data.n_dates} 个交易日</span>
                   <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{run.data.elapsed_ms.toFixed(0)} ms</span>
                 </div>
               </div>
-              <label className="ml-auto flex items-center gap-2 text-[11px] text-muted">
+              <label className="ml-auto flex items-center gap-2 text-[0.6875rem] text-muted">
                 排序
                 <select value={sortKey} onChange={event => setSortKey(event.target.value as SortKey)} className="h-8 rounded-input border border-border bg-surface px-2 text-xs text-secondary focus:border-accent focus:outline-none">
                   <option value="ic">|IC|</option>
@@ -328,7 +328,7 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-xs">
-                <thead className="sticky top-0 bg-elevated text-left text-[11px] text-secondary">
+                <thead className="sticky top-0 bg-elevated text-left text-[0.6875rem] text-secondary">
                   <tr>
                     <th className="w-12 px-3 py-2.5 text-center font-medium">排名</th>
                     <th className="px-3 py-2.5 font-medium">因子</th>
@@ -346,8 +346,8 @@ function BatchDiscovery({ onInspect }: { onInspect: (factorName: string) => void
                       <td className="px-3 py-3 text-center font-mono text-muted">{index + 1}</td>
                       <td className="px-3 py-3">
                         <div className="font-medium text-foreground">{item.label}</div>
-                        <div className="mt-0.5 text-[10px] text-muted">{item.group} · {item.factor_name}</div>
-                        {item.error && <div className="mt-1 text-[10px] text-danger">{item.error}</div>}
+                        <div className="mt-0.5 text-[0.625rem] text-muted">{item.group} · {item.factor_name}</div>
+                        {item.error && <div className="mt-1 text-[0.625rem] text-danger">{item.error}</div>}
                       </td>
                       <td className={`px-3 py-3 text-right font-mono ${priceColorClass(item.ic_mean)}`}>{item.ic_mean == null ? '—' : fmtPct(item.ic_mean)}</td>
                       <td className="px-3 py-3 text-right font-mono text-foreground">{item.ir == null ? '—' : item.ir.toFixed(2)}</td>

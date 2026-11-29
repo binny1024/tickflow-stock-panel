@@ -165,7 +165,7 @@ export function CompositeStrategyDialog({ open, onClose, onSavedId, editStrategy
               <span className="text-sm font-semibold text-foreground">
                 {isEdit ? '编辑叠加策略' : '创建叠加策略'}
               </span>
-              <span className="text-[10px] text-muted/60">
+              <span className="text-[0.625rem] text-muted/60">
                 引用多个子策略, 合并选股与回测信号
               </span>
               <button onClick={onClose} className="ml-auto text-muted hover:text-foreground">
@@ -184,7 +184,7 @@ export function CompositeStrategyDialog({ open, onClose, onSavedId, editStrategy
                     readOnly
                     disabled
                     placeholder="composite_..."
-                    className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 font-mono text-[11px] text-muted cursor-not-allowed"
+                    className="w-full rounded-btn border border-border bg-elevated px-2 py-1.5 font-mono text-[0.6875rem] text-muted cursor-not-allowed"
                   />
                 </div>
                 <div>
@@ -239,7 +239,7 @@ export function CompositeStrategyDialog({ open, onClose, onSavedId, editStrategy
                   <label className="text-xs font-medium text-foreground">
                     子策略（{children.length}）
                   </label>
-                  <span className="text-[10px] text-muted flex items-center gap-1.5">
+                  <span className="text-[0.625rem] text-muted flex items-center gap-1.5">
                     权重总和: {totalWeight.toFixed(2)}
                     {totalWeight > 0 && Math.abs(totalWeight - 1) > 0.001 && (
                       <button onClick={normalizeWeights} className="text-teal-400 hover:text-teal-300 underline underline-offset-2">归一</button>
@@ -258,7 +258,7 @@ export function CompositeStrategyDialog({ open, onClose, onSavedId, editStrategy
                       <div key={c.strategy_id} className="flex items-center gap-2 rounded-btn border border-border bg-elevated px-2 py-1.5">
                         <span className="flex-1 truncate text-xs text-foreground">{s?.name ?? c.strategy_id}</span>
                         {s?.source && (
-                          <span className={`rounded border px-1 text-[8px] ${BADGE_CLS[s.source] ?? ''}`}>
+                          <span className={`rounded border px-1 text-[0.5rem] ${BADGE_CLS[s.source] ?? ''}`}>
                             {SRC_MAP[s.source] ?? s.source}
                           </span>
                         )}
@@ -268,7 +268,7 @@ export function CompositeStrategyDialog({ open, onClose, onSavedId, editStrategy
                           min={0}
                           value={c.weight}
                           onChange={e => updateWeight(c.strategy_id, parseFloat(e.target.value) || 0)}
-                          className="w-16 rounded border border-border bg-base px-1.5 py-0.5 text-[11px] text-foreground"
+                          className="w-16 rounded border border-border bg-base px-1.5 py-0.5 text-[0.6875rem] text-foreground"
                         />
                         <button onClick={() => removeChild(c.strategy_id)} className="text-danger/60 hover:text-danger">
                           <X className="h-3 w-3" />
@@ -309,11 +309,11 @@ export function CompositeStrategyDialog({ open, onClose, onSavedId, editStrategy
                       <Plus className="h-3 w-3 shrink-0 text-teal-400" />
                       <span className="flex-1 truncate">{s.name}</span>
                       {s.source && (
-                        <span className={`rounded border px-1 text-[8px] ${BADGE_CLS[s.source] ?? ''}`}>
+                        <span className={`rounded border px-1 text-[0.5rem] ${BADGE_CLS[s.source] ?? ''}`}>
                           {SRC_MAP[s.source] ?? s.source}
                         </span>
                       )}
-                      <span className="font-mono text-[9px] text-muted/50">{s.id}</span>
+                      <span className="font-mono text-[0.5625rem] text-muted/50">{s.id}</span>
                     </button>
                   ))}
                 </div>

@@ -158,7 +158,7 @@ export function StockMultiDayIntradayChart({
   return (
     <div style={{ height }}>
       {(showCoverage || (syncMinute.isPending && !isIndex)) && (
-        <div className="flex h-8 items-center justify-between gap-3 border-b border-border/60 bg-elevated/40 px-3 text-[11px]">
+        <div className="flex h-8 items-center justify-between gap-3 border-b border-border/60 bg-elevated/40 px-3 text-[0.6875rem]">
           {syncMinute.isPending ? (
             <span className="truncate text-accent flex items-center gap-1.5">
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -191,7 +191,7 @@ export function StockMultiDayIntradayChart({
         priceLines={priceLines}
       />
       {syncMinute.isError && (
-        <div className="px-3 pt-1 text-center text-[11px] text-danger">{errorMessage(syncMinute.error)}</div>
+        <div className="px-3 pt-1 text-center text-[0.6875rem] text-danger">{errorMessage(syncMinute.error)}</div>
       )}
     </div>
   )

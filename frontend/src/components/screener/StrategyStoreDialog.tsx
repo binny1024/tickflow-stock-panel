@@ -57,7 +57,7 @@ export function StrategyStoreDialog({ open, onClose }: Props) {
                 敬请期待。
               </p>
 
-              <div className="mt-6 flex items-center gap-4 text-[11px] text-muted">
+              <div className="mt-6 flex items-center gap-4 text-[0.6875rem] text-muted">
                 <span className="flex items-center gap-1">
                   <Download className="h-3.5 w-3.5" />
                   一键下载

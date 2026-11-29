@@ -28,7 +28,7 @@ export function HistoryRow({ job, onClick }: { job: any; onClick: () => void }) 
         <Icon className={`h-4 w-4 shrink-0 ${statusIcon.color} ${(statusIcon as any).spinning ? 'animate-spin' : ''}`} />
         <div className="min-w-0">
           <div className="font-mono text-xs text-foreground">{job.id}</div>
-          <div className="text-[11px] text-muted">
+          <div className="text-[0.6875rem] text-muted">
             {job.started_at ? new Date(job.started_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}
             {' · '}
             {job.duration_s != null ? formatDuration(job.duration_s) : '...'}

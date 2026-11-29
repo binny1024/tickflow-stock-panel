@@ -730,7 +730,7 @@ export function Data() {
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-[10px] text-muted pb-2 border-b border-border/50">
+                <div className="flex items-center gap-1.5 text-[0.625rem] text-muted pb-2 border-b border-border/50">
                   <span className="text-accent/60 font-medium">盘前</span>
                   <span>个股维表</span>
                   <span className="text-border">→</span>
@@ -742,11 +742,11 @@ export function Data() {
                     </span>
                   ))}
                 </div>
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-[0.6875rem]">
                   <span className="text-muted">时区</span>
                   <span className="font-mono text-secondary">Asia/Shanghai</span>
                 </div>
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-[0.6875rem]">
                   <div className="flex items-center gap-1">
                     <span className="text-muted">盘前 · 个股维表</span>
                     <span className="text-muted/50">·</span>
@@ -793,7 +793,7 @@ export function Data() {
                     </motion.div>
                   )}
                 </AnimatePresence>
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-[0.6875rem]">
                   <div className="flex items-center gap-1">
                     <span className="text-muted">盘后 · 全量管道</span>
                     <span className="text-muted/50">·</span>
@@ -876,7 +876,7 @@ export function Data() {
                 { label: '分钟 K',   files: s?.storage.minute_files,      size: s?.storage.minute_size_mb },
                 { label: '财务数据', files: s?.storage.financials_files,   size: s?.storage.financials_size_mb },
               ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between text-[11px]">
+                <div key={item.label} className="flex items-center justify-between text-[0.6875rem]">
                   <span className="text-muted">{item.label}</span>
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-secondary">{item.files ?? 0} 文件</span>
@@ -886,7 +886,7 @@ export function Data() {
               ))}
               {/* 扩展数据 */}
               {(extConfigs.data && (extConfigs.data.items?.length ?? 0) > 0) && (
-                <div className="flex items-center justify-between text-[11px] border-t border-border/50 pt-2 mt-1">
+                <div className="flex items-center justify-between text-[0.6875rem] border-t border-border/50 pt-2 mt-1">
                   <span className="text-muted">扩展数据</span>
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-secondary">{s?.storage.ext_data_files ?? extConfigs.data.items.length} 文件</span>
@@ -1064,7 +1064,7 @@ export function Data() {
               <div className="rounded-card border border-border bg-base/30 p-4 space-y-3">
                 <div>
                   <div className="text-sm font-medium text-foreground">指数日 K</div>
-                  <div className="text-[11px] text-muted mt-1">获取数据时会先刷新 CN_Index 维表，再向前扩展指数历史；指数不需要复权。</div>
+                  <div className="text-[0.6875rem] text-muted mt-1">获取数据时会先刷新 CN_Index 维表，再向前扩展指数历史；指数不需要复权。</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="flex items-center">
@@ -1073,7 +1073,7 @@ export function Data() {
                       disabled={!hasDailyBatchCap || !!activeJobId || syncIndexDaily.isPending}
                       className="h-6 w-6 flex items-center justify-center rounded-l-btn bg-elevated border border-border text-secondary hover:bg-border/50 disabled:opacity-30 transition-colors text-xs"
                     >−</button>
-                    <div className="h-6 w-8 flex items-center justify-center border-y border-border text-[11px] font-mono tabular-nums text-foreground bg-base">
+                    <div className="h-6 w-8 flex items-center justify-center border-y border-border text-[0.6875rem] font-mono tabular-nums text-foreground bg-base">
                       {indexExtendValue}
                     </div>
                     <button
@@ -1089,7 +1089,7 @@ export function Data() {
                         key={u}
                         onClick={() => { setIndexExtendUnit(u); if (u === 'year' && indexExtendValue > 10) setIndexExtendValue(1); if (u === 'month' && indexExtendValue > 36) setIndexExtendValue(6) }}
                         disabled={!hasDailyBatchCap || !!activeJobId || syncIndexDaily.isPending}
-                        className={`px-2 py-0.5 text-[10px] font-medium transition-colors disabled:opacity-40 ${
+                        className={`px-2 py-0.5 text-[0.625rem] font-medium transition-colors disabled:opacity-40 ${
                           indexExtendUnit === u ? 'bg-accent/15 text-accent' : 'text-secondary hover:bg-elevated'
                         }`}
                       >{u === 'month' ? '月' : '年'}</button>
@@ -1097,7 +1097,7 @@ export function Data() {
                   </div>
                 </div>
 
-                <div className="text-[10px] text-muted">
+                <div className="text-[0.625rem] text-muted">
                   预计扩展至 <span className="font-mono text-secondary">{indexTargetDateText}</span>
                   {indexEarliestDate && <span> (当前最早: <span className="font-mono text-secondary">{indexEarliestDate}</span>)</span>}
                 </div>
@@ -1106,7 +1106,7 @@ export function Data() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="text-xs font-medium text-foreground">批次大小</div>
-                      <div className="text-[10px] text-muted mt-0.5">每批同步并计算的指数数量，默认 100。</div>
+                      <div className="text-[0.625rem] text-muted mt-0.5">每批同步并计算的指数数量，默认 100。</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <input
@@ -1131,7 +1131,7 @@ export function Data() {
                       </button>
                     </div>
                   </div>
-                  <div className="text-[10px] text-muted">
+                  <div className="text-[0.625rem] text-muted">
                     当前生效: <span className="font-mono text-secondary">{indexDailyBatchSize}</span>
                   </div>
                 </div>
@@ -1194,15 +1194,15 @@ export function Data() {
                   <p className="text-xs text-secondary leading-relaxed">
                     此操作将<span className="text-danger font-medium">永久删除</span>所有已同步的本地数据，包括：
                   </p>
-                  <ul className="mt-2 text-[11px] text-muted leading-relaxed space-y-0.5">
+                  <ul className="mt-2 text-[0.6875rem] text-muted leading-relaxed space-y-0.5">
                     <li>· 个股维表、日 K、除权因子</li>
                     <li>· Enriched 指标数据、分钟 K</li>
                     <li>· 财务数据、指数、ETF</li>
                   </ul>
-                  <p className="mt-2 text-[11px] text-danger/90">
+                  <p className="mt-2 text-[0.6875rem] text-danger/90">
                     操作不可恢复，需重新执行同步才能恢复数据。
                   </p>
-                  <div className="mt-2 flex items-start gap-1.5 text-[11px] text-warning">
+                  <div className="mt-2 flex items-start gap-1.5 text-[0.6875rem] text-warning">
                     <Info className="h-3.5 w-3.5 shrink-0 mt-px text-warning" />
                     <span>此操作不会清除扩展数据，如需删除请在扩展数据设置中单独操作。</span>
                   </div>

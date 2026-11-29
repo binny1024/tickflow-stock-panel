@@ -352,7 +352,7 @@ export function SettingsAIPanel() {
           ))}
         </div>
         {selectedPreset && (
-          <div className="mt-3 rounded-btn border border-border/30 bg-base/30 px-3 py-2 text-[11px] leading-relaxed">
+          <div className="mt-3 rounded-btn border border-border/30 bg-base/30 px-3 py-2 text-[0.6875rem] leading-relaxed">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-secondary">{selectedPreset.description}</span>
             </div>
@@ -371,7 +371,7 @@ export function SettingsAIPanel() {
         icon={Settings2}
         title={configTitle}
         right={
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-muted/60" title={isCodexProvider ? 'Use local Codex CLI via codex exec' : 'Use OpenAI-compatible Chat Completions API'}>
+          <span className="inline-flex items-center gap-1.5 text-[0.625rem] text-muted/60" title={isCodexProvider ? 'Use local Codex CLI via codex exec' : 'Use OpenAI-compatible Chat Completions API'}>
             <span className="rounded-full border border-border/40 bg-base/50 px-1.5 py-px font-mono">{isCodexProvider ? 'codex exec' : 'Chat Completions'}</span>
             {isCodexProvider ? 'CLI' : '接口'}
           </span>
@@ -419,7 +419,7 @@ export function SettingsAIPanel() {
               {isOpenAIProvider && (
                 <div className="rounded-lg border border-accent/15 bg-accent/[0.03] p-3">
                   <div className="mb-2.5">
-                    <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">OpenAI 专属</span>
+                    <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[0.625rem] font-medium text-accent">OpenAI 专属</span>
                   </div>
                   <div className="max-w-xs">
                     <Field label="推理强度">
@@ -479,7 +479,7 @@ export function SettingsAIPanel() {
 
       <div className="rounded-card border border-amber-400/20 bg-amber-400/[0.04] px-4 py-3 flex items-start gap-3">
         <Shield className="h-4 w-4 text-amber-400/70 mt-0.5 shrink-0" />
-        <div className="text-[11px] text-amber-400/70 leading-relaxed">
+        <div className="text-[0.6875rem] text-amber-400/70 leading-relaxed">
           {isCodexProvider
             ? 'Codex CLI 模式会复用本机已登录的 Codex 账户, 个股、财务、复盘等分析上下文会发送给 OpenAI/Codex。保存即表示确认仅在本机或可信内网使用。'
             : 'API Key 仅保存在本机项目文件中, 不会上传到任何服务器。请妥善保管。'}
@@ -558,8 +558,8 @@ function Field({ label, hint, inline, children }: {
     return (
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] text-muted/50 uppercase tracking-wider">{label}</div>
-          {hint && <div className="text-[10px] text-muted mt-0.5">{hint}</div>}
+          <div className="text-[0.625rem] text-muted/50 uppercase tracking-wider">{label}</div>
+          {hint && <div className="text-[0.625rem] text-muted mt-0.5">{hint}</div>}
         </div>
         {children}
       </div>
@@ -567,9 +567,9 @@ function Field({ label, hint, inline, children }: {
   }
   return (
     <div className="space-y-1.5">
-      <div className="text-[10px] text-muted/50 uppercase tracking-wider">{label}</div>
+      <div className="text-[0.625rem] text-muted/50 uppercase tracking-wider">{label}</div>
       {children}
-      {hint && <div className="text-[10px] text-muted">{hint}</div>}
+      {hint && <div className="text-[0.625rem] text-muted">{hint}</div>}
     </div>
   )
 }

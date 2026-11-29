@@ -700,7 +700,7 @@ export function Screener() {
                 <button
                   key={sz}
                   onClick={() => { setCardSize(sz); storage.screenerCardSize.set(sz) }}
-                  className={`h-full px-2 text-[10px] font-medium transition-colors cursor-pointer
+                  className={`h-full px-2 text-[0.625rem] font-medium transition-colors cursor-pointer
                     ${cardSize === sz
                       ? 'bg-accent/10 text-accent'
                       : 'text-muted hover:text-secondary hover:bg-elevated'
@@ -719,7 +719,7 @@ export function Screener() {
             >
               <Layers className="h-3.5 w-3.5" />
               策略池
-              <span className="ml-0.5 min-w-[28px] h-4 flex items-center justify-center rounded-full bg-accent/15 text-accent text-[10px] font-bold">
+              <span className="ml-0.5 min-w-[28px] h-4 flex items-center justify-center rounded-full bg-accent/15 text-accent text-[0.625rem] font-bold">
                 {visiblePool.length}/{strategyPresets.length}
               </span>
             </button>
@@ -832,14 +832,14 @@ export function Screener() {
                   {filterActive(filter) && displayRows.length !== (showAll ? allRows.length : result!.total) && (
                     <span className="text-muted text-xs">/ {showAll ? allRows.length : result!.total}</span>
                   )}
-                  <span className="text-[11px] text-muted font-normal">
+                  <span className="text-[0.6875rem] text-muted font-normal">
                     · {visiblePool.length} 策略
                     {!showAll && visiblePool.length > 0 && (
                       <> · 共 {visiblePool.reduce((sum, id) => sum + (hitCounts[id] ?? 0), 0)} 只</>
                     )}
                   </span>
                   {runAll.isPending && (
-                    <span className="text-[11px] text-muted animate-pulse">扫描中…</span>
+                    <span className="text-[0.6875rem] text-muted animate-pulse">扫描中…</span>
                   )}
                 </h2>
                 <div className="flex items-center gap-3">
@@ -858,7 +858,7 @@ export function Screener() {
                         <Filter className="h-3 w-3" />
                         筛选
                         {filterActive(filter) && (
-                          <span className="bg-accent text-base rounded-full min-w-4 h-4 px-1 flex items-center justify-center text-[10px] font-bold leading-none">
+                          <span className="bg-accent text-base rounded-full min-w-4 h-4 px-1 flex items-center justify-center text-[0.625rem] font-bold leading-none">
                             {countActiveFilters(filter)}
                           </span>
                         )}
@@ -991,7 +991,7 @@ export function Screener() {
               </div>
               <div className="flex flex-col items-center gap-1.5">
                 <span className="text-sm text-secondary">点击策略卡片查看选股结果</span>
-                <span className="text-[11px] text-muted">若提示 enriched 表无数据，请先运行盘后管道</span>
+                <span className="text-[0.6875rem] text-muted">若提示 enriched 表无数据，请先运行盘后管道</span>
               </div>
             </div>
           )}

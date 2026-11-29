@@ -21,10 +21,10 @@ export function LastStockChip({
     >
       <Clock className="h-3 w-3 text-muted shrink-0" />
       <span className="flex flex-col items-start leading-tight">
-        <span className="text-[11px] font-medium text-secondary group-hover:text-foreground transition-colors max-w-[7em] truncate">
+        <span className="text-[0.6875rem] font-medium text-secondary group-hover:text-foreground transition-colors max-w-[7em] truncate">
           {stock.name}
         </span>
-        <span className="text-[9px] font-mono text-muted">{stock.symbol}</span>
+        <span className="text-[0.5625rem] font-mono text-muted">{stock.symbol}</span>
       </span>
     </button>
   )

@@ -153,7 +153,7 @@ export function StrategyPoolDialog({ pool, onConfirm, onClose }: Props) {
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0">
             <span className="text-sm font-medium text-foreground">
               策略池 <span className="text-muted font-normal text-xs">{validDraft.length} / {allStrategies.length}</span>
-              {invalidPoolCount > 0 && <span className="ml-2 text-[10px] text-danger">{invalidPoolCount} 个失效</span>}
+              {invalidPoolCount > 0 && <span className="ml-2 text-[0.625rem] text-danger">{invalidPoolCount} 个失效</span>}
             </span>
             <div className="flex items-center gap-2">
               <input
@@ -181,7 +181,7 @@ export function StrategyPoolDialog({ pool, onConfirm, onClose }: Props) {
           </div>
 
           {(importError || importMsg) && (
-            <div className={`mx-4 mt-2 px-3 py-2 rounded-btn border text-[11px] shrink-0 ${importError ? 'border-danger/20 bg-danger/10 text-danger' : 'border-emerald-400/20 bg-emerald-400/10 text-emerald-400'}`}>
+            <div className={`mx-4 mt-2 px-3 py-2 rounded-btn border text-[0.6875rem] shrink-0 ${importError ? 'border-danger/20 bg-danger/10 text-danger' : 'border-emerald-400/20 bg-emerald-400/10 text-emerald-400'}`}>
               {importError || importMsg}
             </div>
           )}
@@ -203,21 +203,21 @@ export function StrategyPoolDialog({ pool, onConfirm, onClose }: Props) {
                       <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`px-2.5 py-1 text-[11px] font-medium rounded-btn transition-colors cursor-pointer ${
+                        className={`px-2.5 py-1 text-[0.6875rem] font-medium rounded-btn transition-colors cursor-pointer ${
                           activeTab === tab.id
                             ? 'bg-accent/10 text-accent'
                             : 'text-muted hover:text-secondary hover:bg-elevated'
                         }`}
                       >
                         {tab.label}
-                        <span className="ml-1 text-[9px] opacity-60">{count}</span>
+                        <span className="ml-1 text-[0.5625rem] opacity-60">{count}</span>
                       </button>
                     )
                   })}
                 </div>
                 <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
                   {filteredAvailable.length === 0 ? (
-                    <div className="flex items-center justify-center h-full text-[11px] text-muted">
+                    <div className="flex items-center justify-center h-full text-[0.6875rem] text-muted">
                       {available.length === 0 ? '全部已加入策略池' : '此分组无待选策略'}
                     </div>
                   ) : filteredAvailable.map(s => (
@@ -228,12 +228,12 @@ export function StrategyPoolDialog({ pool, onConfirm, onClose }: Props) {
                         hover:bg-accent/8 transition-colors cursor-pointer group text-left"
                     >
                       <span className="flex-1 min-w-0">
-                        <span className="text-[12px] text-foreground group-hover:text-accent transition-colors block truncate">
-                          {s.name} <span className="text-[10px] text-muted font-mono">{s.id}</span>
+                        <span className="text-[0.75rem] text-foreground group-hover:text-accent transition-colors block truncate">
+                          {s.name} <span className="text-[0.625rem] text-muted font-mono">{s.id}</span>
                         </span>
-                        <span className="text-[10px] text-muted truncate block">{s.description}</span>
+                        <span className="text-[0.625rem] text-muted truncate block">{s.description}</span>
                       </span>
-                      <span className={`text-[8px] px-1 py-px rounded border leading-tight shrink-0 ${SOURCE_CLS[s.source] ?? SOURCE_CLS.builtin}`}>
+                      <span className={`text-[0.5rem] px-1 py-px rounded border leading-tight shrink-0 ${SOURCE_CLS[s.source] ?? SOURCE_CLS.builtin}`}>
                         {SOURCE_LABEL[s.source] ?? '内置'}
                       </span>
                       <Plus className="h-3.5 w-3.5 text-muted/40 group-hover:text-accent shrink-0" />
@@ -246,11 +246,11 @@ export function StrategyPoolDialog({ pool, onConfirm, onClose }: Props) {
               <div className="flex flex-col min-h-0">
                 <div className="flex items-center gap-1.5 px-3 py-2 border-b border-border/60 shrink-0">
                   <GripVertical className="h-3 w-3 text-muted/50" />
-                  <span className="text-[10px] text-muted">已选 · 上下拖拽排序</span>
+                  <span className="text-[0.625rem] text-muted">已选 · 上下拖拽排序</span>
                 </div>
                 <div className="flex-1 overflow-y-auto px-2 py-2">
                   {draftPool.length === 0 ? (
-                    <div className="flex items-center justify-center h-full text-[11px] text-muted">
+                    <div className="flex items-center justify-center h-full text-[0.6875rem] text-muted">
                       从左侧点击策略添加
                     </div>
                   ) : (
@@ -274,10 +274,10 @@ export function StrategyPoolDialog({ pool, onConfirm, onClose }: Props) {
                             whileDrag={{ scale: 1.02, zIndex: 50, boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}
                           >
                             <GripVertical className="h-3.5 w-3.5 text-accent/40 group-hover:text-accent/70 shrink-0" />
-                            <span className="flex-1 min-w-0 text-[12px] text-foreground truncate">
-                              {s?.name ?? id} <span className="text-[10px] text-muted font-mono">{id}</span>
+                            <span className="flex-1 min-w-0 text-[0.75rem] text-foreground truncate">
+                              {s?.name ?? id} <span className="text-[0.625rem] text-muted font-mono">{id}</span>
                             </span>
-                            <span className={`text-[8px] px-1 py-px rounded border leading-tight shrink-0 ${SOURCE_CLS[src] ?? SOURCE_CLS.builtin}`}>
+                            <span className={`text-[0.5rem] px-1 py-px rounded border leading-tight shrink-0 ${SOURCE_CLS[src] ?? SOURCE_CLS.builtin}`}>
                               {SOURCE_LABEL[src] ?? '内置'}
                             </span>
                             <button
@@ -299,7 +299,7 @@ export function StrategyPoolDialog({ pool, onConfirm, onClose }: Props) {
 
           {/* 底部 */}
           <div className="flex items-center justify-between px-4 py-2 border-t border-border shrink-0">
-            <span className="text-[10px] text-muted">仅策略池中的策略会在扫描时运行</span>
+            <span className="text-[0.625rem] text-muted">仅策略池中的策略会在扫描时运行</span>
             <div className="flex items-center gap-2">
               <button
                 onClick={onClose}

@@ -23,8 +23,8 @@ const CARD_STYLES: Record<CardSize, {
   mini: {
     wrap: 'gap-1',
     card: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full',
-    name: 'text-[10px]',
-    count: 'text-[11px]',
+    name: 'text-[0.625rem]',
+    count: 'text-[0.6875rem]',
     desc: '',
     icon: 'h-3 w-3',
   },
@@ -33,7 +33,7 @@ const CARD_STYLES: Record<CardSize, {
     card: 'relative inline-flex items-center gap-2 pl-3 pr-12 py-1.5 rounded-lg',
     name: 'text-xs',
     count: 'text-xs',
-    desc: 'text-[10px] text-muted leading-tight mt-0.5 line-clamp-1 max-w-[120px]',
+    desc: 'text-[0.625rem] text-muted leading-tight mt-0.5 line-clamp-1 max-w-[120px]',
     icon: 'h-3.5 w-3.5',
   },
   large: {
@@ -41,7 +41,7 @@ const CARD_STYLES: Record<CardSize, {
     card: 'relative inline-flex flex-col items-start pl-3.5 pr-12 py-2.5 rounded-btn min-w-[100px]',
     name: 'text-xs',
     count: 'text-lg font-mono font-bold tabular-nums',
-    desc: 'text-[10px] text-muted leading-tight mt-0.5 line-clamp-2 max-w-[140px]',
+    desc: 'text-[0.625rem] text-muted leading-tight mt-0.5 line-clamp-2 max-w-[140px]',
     icon: 'h-3.5 w-3.5',
   },
   hidden: {
@@ -124,22 +124,22 @@ export function StrategyCard({
           <button onClick={onRun} disabled={disabled}
             className="flex flex-col items-start cursor-pointer disabled:opacity-50 disabled:cursor-wait w-full">
             <div className="flex items-center gap-1.5 max-w-full">
-              <span className={`text-[9px] px-1 py-px rounded border font-medium leading-tight shrink-0 ${badgeCls}`}>{srcLabel}</span>
+              <span className={`text-[0.5625rem] px-1 py-px rounded border font-medium leading-tight shrink-0 ${badgeCls}`}>{srcLabel}</span>
               <span className="text-xs font-medium truncate text-foreground">{name}</span>
             </div>
             {description && (
-              <span className="text-[10px] text-muted leading-tight mt-0.5 line-clamp-1">{description}</span>
+              <span className="text-[0.625rem] text-muted leading-tight mt-0.5 line-clamp-1">{description}</span>
             )}
             {count != null && !loading && (
               <div className="mt-1.5 flex items-center gap-2">
                 <div className="flex items-center gap-1">
                   <span className={`text-sm font-mono font-bold tabular-nums ${countCls}`}>{count}</span>
-                  <span className="text-[10px] text-muted">只</span>
+                  <span className="text-[0.625rem] text-muted">只</span>
                 </div>
                 {hasExpired && (
                   <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-red-500/8 border border-red-500/15">
                     <TrendingDown className="h-2.5 w-2.5 text-red-400" />
-                    <span className="text-[10px] font-mono font-medium text-red-400">{expiredCount}</span>
+                    <span className="text-[0.625rem] font-mono font-medium text-red-400">{expiredCount}</span>
                   </div>
                 )}
               </div>
@@ -163,7 +163,7 @@ export function StrategyCard({
           <button onClick={onRun} disabled={disabled}
             className="flex flex-col items-start cursor-pointer disabled:opacity-50 disabled:cursor-wait min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className={`text-[9px] px-1 py-px rounded border font-medium leading-tight shrink-0 ${badgeCls}`}>{srcLabel}</span>
+              <span className={`text-[0.5625rem] px-1 py-px rounded border font-medium leading-tight shrink-0 ${badgeCls}`}>{srcLabel}</span>
               <span className="text-xs font-medium truncate text-foreground">{name}</span>
               {count != null && !loading && (
                 <span className={`text-xs font-mono font-bold tabular-nums shrink-0 ${countCls}`}>{count}</span>
@@ -172,10 +172,10 @@ export function StrategyCard({
             </div>
             <div className="flex items-center gap-1.5 mt-0.5">
               {description && (
-                <span className="text-[10px] text-muted leading-tight line-clamp-1 max-w-[120px]">{description}</span>
+                <span className="text-[0.625rem] text-muted leading-tight line-clamp-1 max-w-[120px]">{description}</span>
               )}
               {hasExpired && (
-                <span className="text-[9px] font-mono text-red-400/80">{'-' + expiredCount}</span>
+                <span className="text-[0.5625rem] font-mono text-red-400/80">{'-' + expiredCount}</span>
               )}
             </div>
           </button>
@@ -196,13 +196,13 @@ export function StrategyCard({
         <>
           <button onClick={onRun} disabled={disabled}
             className="flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-wait">
-            <span className="text-[8px] px-0.5 rounded bg-secondary/10 text-muted border border-border font-medium leading-tight">{srcLabel}</span>
-            <span className="text-[10px] font-medium whitespace-nowrap text-foreground">{name}</span>
+            <span className="text-[0.5rem] px-0.5 rounded bg-secondary/10 text-muted border border-border font-medium leading-tight">{srcLabel}</span>
+            <span className="text-[0.625rem] font-medium whitespace-nowrap text-foreground">{name}</span>
             {count != null && !loading && (
               <span className={`text-xs font-mono font-bold tabular-nums ${countCls}`}>{count}</span>
             )}
             {hasExpired && (
-              <span className="text-[9px] font-mono text-red-400/70">{'-' + expiredCount}</span>
+              <span className="text-[0.5625rem] font-mono text-red-400/70">{'-' + expiredCount}</span>
             )}
             {loading && <span className="w-4 h-2.5 rounded bg-elevated animate-pulse" />}
           </button>

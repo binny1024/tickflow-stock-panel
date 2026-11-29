@@ -90,7 +90,7 @@ export function SettingsCustomSignalsPanel() {
       <section className="rounded-2xl border border-border bg-surface p-6 bg-[radial-gradient(circle_at_top_right,rgba(234,179,8,0.12),transparent_38%)]">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.2em] text-amber-400/80">信号库</div>
+            <div className="text-[0.6875rem] uppercase tracking-[0.2em] text-amber-400/80">信号库</div>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">统一查看策略、回测与监控可用信号</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-secondary">
               内置信号由系统预计算，作为只读信号库展示；自定义信号可用「字段 + 运算符 + 值」组合条件创建，保存后可在策略、回测与监控中选择使用。
@@ -124,9 +124,9 @@ export function SettingsCustomSignalsPanel() {
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-medium">{tab.label}</span>
-                    <span className={`rounded px-2 py-0.5 text-[11px] ${active ? 'bg-amber-400/15 text-amber-300' : 'bg-elevated text-muted'}`}>{tab.count}</span>
+                    <span className={`rounded px-2 py-0.5 text-[0.6875rem] ${active ? 'bg-amber-400/15 text-amber-300' : 'bg-elevated text-muted'}`}>{tab.count}</span>
                   </div>
-                  <div className="mt-1 text-[11px] text-muted">{tab.hint}</div>
+                  <div className="mt-1 text-[0.6875rem] text-muted">{tab.hint}</div>
                 </button>
               )
             })}
@@ -141,11 +141,11 @@ export function SettingsCustomSignalsPanel() {
               <div className="flex items-center gap-2">
                 <Lock className="h-3.5 w-3.5 text-muted" />
                 <h3 className="text-sm font-medium text-foreground">内置信号</h3>
-                <span className="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted">只读</span>
+                <span className="rounded bg-elevated px-1.5 py-0.5 text-[0.625rem] text-muted">只读</span>
               </div>
               <p className="mt-1 text-xs text-muted">这些信号由系统在 enriched 数据中预计算，策略选择器会直接展示。</p>
             </div>
-            <div className="text-[11px] text-muted">ID 前缀：<span className="font-mono text-foreground/70">signal_</span></div>
+            <div className="text-[0.6875rem] text-muted">ID 前缀：<span className="font-mono text-foreground/70">signal_</span></div>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {BUILTIN_SIGNAL_DEFINITIONS.map(sig => (
@@ -154,13 +154,13 @@ export function SettingsCustomSignalsPanel() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-medium text-foreground truncate">{sig.name}</h4>
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] ${KIND_CLASS[sig.kind]}`}>
+                      <span className={`rounded px-1.5 py-0.5 text-[0.625rem] ${KIND_CLASS[sig.kind]}`}>
                         {KIND_LABEL[sig.kind]}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-muted font-mono truncate">{sig.id}</p>
+                    <p className="mt-1 text-[0.6875rem] text-muted font-mono truncate">{sig.id}</p>
                   </div>
-                  <span className="shrink-0 rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px] text-muted">{sig.category}</span>
+                  <span className="shrink-0 rounded border border-border bg-elevated px-1.5 py-0.5 text-[0.625rem] text-muted">{sig.category}</span>
                 </div>
                 <p className="mt-3 text-xs leading-5 text-secondary">{sig.description}</p>
               </div>
@@ -176,7 +176,7 @@ export function SettingsCustomSignalsPanel() {
               <div className="flex items-center gap-2">
                 <Zap className="h-3.5 w-3.5 text-amber-400" />
                 <h3 className="text-sm font-medium text-foreground">自定义信号</h3>
-                <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] text-amber-400">可配置</span>
+                <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-[0.625rem] text-amber-400">可配置</span>
               </div>
               <p className="mt-1 text-xs text-muted">这些信号由你定义，可启用/停用，并在策略、回测与监控中作为 csg_* 信号使用。</p>
             </div>
@@ -196,12 +196,12 @@ export function SettingsCustomSignalsPanel() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-medium text-foreground truncate">{sig.name}</h3>
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] ${KIND_CLASS[sig.kind]}`}>
+                      <span className={`rounded px-1.5 py-0.5 text-[0.625rem] ${KIND_CLASS[sig.kind]}`}>
                         {KIND_LABEL[sig.kind]}
                       </span>
-                      {!sig.enabled && <span className="rounded bg-muted/10 px-1.5 py-0.5 text-[10px] text-muted">已停用</span>}
+                      {!sig.enabled && <span className="rounded bg-muted/10 px-1.5 py-0.5 text-[0.625rem] text-muted">已停用</span>}
                     </div>
-                    <p className="mt-1 text-[11px] text-muted font-mono truncate">csg_{sig.id}</p>
+                    <p className="mt-1 text-[0.6875rem] text-muted font-mono truncate">csg_{sig.id}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => toggleEnabled(sig)} title={sig.enabled ? '停用' : '启用'} className={`p-1 rounded cursor-pointer ${sig.enabled ? 'text-emerald-400 hover:bg-emerald-400/10' : 'text-muted hover:bg-elevated'}`}>
@@ -215,7 +215,7 @@ export function SettingsCustomSignalsPanel() {
                         onClick={() => handleDeleteClick(sig)}
                         disabled={del.isPending}
                         title="再次点击确认删除"
-                        className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[10px] font-medium text-danger border border-danger/30 animate-pulse cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[0.625rem] font-medium text-danger border border-danger/30 animate-pulse cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="h-2.5 w-2.5" />确认
                       </button>
@@ -233,7 +233,7 @@ export function SettingsCustomSignalsPanel() {
                 </div>
                 <div className="mt-3 space-y-1">
                   {sig.conditions.map((c, i) => (
-                    <div key={i} className="flex items-center gap-1.5 text-[11px] text-secondary">
+                    <div key={i} className="flex items-center gap-1.5 text-[0.6875rem] text-secondary">
                       <span className="text-muted/50 w-6 text-right">{i === 0 ? '当' : '且'}</span>
                       <span className="font-mono text-foreground/80">{fieldWithDays(c.left, c.leftDays, fields)}</span>
                       <span className="font-mono text-muted">{c.op}</span>
@@ -272,9 +272,9 @@ export function SettingsCustomSignalsPanel() {
 function StatCard({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
     <div className="rounded-card border border-border/80 bg-base/70 px-4 py-3">
-      <div className="text-[11px] text-muted">{label}</div>
+      <div className="text-[0.6875rem] text-muted">{label}</div>
       <div className="mt-1 text-2xl font-semibold text-foreground">{value}</div>
-      <div className="mt-0.5 text-[11px] text-muted">{hint}</div>
+      <div className="mt-0.5 text-[0.6875rem] text-muted">{hint}</div>
     </div>
   )
 }
