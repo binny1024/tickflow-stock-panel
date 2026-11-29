@@ -19,6 +19,7 @@ import {
   type StockInfo,
   type VolumeCompareConfig,
 } from '@/components/EChartsCandlestick'
+import { withKpSeries } from '@/lib/kpIndicator'
 import { TDX_MAIN_KEY, tdxMainMarkers, tdxParamsMap, DEFAULT_TDX_MAIN_CONFIG, normalizeTdxMainConfig, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
 const SUB_INFO_H = 16
@@ -188,9 +189,9 @@ export function StockDailyKChart({
   onDataChange,
   extColumns,
 }: Props) {
-  // 默认: 成交量/MACD/RSI/KDJ 四个副图 + BOLL/通达信主图叠加, 用户仍可在工具栏逐个关闭
+  // 默认: 成交量/MACD/RSI/KDJ/BOLL/控盘 六个副图 + 通达信主图叠加, 用户可在底部副图栏逐个关闭
   const [activeIndicators, setActiveIndicators] = useState<string[]>([
-    'vol', 'macd', 'rsi', 'kdj', 'boll', TDX_MAIN_KEY,
+    'vol', 'macd', 'rsi', 'kdj', 'boll', 'kp', TDX_MAIN_KEY,
   ])
   const [showMarkers, setShowMarkers] = useState(true)
   // 右侧筹码分布: 默认开启, 取最新交易日收盘后的分布
@@ -251,7 +252,7 @@ export function StockDailyKChart({
     placeholderData: (prev) => prev,
   })
 
-  const rows = useMemo(() => toOHLC(kline.data?.rows ?? []), [kline.data?.rows])
+  const rows = useMemo(() => withKpSeries(toOHLC(kline.data?.rows ?? [])), [kline.data?.rows])
   const latestDate = rows.length > 0 ? rows[rows.length - 1].date : null
   // 筹码跟着十字光标走: 数据已本地缓存(序列接口), 这里只做节奏控制
   // 前导 + 尾随节流: 立即响应第一次移动, 快速扫动时每 90ms 补一帧, 松手后再对齐最后一根

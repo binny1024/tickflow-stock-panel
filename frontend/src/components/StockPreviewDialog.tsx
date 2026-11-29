@@ -108,8 +108,9 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // 主图高度约占视口 27%: 筹码/规模并成一行后信息条更紧凑, 主图不再压得太高
-  const dailyChartHeight = Math.max(230, Math.round(viewportH * 0.27))
+  // 主图高度约占视口 21%: 副图默认 6 个(含控盘)且底部还有控制条,
+  // 主图再按 27% 会让整块超出弹窗, 副图条被裁掉
+  const dailyChartHeight = Math.max(210, Math.round(viewportH * 0.21))
   const qc = useQueryClient()
   // 遮罩点击不关闭：弹窗内操作很多，误点外面会丢状态，只保留右上角关闭按钮
 

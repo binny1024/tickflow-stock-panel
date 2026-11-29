@@ -32,6 +32,12 @@ export interface OHLC {
   cost50?: number | null
   /** 当日是否涨停 (后端 signal_limit_up)，为 true 时该根蜡烛用黄色绘制 */
   limitUp?: boolean
+  /** 控盘副图: 双 EMA9 的一阶变化率 (×1000), 由 lib/kpIndicator 预计算 */
+  kp?: number | null
+  /** 控盘当日颜色档位: weak(白) / rising(红) / falling(黄) / strong(品红) */
+  kpState?: 'weak' | 'rising' | 'falling' | 'strong' | null
+  /** 控盘由负转正 (绿色脉冲标记) */
+  kpStart?: boolean | null
 }
 
 export interface ChipLevel {
@@ -460,6 +466,54 @@ export const SUB_CHARTS: SubChartDef[] = [
         { label: '中', color: '#9CA3AF', value: d.ma20 != null ? Number(d.ma20).toFixed(2) : '—' },
         { label: '下', color: '#E879F9', value: d.boll_lower != null ? Number(d.boll_lower).toFixed(2) : '—' },
       ]
+    },
+  },
+  {
+    // 通达信「控盘」: 白=无庄 / 红=有庄加强 / 黄=控盘回落 / 品红=高度控盘, 绿标=由负转正
+    key: 'kp',
+    label: '控盘',
+    height: 74,
+    yAxisConfig: { scale: true },
+    buildSeries: (data) => {
+      const dark = getTheme() === 'dark'
+      const colors: Record<string, string> = {
+        weak: dark ? '#E5E7EB' : '#94A3B8',
+        rising: SC().bull,
+        falling: SC().yellow,
+        strong: dark ? '#E040FB' : '#C026D3',
+      }
+      return [
+        {
+          name: '控盘',
+          type: 'bar',
+          barWidth: '62%',
+          animation: false,
+          data: data.map((d) => ({
+            value: d.kp == null ? null : Number(d.kp),
+            itemStyle: { color: d.kp == null ? 'transparent' : colors[d.kpState ?? 'weak'] },
+          })),
+        },
+        {
+          name: '开始控盘',
+          type: 'scatter',
+          data: data.map(d => (d.kpStart ? { value: [d.date, 0] } : null)).filter(Boolean),
+          symbol: 'rect',
+          symbolSize: [2, 7],
+          itemStyle: { color: '#2E7D32' },
+          silent: true,
+          animation: false,
+          z: 6,
+        },
+      ]
+    },
+    buildInfo: (d) => {
+      if (!d || d.kp == null) return []
+      const dark = getTheme() === 'dark'
+      const color = d.kpState === 'weak' ? (dark ? '#E5E7EB' : '#94A3B8')
+        : d.kpState === 'falling' ? SC().yellow
+          : d.kpState === 'strong' ? (dark ? '#E040FB' : '#C026D3')
+            : SC().bull
+      return [{ label: '控盘', color, value: Number(d.kp).toFixed(1) }]
     },
   },
 ]
