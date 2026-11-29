@@ -1457,7 +1457,7 @@ export function EChartsCandlestick({
   if (activeSubDefs.length > 0) subTotalH += activeSubDefs.length * SUB_GAP_PX
 
   // TDX 主图多一行区间幅度（反弹/回撤/区间幅度）
-  const mainInfoBarH = showInfoBar ? (activeIndicators.includes(TDX_MAIN_KEY) ? 60 : 40) : 0
+  const mainInfoBarH = showInfoBar ? (activeIndicators.includes(TDX_MAIN_KEY) ? 64 : 40) : 0
   const minCandleH = 120
 
   const chartHeight = Math.max(height - mainInfoBarH, 8 + minCandleH + 14 + subTotalH)
@@ -1546,12 +1546,13 @@ export function EChartsCandlestick({
         const rebound = ((d.close - lo) / lo) * 100
         const drawdown = ((d.close - hi) / hi) * 100
         const range = ((hi - lo) / lo) * 100
-        html += `<div style="display:flex;align-items:center;gap:10px;padding:0 8px;font:11px 'JetBrains Mono',monospace;height:20px;flex-wrap:wrap">`
-        html += `<span style="color:${CT().text};opacity:.7">TDX M=${M}</span>`
+        // 这一行跟着主图的 M 通道, 用强调底色 + 左侧色条区分, 与普通行情字段拉开层次
+        html += `<div style="display:flex;align-items:center;gap:10px;margin:2px 6px;padding:0 7px;font:600 11.5px 'JetBrains Mono',monospace;height:22px;flex-wrap:wrap;border-radius:4px;border-left:2px solid #3B82F6;background:rgba(59,130,246,0.12)">`
+        html += `<span style="color:#3B82F6">TDX M=${M}</span>`
         html += `<span style="color:${CT().text}">低点反弹</span><span style="color:${rebound >= 0 ? THEME.bull : THEME.bear}">${rebound >= 0 ? '+' : ''}${rebound.toFixed(2)}%</span>`
         html += `<span style="color:${CT().text}">高点回撤</span><span style="color:${drawdown >= 0 ? THEME.bull : THEME.bear}">${drawdown >= 0 ? '+' : ''}${drawdown.toFixed(2)}%</span>`
         html += `<span style="color:${CT().text}">区间幅度</span><span style="color:${THEME.bull}">+${range.toFixed(2)}%</span>`
-        html += `<span style="color:${CT().text};opacity:.6">低${lo.toFixed(2)} → 高${hi.toFixed(2)}</span>`
+        html += `<span style="color:${CT().text};opacity:.65">低${lo.toFixed(2)} → 高${hi.toFixed(2)}</span>`
         html += `</div>`
       }
     }
