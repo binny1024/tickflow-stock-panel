@@ -1575,10 +1575,13 @@ export function EChartsCandlestick({
         // 这一行跟着主图的 M 通道, 用强调底色 + 左侧色条区分, 与普通行情字段拉开层次
         html += `<div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;width:fit-content;margin:2px 6px 2px auto;padding:0 8px;font:700 12px 'JetBrains Mono',monospace;height:25px;flex-wrap:wrap;border-radius:4px;border-left:3px solid #2563EB;background:rgba(59,130,246,0.26);box-shadow:0 0 0 1px rgba(37,99,235,0.35) inset">`
         const labelColor = getTheme() === 'dark' ? '#fff' : '#0F172A'
+        // 蓝底上要提亮, 所以红绿用偏亮的版本而不是 K 线主色
+        const upColor = getTheme() === 'dark' ? '#FF6B6B' : '#C74040'
+        const downColor = getTheme() === 'dark' ? '#34D399' : '#1F9D63'
         html += `<span style="background:#2563EB;color:#fff;padding:1px 5px;border-radius:3px;font-size:11px">TDX M=${M}</span>`
-        html += `<span style="color:${labelColor}">低点反弹</span><span style="color:${rebound >= 0 ? THEME.bull : THEME.bear}">${rebound >= 0 ? '+' : ''}${rebound.toFixed(2)}%</span>`
-        html += `<span style="color:${labelColor}">高点回撤</span><span style="color:${drawdown >= 0 ? THEME.bull : THEME.bear}">${drawdown >= 0 ? '+' : ''}${drawdown.toFixed(2)}%</span>`
-        html += `<span style="color:${labelColor}">区间幅度</span><span style="color:${THEME.bull}">+${range.toFixed(2)}%</span>`
+        html += `<span style="color:${labelColor}">低点反弹</span><span style="color:${rebound >= 0 ? upColor : downColor}">${rebound >= 0 ? '+' : ''}${rebound.toFixed(2)}%</span>`
+        html += `<span style="color:${labelColor}">高点回撤</span><span style="color:${drawdown >= 0 ? upColor : downColor}">${drawdown >= 0 ? '+' : ''}${drawdown.toFixed(2)}%</span>`
+        html += `<span style="color:${labelColor}">区间幅度</span><span style="color:${upColor}">+${range.toFixed(2)}%</span>`
         html += `<span style="color:${labelColor}">低${lo.toFixed(2)} → 高${hi.toFixed(2)}</span>`
         html += `</div>`
       }
