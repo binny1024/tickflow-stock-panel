@@ -84,36 +84,76 @@ def _fetch(symbol: str) -> dict:
     except Exception as e:  # noqa: BLE001
         logger.debug("F10 公司概况失败 %s: %s", symbol, e)
 
-    # 2) 主营构成: 取最新报告期, 按产品拆分
+    # 2) 主营构成: BusinessAnalysis 接口按 行业/产品/地区 三类给全, 比 datacenter 全量
     try:
-        rows = _datacenter("RPT_F10_FN_MAINOP", f'(SECUCODE="{secucode}")', 60)
+        payload = _emweb("BusinessAnalysis", secucode)
+        rows = payload.get("zygcfx") or []
         if rows:
-            rows.sort(key=lambda r: (r.get("REPORT_DATE") or ""), reverse=True)
-            latest_date = rows[0].get("REPORT_DATE") or ""
+            latest_date = max((r.get("REPORT_DATE") or "") for r in rows)
             latest = [r for r in rows if (r.get("REPORT_DATE") or "") == latest_date]
-            by_type: dict[str, list[dict]] = {"1": [], "2": [], "3": []}
+            # MAINOP_TYPE: 1=按行业 2=按产品 3=按地区
+            buckets: dict[str, list[dict]] = {"1": [], "2": [], "3": []}
             for r in latest:
                 t = str(r.get("MAINOP_TYPE") or "")
-                if t in by_type:
-                    by_type[t].append({
-                        "name": (r.get("ITEM_NAME") or "").strip(),
-                        "income": _num(r.get("MAIN_BUSINESS_INCOME")),
-                        "ratio": _num(r.get("MBI_RATIO")),
-                        "gross": _num(r.get("GROSS_RPOFIT_RATIO")),
-                        "profit_ratio": _num(r.get("MBR_RATIO")),
-                    })
-            for t in by_type:
-                by_type[t].sort(key=lambda x: x["income"] or 0, reverse=True)
+                if t not in buckets:
+                    continue
+                buckets[t].append({
+                    "name": (r.get("ITEM_NAME") or "").strip(),
+                    "income": _num(r.get("MAIN_BUSINESS_INCOME")),
+                    "ratio": _num(r.get("MBI_RATIO")),
+                    "gross": _num(r.get("GROSS_RPOFIT_RATIO")),
+                    "profit_ratio": _num(r.get("MBR_RATIO")),
+                })
+            for t in buckets:
+                buckets[t].sort(key=lambda x: x["income"] or 0, reverse=True)
+            total = None
+            for item in buckets["2"] or buckets["1"] or buckets["3"]:
+                if item["income"] and item["ratio"]:
+                    total = item["income"] / item["ratio"]
+                    break
+            report_date = latest_date[:10]
             result["revenue"] = {
-                "report": (latest[0].get("REPORT_NAME") or "").strip(),
-                "date": latest_date[:10],
-                "total_income": _num(latest[0].get("TOTAL_BUSINESS_INCOME")),
-                "by_product": by_type["1"],
-                "by_industry": by_type["2"],
-                "by_region": by_type["3"],
+                "report": report_date,
+                "date": report_date,
+                "total_income": round(total, 2) if total else None,
+                "by_industry": buckets["1"],
+                "by_product": buckets["2"],
+                "by_region": buckets["3"],
             }
     except Exception as e:  # noqa: BLE001
-        logger.debug("F10 主营构成失败 %s: %s", symbol, e)
+        logger.debug("F10 主营构成(BusinessAnalysis) 失败 %s: %s", symbol, e)
+
+    # 兜底: BusinessAnalysis 不可用时退回 datacenter RPT_F10_FN_MAINOP
+    if not result.get("revenue"):
+        try:
+            rows = _datacenter("RPT_F10_FN_MAINOP", f'(SECUCODE="{secucode}")', 60)
+            if rows:
+                rows.sort(key=lambda r: (r.get("REPORT_DATE") or ""), reverse=True)
+                latest_date = rows[0].get("REPORT_DATE") or ""
+                latest = [r for r in rows if (r.get("REPORT_DATE") or "") == latest_date]
+                buckets2: dict[str, list[dict]] = {"1": [], "2": [], "3": []}
+                for r in latest:
+                    t = str(r.get("MAINOP_TYPE") or "")
+                    if t in buckets2:
+                        buckets2[t].append({
+                            "name": (r.get("ITEM_NAME") or "").strip(),
+                            "income": _num(r.get("MAIN_BUSINESS_INCOME")),
+                            "ratio": _num(r.get("MBI_RATIO")),
+                            "gross": _num(r.get("GROSS_RPOFIT_RATIO")),
+                            "profit_ratio": _num(r.get("MBR_RATIO")),
+                        })
+                for t in buckets2:
+                    buckets2[t].sort(key=lambda x: x["income"] or 0, reverse=True)
+                result["revenue"] = {
+                    "report": (latest[0].get("REPORT_NAME") or "").strip(),
+                    "date": latest_date[:10],
+                    "total_income": _num(latest[0].get("TOTAL_BUSINESS_INCOME")),
+                    "by_industry": buckets2["1"],
+                    "by_product": buckets2["2"],
+                    "by_region": buckets2["3"],
+                }
+        except Exception as e:  # noqa: BLE001
+            logger.debug("F10 主营构成(datacenter) 失败 %s: %s", symbol, e)
 
     # 3) 十大流通股东(最新报告期) + 增减
     try:

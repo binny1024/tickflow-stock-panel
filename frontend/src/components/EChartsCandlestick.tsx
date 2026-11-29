@@ -1527,7 +1527,7 @@ export function EChartsCandlestick({
     chipRowTop = acc
   }
   // F10 面板: 占副图右侧空白列, 从成交量信息行下方一直到底部
-  const f10Top = volIdx >= 0 ? chipRowTop + 96 : -1
+  const f10Top = volIdx >= 0 ? chipRowTop + 108 : -1
 
   // 预计算 date→index Map (O(1) 查找)
   const dates = useMemo(() => data.map(d => d.date), [data])
@@ -2034,6 +2034,13 @@ export function EChartsCandlestick({
     return v.toFixed(0)
   }
   const f10Pct = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '--' : `${(v * 100).toFixed(2)}%`)
+  // 浮窗/信息块的高对比配色 (暗色用亮字, 亮色用深字, 保证两种主题都清楚)
+  const isDarkTheme = getTheme() === 'dark'
+  const ovText = isDarkTheme ? '#FFFFFF' : '#111827'
+  const ovLabel = isDarkTheme ? '#E4E4E7' : '#1F2937'
+  const ovMuted = isDarkTheme ? '#A1A1AA' : '#4B5563'
+  const ovBg = isDarkTheme ? 'rgba(24,24,27,0.94)' : 'rgba(255,255,255,0.97)'
+  const ovBorder = isDarkTheme ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.16)'
 
   return (
     <div className="w-full">
@@ -2058,33 +2065,33 @@ export function EChartsCandlestick({
             flexDirection: 'column',
             gap: 1,
             padding: '3px 6px 5px',
-            background: CT().tooltipBg,
+            background: ovBg,
             backdropFilter: 'blur(2px)',
-            border: `1px solid ${CT().border}`,
+            border: `1px solid ${ovBorder}`,
             borderRadius: 4,
             zIndex: 6,
             pointerEvents: 'none',
             fontFamily: 'JetBrains Mono, monospace',
-            fontSize: 9.5,
-            lineHeight: '12px',
-            color: CT().text,
+            fontSize: 10.5,
+            lineHeight: '14px',
+            color: ovLabel,
             whiteSpace: 'nowrap',
           }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 1 }}>
-              <span style={{ color: CT().text }}>{chips?.date ? `${chips.date.slice(5)} 获利` : '获利比例'}</span>
+              <span style={{ color: ovLabel }}>{chips?.date ? `${chips.date.slice(5)} 获利` : '获利比例'}</span>
               <span style={{ marginLeft: 'auto', color: THEME.bull, fontWeight: 700 }}>
                 {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
               </span>
             </div>
             <div style={{ display: 'flex', gap: 4 }}>
               <span style={{ color: THEME.bull }}>{fmt2(chips?.close)}处获利</span>
-              <span style={{ marginLeft: 'auto', color: CT().textStrong }}>
+              <span style={{ marginLeft: 'auto', color: ovText }}>
                 {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
               </span>
             </div>
             <div style={{ display: 'flex', gap: 4 }}>
-              <span style={{ color: CT().text }}>平均成本</span>
-              <span style={{ marginLeft: 'auto', color: CT().textStrong }}>{fmt2(chipAvgCost)}</span>
+              <span style={{ color: ovLabel }}>平均成本</span>
+              <span style={{ marginLeft: 'auto', color: ovText }}>{fmt2(chipAvgCost)}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 1 }}>
               {(['90', '70'] as ChipPercentKey[]).map(band => (
@@ -2096,18 +2103,18 @@ export function EChartsCandlestick({
                     height: 13, padding: '0 4px', borderRadius: 2, cursor: 'pointer',
                     fontSize: 8.5, fontFamily: 'inherit', lineHeight: 1,
                     pointerEvents: 'auto',
-                    color: chipBand === band ? '#fff' : CT().text,
+                    color: chipBand === band ? '#fff' : ovLabel,
                     background: chipBand === band ? '#3B82F6' : 'transparent',
                     border: `1px solid ${chipBand === band ? '#3B82F6' : CT().border}`,
                   }}
                 >{band}%</button>
               ))}
-              <span style={{ marginLeft: 'auto', color: CT().text }}>集中度</span>
-              <span style={{ color: CT().textStrong }}>{chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}</span>
+              <span style={{ marginLeft: 'auto', color: ovLabel }}>集中度</span>
+              <span style={{ color: ovText }}>{chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}</span>
             </div>
             <div style={{ display: 'flex', gap: 4 }}>
-              <span style={{ color: CT().text }}>价格区间</span>
-              <span style={{ marginLeft: 'auto', color: CT().textStrong }}>
+              <span style={{ color: ovLabel }}>价格区间</span>
+              <span style={{ marginLeft: 'auto', color: ovText }}>
                 {chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}
               </span>
             </div>
@@ -2126,14 +2133,14 @@ export function EChartsCandlestick({
             overflowX: 'hidden',
             boxSizing: 'border-box',
             padding: '5px 7px 7px',
-            background: CT().tooltipBg,
+            background: ovBg,
             backdropFilter: 'blur(2px)',
-            border: `1px solid ${CT().border}`,
+            border: `1px solid ${ovBorder}`,
             borderRadius: 4,
             fontFamily: 'JetBrains Mono, monospace',
-            fontSize: 9.5,
-            lineHeight: '13px',
-            color: CT().text,
+            fontSize: 10.5,
+            lineHeight: '15px',
+            color: ovLabel,
             zIndex: 5,
             pointerEvents: 'auto',
           }}>
@@ -2141,21 +2148,21 @@ export function EChartsCandlestick({
             {f10.holders && f10.holders.length > 0 && (
               <div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 3 }}>
-                  <span style={{ color: CT().textStrong, fontWeight: 700 }}>十大流通股东</span>
+                  <span style={{ color: ovText, fontWeight: 700 }}>十大流通股东</span>
                   {f10.holders_date && (
-                    <span style={{ marginLeft: 'auto', fontSize: 8.5, color: CT().text }}>{f10.holders_date}</span>
+                    <span style={{ marginLeft: 'auto', fontSize: 8.5, color: ovMuted }}>{f10.holders_date}</span>
                   )}
                 </div>
                 {f10.holders.slice(0, 6).map(h => {
                   const chg = (h.change || '').replace('增持', '增').replace('减持', '减')
-                  const chgColor = chg.includes('增') ? THEME.bull : chg.includes('减') ? THEME.bear : chg.includes('新进') ? '#3B82F6' : CT().text
+                  const chgColor = chg.includes('增') ? THEME.bull : chg.includes('减') ? THEME.bear : chg.includes('新进') ? '#3B82F6' : ovLabel
                   return (
                     <div key={h.rank ?? h.name} style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}>
-                      <span style={{ color: CT().text, width: 10, flex: '0 0 10px' }}>{h.rank}</span>
-                      <span title={h.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, color: CT().textStrong }}>
+                      <span style={{ color: ovLabel, width: 10, flex: '0 0 10px' }}>{h.rank}</span>
+                      <span title={h.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, color: ovText }}>
                         {h.name}
                       </span>
-                      <span style={{ color: CT().textStrong, flex: '0 0 auto' }}>
+                      <span style={{ color: ovText, flex: '0 0 auto', fontWeight: 600 }}>
                         {h.ratio != null ? `${h.ratio.toFixed(2)}%` : '--'}
                       </span>
                       <span style={{ color: chgColor, flex: '0 0 24px', textAlign: 'right' }}>{chg || ''}</span>
@@ -2168,8 +2175,8 @@ export function EChartsCandlestick({
             {/* 2. 主营业务 */}
             {f10.main_business && (
               <div style={{ marginTop: 6, borderTop: `1px solid ${CT().border}`, paddingTop: 5 }}>
-                <div style={{ color: CT().textStrong, fontWeight: 700, marginBottom: 2 }}>主营业务</div>
-                <div title={f10.business_scope || f10.main_business} style={{ color: CT().text }}>
+                <div style={{ color: ovText, fontWeight: 700, marginBottom: 2 }}>主营业务</div>
+                <div title={f10.business_scope || f10.main_business} style={{ color: ovLabel }}>
                   {f10.main_business}
                 </div>
               </div>
@@ -2179,19 +2186,19 @@ export function EChartsCandlestick({
             {f10.revenue && (
               <div style={{ marginTop: 6, borderTop: `1px solid ${CT().border}`, paddingTop: 5 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 2 }}>
-                  <span style={{ color: CT().textStrong, fontWeight: 700 }}>营收构成</span>
-                  <span style={{ marginLeft: 'auto', fontSize: 8.5, color: CT().text }}>{f10.revenue.report}</span>
+                  <span style={{ color: ovText, fontWeight: 700 }}>营收构成</span>
+                  <span style={{ marginLeft: 'auto', fontSize: 8.5, color: ovMuted }}>{f10.revenue.report}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 4, marginBottom: 3 }}>
-                  <span style={{ color: CT().text }}>营收</span>
+                  <span style={{ color: ovLabel }}>营收</span>
                   <span style={{ color: THEME.bull, fontWeight: 700 }}>{f10Yi(f10.revenue.total_income)}</span>
                 </div>
                 {(f10.revenue.by_product.length ? f10.revenue.by_product : f10.revenue.by_industry).slice(0, 6).map(item => (
                   <div key={item.name} style={{ marginBottom: 3 }}>
                     <div style={{ display: 'flex', gap: 4 }}>
                       <span title={item.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{item.name}</span>
-                      <span style={{ flex: '0 0 auto', color: CT().textStrong }}>{f10Yi(item.income)}</span>
-                      <span style={{ flex: '0 0 34px', textAlign: 'right', color: CT().text }}>{f10Pct(item.ratio)}</span>
+                      <span style={{ flex: '0 0 auto', color: ovText, fontWeight: 600 }}>{f10Yi(item.income)}</span>
+                      <span style={{ flex: '0 0 34px', textAlign: 'right', color: ovLabel }}>{f10Pct(item.ratio)}</span>
                     </div>
                     <div style={{ height: 3, marginTop: 1, borderRadius: 2, background: CT().fillSubtle, overflow: 'hidden' }}>
                       <div style={{
