@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, RefreshCw, Clock, LineChart, Star, RadioTower, Maximize2, Minimize2, Activity } from 'lucide-react'
+import { X, RefreshCw, Clock, LineChart, Star, RadioTower, Maximize2, Minimize2, Activity, MoveDiagonal2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { cn } from '@/lib/cn'
@@ -101,6 +101,24 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
   const [showMonitorEditor, setShowMonitorEditor] = useState(false)
   const [priceAlertDraft, setPriceAlertDraft] = useState<PriceAlertDraft | null>(null)
   const [maximized, setMaximized] = useState(false)
+  // 弹窗尺寸: 默认屏幕宽 90% / 高 96%, 可在右上角「尺寸」里自定义
+  const DEFAULT_DIALOG_SIZE = { w: 90, h: 96 }
+  const [dialogSize, setDialogSize] = useState(() => {
+    const saved = storage.stockPreviewDialogSize.get(DEFAULT_DIALOG_SIZE)
+    return {
+      w: Math.max(50, Math.min(100, Number(saved?.w) || DEFAULT_DIALOG_SIZE.w)),
+      h: Math.max(50, Math.min(100, Number(saved?.h) || DEFAULT_DIALOG_SIZE.h)),
+    }
+  })
+  const [sizeOpen, setSizeOpen] = useState(false)
+  const applyDialogSize = (patch: Partial<{ w: number; h: number }>) => {
+    const next = {
+      w: Math.max(50, Math.min(100, Number(patch.w ?? dialogSize.w) || DEFAULT_DIALOG_SIZE.w)),
+      h: Math.max(50, Math.min(100, Number(patch.h ?? dialogSize.h) || DEFAULT_DIALOG_SIZE.h)),
+    }
+    setDialogSize(next)
+    storage.stockPreviewDialogSize.set(next)
+  }
   // 日K 高度跟随视口: 弹窗 96vh 减去顶部信息条/页签/内边距后几乎占满剩余空间
   const [viewportH, setViewportH] = useState(() => (typeof window === 'undefined' ? 900 : window.innerHeight))
   useEffect(() => {
@@ -108,9 +126,8 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // 主图高度约占视口 21%: 副图默认 6 个(含控盘)且底部还有控制条,
-  // 主图再按 27% 会让整块超出弹窗, 副图条被裁掉
-  const dailyChartHeight = Math.max(210, Math.round(viewportH * 0.21))
+  // 主图高度约占视口 23%: 主图信息栏压成一行后省了 2 行, 副图默认 5 个
+  const dailyChartHeight = Math.max(210, Math.round(viewportH * 0.23))
   const qc = useQueryClient()
   // 遮罩点击不关闭：弹窗内操作很多，误点外面会丢状态，只保留右上角关闭按钮
 
@@ -236,8 +253,14 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
               'relative rounded-card border border-border bg-base shadow-2xl overflow-hidden flex flex-col transition-all duration-200 ease-smooth',
-              maximized ? 'w-screen h-screen max-w-none max-h-none' : 'w-[96vw] max-w-[1680px] max-h-[96vh]',
+              maximized ? 'w-screen h-screen max-w-none max-h-none' : '',
             )}
+            style={maximized ? undefined : {
+              width: `${dialogSize.w}vw`,
+              height: `${dialogSize.h}vh`,
+              maxWidth: 'none',
+              maxHeight: 'none',
+            }}
           >
             {/* 顶栏 */}
             <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 shrink-0">
@@ -383,6 +406,50 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 >
                   <RefreshCw className="h-4 w-4" />
                 </button>
+
+                {/* 自定义弹窗宽高 (相对视口百分比) */}
+                <div className="relative">
+                  <button
+                    onClick={() => setSizeOpen(v => !v)}
+                    className="p-1.5 rounded-btn text-secondary hover:text-foreground hover:bg-elevated transition-colors"
+                    title="自定义面板宽高"
+                  >
+                    <MoveDiagonal2 className="h-4 w-4" />
+                  </button>
+                  {sizeOpen && (
+                    <div className="absolute right-0 top-8 z-20 w-56 rounded-md border border-border bg-panel p-2.5 shadow-xl">
+                      <div className="mb-2 text-[0.625rem] text-muted">相对屏幕的宽 / 高（%），50–100</div>
+                      {([['w', '宽'], ['h', '高']] as const).map(([k, label]) => (
+                        <div key={k} className="mb-1.5 flex items-center gap-2">
+                          <span className="w-8 text-[0.6875rem] text-secondary">{label}</span>
+                          <input
+                            type="number"
+                            min={50}
+                            max={100}
+                            value={dialogSize[k]}
+                            onChange={e => applyDialogSize({ [k]: Number(e.target.value) } as any)}
+                            className="h-6 w-16 rounded border border-border bg-elevated px-1.5 text-right font-mono text-[0.6875rem] text-foreground outline-none focus:border-accent"
+                          />
+                          <span className="text-[0.625rem] text-muted">%</span>
+                          <input
+                            type="range"
+                            min={50}
+                            max={100}
+                            value={dialogSize[k]}
+                            onChange={e => applyDialogSize({ [k]: Number(e.target.value) } as any)}
+                            className="ml-auto w-14 accent-accent"
+                          />
+                        </div>
+                      ))}
+                      <button
+                        onClick={() => { applyDialogSize({ ...DEFAULT_DIALOG_SIZE }); setSizeOpen(false) }}
+                        className="mt-1 w-full rounded bg-elevated py-1 text-[0.625rem] text-secondary hover:text-foreground"
+                      >
+                        恢复默认 90% / 96%
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 {/* 放大 / 缩小 */}
                 <button

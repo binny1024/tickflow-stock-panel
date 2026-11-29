@@ -26,6 +26,7 @@ import { GripVertical } from 'lucide-react'
 import { withKpSeries } from '@/lib/kpIndicator'
 import { TDX_MAIN_KEY, tdxMainMarkers, tdxParamsMap, DEFAULT_TDX_MAIN_CONFIG, normalizeTdxMainConfig, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
+const MAX_SUB_CHARTS = 5
 const SUB_INFO_H = 16
 const SUB_GAP = 4
 const MAX_DAYS = 4000
@@ -226,10 +227,12 @@ export function StockDailyKChart({
   // 默认: 成交量/MACD/RSI/KDJ/BOLL/控盘 六个副图 + 通达信主图叠加
   // 副图顺序读取本地保存的拖拽结果, 用户可在底部副图栏关闭/开启/拖动排序
   const [activeIndicators, setActiveIndicators] = useState<string[]>(() => {
+    // 副图最多 5 个: 默认成交量/MACD/RSI/KDJ/控盘 (BOLL 已画在主图布林带上, 不占副图位)
+    const defaultSubs = ['vol', 'macd', 'rsi', 'kdj', 'kp']
     const allSubKeys = SUB_CHARTS.map(s => s.key)
-    const saved = storage.stockSubChartOrder.get([]).filter(k => allSubKeys.includes(k))
-    const order = [...saved, ...allSubKeys.filter(k => !saved.includes(k))]
-    return [...order, TDX_MAIN_KEY]
+    const saved = storage.stockSubChartOrder.get([]).filter(k => allSubKeys.includes(k)).slice(0, MAX_SUB_CHARTS)
+    const subs = saved.length > 0 ? saved : defaultSubs
+    return [...subs, TDX_MAIN_KEY]
   })
   const [showMarkers, setShowMarkers] = useState(true)
   // 右侧筹码分布: 默认开启, 取最新交易日收盘后的分布
@@ -491,7 +494,10 @@ export function StockDailyKChart({
       if (prev.includes(key)) return prev.filter(k => k !== key)
       const subKeys = prev.filter(k => SUB_CHARTS.some(s => s.key === k))
       const rest = prev.filter(k => !SUB_CHARTS.some(s => s.key === k))
-      const nextSubs = [...subKeys, key]
+      // 副图上限 5 个: 超出时新开的替换掉最下面那个, 而不是把面板继续往下撑
+      const nextSubs = subKeys.length >= MAX_SUB_CHARTS
+        ? [...subKeys.slice(0, MAX_SUB_CHARTS - 1), key]
+        : [...subKeys, key]
       if (SUB_CHARTS.some(s => s.key === key)) storage.stockSubChartOrder.set(nextSubs)
       return [...nextSubs, ...rest]
     })
@@ -707,7 +713,7 @@ export function StockDailyKChart({
             </>
           )}
           <span className="ml-auto shrink-0 pl-2 text-[0.625rem] text-muted">
-            {activeSubDefs.length === 0 ? '无副图' : `${activeSubDefs.length} 个副图`}
+            {activeSubDefs.length === 0 ? '无副图' : `${activeSubDefs.length} / ${MAX_SUB_CHARTS} 个副图`}
           </span>
         </div>
       )}

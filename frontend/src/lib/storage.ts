@@ -33,6 +33,9 @@ export const storage = {
   /** 个股日K信息条指标配置 */
   stockInfoBarFields:   kv<unknown[]>('stock_info_bar_fields'),
 
+  /** 个股详情弹窗尺寸 (相对视口的宽/高百分比, 默认 90/96) */
+  stockPreviewDialogSize: kv<{ w: number; h: number }>('stock_preview_dialog_size'),
+
   /** 个股日K副图顺序 (底部副图栏拖拽排序) */
   stockSubChartOrder:   kv<string[]>('stock_sub_chart_order'),
 

@@ -702,6 +702,20 @@ const CHIP_BARS_ID = 'chip-bars'
 const CHIP_CLOSE_ID = 'chip-close'
 
 /** 把某日的筹码分布整理成 custom 系列数据: [归一化占比, 价格, 颜色] */
+/** 按持仓占比累计取分位价位: 用于把筹码面板的纵向范围收缩到有效分布区间 */
+function chipQuantilePrice(levels: ChipLevel[], q: number): number | null {
+  if (!levels || levels.length === 0) return null
+  const sorted = [...levels].sort((a, b) => a.price - b.price)
+  const total = sorted.reduce((acc, l) => acc + (Number(l.pct) || 0), 0)
+  if (!(total > 0)) return null
+  let acc = 0
+  for (const l of sorted) {
+    acc += Number(l.pct) || 0
+    if (acc / total >= q) return l.price
+  }
+  return sorted[sorted.length - 1].price
+}
+
 function chipBarsFor(chips: ChipDistribution): {
   data: [number, number, string][]
   close: number | null
@@ -946,17 +960,23 @@ function buildOption(
       lo = chips!.min ?? 0
       hi = chips!.max ?? 1
     }
-    const pad = Math.max((hi - lo) * 0.03, hi * 0.001)
     // 筹码网格高度固定, 与主图/副图的显隐完全解耦:
     // 否则一开关副图, candleAvail 变化, 筹码柱带高被压缩, 看着像被截断
     const chipGridH = CHIP_PANE_H
     // 注意: 筹码的 grid / 轴要等所有子图建完再追加, 否则会顶掉子图写死的轴索引
     chipPanePlan = { gridH: chipGridH, yAxisDef: null as any, xAxisDef: null as any }
     chipSeriesFrom = series.length
+    // 筹码面板已与主图解耦, 纵向范围用筹码自身的分布区间(而非全区间最高/最低),
+    // 否则 13.6~17.3 的密集峰会被压成一条线, 看着像被截断
+    // 纵向范围取筹码有效分布区间(累计 5%~95% 的价位), 主峰铺满面板;
+    // 直接用 min/max 会把 13.6~17.3 的密集峰压成薄薄一条, 看着像被截断
+    const chipLo = chipQuantilePrice(chips!.levels, 0.05) ?? (Number.isFinite(chips!.min) ? Number(chips!.min) : lo)
+    const chipHi = chipQuantilePrice(chips!.levels, 0.95) ?? (Number.isFinite(chips!.max) ? Number(chips!.max) : hi)
+    const chipPad = Math.max((chipHi - chipLo) * 0.04, 0.01)
     const chipYAxisDef = {
       type: 'value' as const,
-      min: lo - pad,
-      max: hi + pad,
+      min: chipLo - chipPad,
+      max: chipHi + chipPad,
       name: '筹码分布',
       nameLocation: 'end',
       nameGap: 6,
@@ -1581,7 +1601,8 @@ export function EChartsCandlestick({
   if (activeSubDefs.length > 0) subTotalH += activeSubDefs.length * SUB_GAP_PX
 
   // TDX 主图多一行区间幅度（反弹/回撤/区间幅度）
-  const mainInfoBarH = showInfoBar ? (activeIndicators.includes(TDX_MAIN_KEY) ? 64 : 40) : 0
+  // 信息栏压成一行后只需要 26px(带 TDX 标签)/22px
+  const mainInfoBarH = showInfoBar ? (activeIndicators.includes(TDX_MAIN_KEY) ? 26 : 22) : 0
   const minCandleH = 120
 
   const chartHeight = Math.max(height - mainInfoBarH, 8 + minCandleH + 14 + subTotalH)
@@ -1627,7 +1648,8 @@ export function EChartsCandlestick({
     const floatShares = stockInfo?.float_shares
     const turnoverRate = floatShares && d.volume ? (d.volume * 100 / floatShares * 100) : null
 
-    let html = `<div style="display:flex;align-items:center;gap:3px;padding:0 6px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
+    // 主图信息栏合并成一行: 行情 + 均线 + BOLL + TDX 区间, 省掉两行高度留给 K 线
+    let html = `<div style="display:flex;align-items:center;gap:4px;padding:0 6px;font:10.5px 'JetBrains Mono',monospace;height:22px;overflow:hidden;white-space:nowrap">`
     html += `<span style="color:${infoLabel}">${d.date}</span>`
     html += `<span style="color:${infoLabel}">开</span>`
     html += `<span style="color:${d.open >= d.close ? THEME.bear : THEME.bull}">${d.open.toFixed(2)}</span>`
@@ -1637,33 +1659,27 @@ export function EChartsCandlestick({
     html += `<span style="color:${THEME.bear}">${d.low.toFixed(2)}</span>`
     html += `<span style="color:${infoLabel}">收</span>`
     html += `<span style="color:${clr};font-weight:600">${d.close.toFixed(2)}</span>`
-    // 涨跌幅 (收盘后, 换手前; 和收间隔一些距离)
     if (prev) {
       const chgPct = (chg / prev.close * 100)
-      html += `<span style="color:${clr};margin-left:5px">${isUp ? '+' : ''}${chgPct.toFixed(2)}%</span>`
+      html += `<span style="color:${clr};margin-left:4px">${isUp ? '+' : ''}${chgPct.toFixed(2)}%</span>`
     }
-    html += `<span style="color:${infoLabel};margin-left:5px">量</span>`
+    html += `<span style="color:${infoLabel};margin-left:4px">量</span>`
     html += `<span style="color:${infoLabel}">${fmtVol(d.volume)}</span>`
     if (turnoverRate != null) {
-      html += `<span style="color:${infoLabel};margin-left:5px">换手</span>`
+      html += `<span style="color:${infoLabel};margin-left:4px">换手</span>`
       html += `<span style="color:${infoLabel}">${turnoverRate.toFixed(2)}%</span>`
     }
-    html += `</div>`
-
-    // 第二行: MA + BOLL
+    // 均线、BOLL 紧跟换手后面, 与行情同一行
     if (showMA) {
-      html += `<div style="display:flex;align-items:center;gap:6px;padding:0 6px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
-      if (d.ma5 != null) html += `<span style="color:${THEME.ma5}">MA5:${Number(d.ma5).toFixed(2)}</span>`
+      if (d.ma5 != null) html += `<span style="color:${THEME.ma5};margin-left:4px">MA5:${Number(d.ma5).toFixed(2)}</span>`
       if (d.ma10 != null) html += `<span style="color:${THEME.ma10}">MA10:${Number(d.ma10).toFixed(2)}</span>`
       if (d.ma20 != null) html += `<span style="color:${THEME.ma20}">MA20:${Number(d.ma20).toFixed(2)}</span>`
       if (d.ma60 != null) html += `<span style="color:${THEME.ma60}">MA60:${Number(d.ma60).toFixed(2)}</span>`
       if (d.boll_upper != null && activeIndicators.includes('boll')) {
         html += `<span style="color:#E879F9">BOLL:${Number(d.boll_upper).toFixed(2)}/${Number(d.ma20).toFixed(2)}/${Number(d.boll_lower).toFixed(2)}</span>`
       }
-      html += `</div>`
     }
-
-    // 第三行: TDX 主图区间幅度（口径与信息条一致, 按参数 M 窗口取高/低点）
+    // TDX 区间幅度: 压成小号标签拼在同一行末尾, 不再单独占一行
     if (activeIndicators.includes(TDX_MAIN_KEY)) {
       const M = tdxParam(tdxConfigRef.current, 'M', 200)
       const from = Math.max(0, idx - M + 1)
@@ -1678,20 +1694,19 @@ export function EChartsCandlestick({
         const rebound = ((d.close - lo) / lo) * 100
         const drawdown = ((d.close - hi) / hi) * 100
         const range = ((hi - lo) / lo) * 100
-        // 这一行跟着主图的 M 通道, 用强调底色 + 左侧色条区分, 与普通行情字段拉开层次
-        html += `<div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;width:fit-content;margin:2px 6px 2px auto;padding:0 8px;font:700 12px 'JetBrains Mono',monospace;height:25px;flex-wrap:wrap;border-radius:4px;border-left:3px solid #2563EB;background:rgba(59,130,246,0.26);box-shadow:0 0 0 1px rgba(37,99,235,0.35) inset">`
         const labelColor = getTheme() === 'dark' ? '#fff' : '#0F172A'
-        // 蓝底上要提亮, 所以红绿用偏亮的版本而不是 K 线主色
         const upColor = getTheme() === 'dark' ? '#FF6B6B' : '#C74040'
         const downColor = getTheme() === 'dark' ? '#34D399' : '#1F9D63'
-        html += `<span style="background:#2563EB;color:#fff;padding:1px 5px;border-radius:3px;font-size:11px">TDX M=${M}</span>`
-        html += `<span style="color:${labelColor}">低点反弹</span><span style="color:${rebound >= 0 ? upColor : downColor}">${rebound >= 0 ? '+' : ''}${rebound.toFixed(2)}%</span>`
-        html += `<span style="color:${labelColor}">高点回撤</span><span style="color:${drawdown >= 0 ? upColor : downColor}">${drawdown >= 0 ? '+' : ''}${drawdown.toFixed(2)}%</span>`
-        html += `<span style="color:${labelColor}">区间幅度</span><span style="color:${upColor}">+${range.toFixed(2)}%</span>`
-        html += `<span style="color:${labelColor}">低${lo.toFixed(2)} → 高${hi.toFixed(2)}</span>`
-        html += `</div>`
+        html += `<span style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:1px 6px;border-radius:3px;border-left:2px solid #2563EB;background:rgba(59,130,246,0.26)">`
+        html += `<span style="background:#2563EB;color:#fff;padding:0 4px;border-radius:2px;font-size:10px">TDX M=${M}</span>`
+        html += `<span style="color:${labelColor}">反弹</span><span style="color:${rebound >= 0 ? upColor : downColor}">${rebound >= 0 ? '+' : ''}${rebound.toFixed(1)}%</span>`
+        html += `<span style="color:${labelColor}">回撤</span><span style="color:${drawdown >= 0 ? upColor : downColor}">${drawdown >= 0 ? '+' : ''}${drawdown.toFixed(1)}%</span>`
+        html += `<span style="color:${labelColor}">幅度</span><span style="color:${upColor}">+${range.toFixed(1)}%</span>`
+        html += `<span style="color:${labelColor}">${lo.toFixed(2)}→${hi.toFixed(2)}</span>`
+        html += `</span>`
       }
     }
+    html += `</div>`
 
     return html
   }, [data, stockInfo, showMA, activeIndicators, tdxConfig])

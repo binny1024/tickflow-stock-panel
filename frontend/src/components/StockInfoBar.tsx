@@ -407,7 +407,10 @@ export function StockInfoBar({
           <span className="mt-px shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[0.625rem] leading-tight text-secondary">
             {row.label}
           </span>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 leading-relaxed text-[0.8125rem]">
+          <div className={`flex flex-wrap items-center gap-x-5 gap-y-1.5 leading-relaxed ${
+            // 基本面(财务/扩展)字段多且长, 字号略小, 一行能放下更多
+            row.gi === 3 || row.gi === 99 ? 'text-[0.75rem]' : 'text-[0.8125rem]'
+          }`}>
             {row.fields.map(f => renderField(f))}
           </div>
         </div>
