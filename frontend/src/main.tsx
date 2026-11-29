@@ -10,6 +10,9 @@ import './index.css'
 // 重新 build 后旧标签页拉到过期 chunk 会整页报错, 这里装一次性重载守卫兜底。
 installChunkReloadGuard()
 
+// 公式库启动同步：服务端为准，拉一次覆盖本地缓存，让各处公式标签跨设备一致。
+void import('./lib/formulaLib').then(m => m.syncFormulaLibOnBoot())
+
 // 全局认证拦截: 任何 query/mutation 收到 401 (未登录/会话过期) → 跳登录页。
 // api.ts 的 request() 已对 401 静默 (不弹 toast), 这里统一负责跳转。
 // 排除 /login 自身的请求, 避免登录页请求失败又跳登录形成死循环。

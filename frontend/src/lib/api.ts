@@ -2023,6 +2023,22 @@ export const api = {
       rows: { symbol: string; name?: string | null; date?: string | null; close?: number | null; score: number; outputs: Record<string, number | null> }[]
     }>('/api/formula/screen', { method: 'POST', body: JSON.stringify(body) }),
 
+  /** 公式库（服务端）：列表 / 新增 / 覆盖 / 删除 / 本机迁移 */
+  formulaLib: () =>
+    request<{ items: FormulaLibItem[]; count: number }>('/api/formula/lib'),
+  formulaLibSave: (body: FormulaLibItem, id?: string) =>
+    request<{ item: FormulaLibItem; count: number }>(id ? `/api/formula/lib/${encodeURIComponent(id)}` : '/api/formula/lib', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(body),
+    }),
+  formulaLibDelete: (id: string) =>
+    request<{ ok: boolean; count: number }>(`/api/formula/lib/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  formulaLibImport: (items: FormulaLibItem[]) =>
+    request<{ added: number; skipped: number; total: number }>('/api/formula/lib/import', {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
+
   klineDailyBatch: (symbols: string[], days = 12) =>
     request<{ data: Record<string, KlineRow[]> }>('/api/kline/daily-batch', {
       method: 'POST',
@@ -3435,4 +3451,14 @@ export interface AnalysisMenu {
   created_at?: string | null
   updated_at?: string | null
   builtin?: boolean
+}
+
+export type FormulaLibItem = {
+  id: string
+  name: string
+  text: string
+  params: string
+  kind: 'main' | 'screen'
+  savedAt: number
+  note?: string
 }

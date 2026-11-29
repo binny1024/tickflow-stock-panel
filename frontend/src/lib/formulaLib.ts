@@ -1,4 +1,5 @@
 import { storage } from '@/lib/storage'
+import { api } from '@/lib/api'
 
 export type FormulaKind = 'main' | 'screen'
 
@@ -53,11 +54,14 @@ export function saveFormula(kind: FormulaKind, name: string, text: string, param
   const next = exist ? all.map(f => (f.id === exist.id ? item : f)) : [item, ...all]
   storage.stockFormulaLib.set(next as any)
   pushRecent(kind, text, params)
+  // 服务端也存一份（失败不阻塞本地使用）
+  void api.formulaLibSave({ ...item, note: '' }).catch(() => undefined)
   return item.id
 }
 
 export function removeFormula(id: string) {
   storage.stockFormulaLib.set(loadLib().filter(f => f.id !== id) as any)
+  void api.formulaLibDelete(id).catch(() => undefined)
 }
 
 export function pushRecent(kind: FormulaKind, text: string, params: string) {
@@ -67,4 +71,52 @@ export function pushRecent(kind: FormulaKind, text: string, params: string) {
   list.unshift({ id: `r${Date.now()}`, name: '', text: t, params, kind, savedAt: Date.now() })
   const key = kind === 'main' ? storage.stockFormulaRecentMain : storage.stockFormulaRecentScreen
   key.set(list.slice(0, 20) as any)
+}
+
+
+// ── 服务端同步 ────────────────────────────────────────────────
+// localStorage 现在只是"离线缓存 + 同步落点"；真正的持久化在服务端
+// data/user_data/formulas.json，换设备/清缓存都还在。
+
+export const FORMULA_LIB_CHANGED = 'tf-formula-lib-changed'
+
+function emitChanged() {
+  try {
+    window.dispatchEvent(new Event(FORMULA_LIB_CHANGED))
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 用服务端列表覆盖本地缓存（服务端为准） */
+export async function pullFormulasFromServer(): Promise<FormulaItem[]> {
+  const res = await api.formulaLib()
+  const items = (res.items ?? []).map(i => ({
+    id: i.id,
+    name: i.name,
+    text: i.text,
+    params: i.params,
+    kind: i.kind,
+    savedAt: i.savedAt ?? 0,
+  })) as FormulaItem[]
+  storage.stockFormulaLib.set(items as any)
+  emitChanged()
+  return items
+}
+
+/** 把本地缓存里尚未上传的公式搬到服务端，返回迁移结果 */
+export async function migrateLocalFormulas(): Promise<{ added: number; skipped: number; total: number }> {
+  const local = loadLib()
+  const res = await api.formulaLibImport(local)
+  await pullFormulasFromServer().catch(() => undefined)
+  return res
+}
+
+/** 启动时拉一次，让两个弹窗里的公式标签跟服务端一致 */
+export async function syncFormulaLibOnBoot() {
+  try {
+    await pullFormulasFromServer()
+  } catch {
+    /* 未登录 / 网络异常时保持本地缓存，不打扰用户 */
+  }
 }

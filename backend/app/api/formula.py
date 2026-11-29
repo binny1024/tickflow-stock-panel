@@ -198,3 +198,65 @@ def screen_by_formula(req: ScreenRequest, request: Request):
         "error_sample": last_msg,
         "rows": rows,
     }
+
+
+# ── 公式库（服务端持久化，替代浏览器 localStorage） ─────────────
+
+class FormulaItemIn(BaseModel):
+    id: Optional[str] = None
+    name: str = ""
+    text: str = ""
+    params: str = ""
+    kind: str = "screen"
+    note: str = ""
+    savedAt: Optional[int] = None
+
+
+class FormulaImportIn(BaseModel):
+    items: list[dict] = []
+
+
+@router.get("/lib")
+def formula_lib():
+    """列出服务端保存的全部公式（按保存时间倒序）。"""
+    from app.services import formula_store
+
+    return formula_store.as_dict(formula_store.list_items())
+
+
+@router.post("/lib")
+def formula_create(item: FormulaItemIn):
+    from app.services import formula_store
+
+    if not item.text.strip():
+        raise HTTPException(400, "公式内容为空")
+    saved = formula_store.upsert(item.model_dump())
+    return {"item": saved, "count": len(formula_store.list_items())}
+
+
+@router.put("/lib/{item_id}")
+def formula_update(item_id: str, item: FormulaItemIn):
+    from app.services import formula_store
+
+    if not item.text.strip():
+        raise HTTPException(400, "公式内容为空")
+    saved = formula_store.upsert(item.model_dump(), item_id=item_id)
+    return {"item": saved, "count": len(formula_store.list_items())}
+
+
+@router.delete("/lib/{item_id}")
+def formula_delete(item_id: str):
+    from app.services import formula_store
+
+    if not formula_store.delete(item_id):
+        raise HTTPException(404, "公式不存在")
+    return {"ok": True, "count": len(formula_store.list_items())}
+
+
+@router.post("/lib/import")
+def formula_import(payload: FormulaImportIn):
+    """把本机 localStorage 里的旧公式一次性迁到服务端（幂等）。"""
+    from app.services import formula_store
+
+    result = formula_store.import_many(payload.items)
+    return result

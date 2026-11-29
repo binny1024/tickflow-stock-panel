@@ -17,6 +17,7 @@ import {
 // Layout / Onboarding / Auth 为应用外壳与入口, 保持同步加载。
 const Watchlist = lazyWithReload(() => import('./pages/Watchlist').then(m => ({ default: m.Watchlist })))
 const Screener = lazyWithReload(() => import('./pages/Screener').then(m => ({ default: m.Screener })))
+const FormulaManager = lazyWithReload(() => import('./pages/FormulaManager').then(m => ({ default: m.FormulaManager })))
 const Backtest = lazyWithReload(() => import('./pages/Backtest').then(m => ({ default: m.Backtest })))
 const Mining = lazyWithReload(() => import('./pages/Mining').then(m => ({ default: m.Mining })))
 const Financials = lazyWithReload(() => import('./pages/Financials').then(m => ({ default: m.Financials })))
@@ -50,6 +51,7 @@ const CORE_ROUTE_PATHS = new Set([
   '/review',
   '/watchlist',
   '/screener',
+  '/formula',
   '/backtest',
   '/mining',
   '/financials',
@@ -124,6 +126,7 @@ export const router = createBrowserRouter([
       { path: 'review', element: <Review /> },
       { path: 'watchlist', element: <Watchlist /> },
       { path: 'screener', element: <Screener /> },
+      { path: 'formula', element: <FormulaManager /> },
       { path: 'backtest', element: <Backtest /> },
       { path: 'mining', element: <Mining /> },
       { path: 'financials', element: <Financials /> },
