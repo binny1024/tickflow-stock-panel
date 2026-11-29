@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import os
 import threading
 import time
@@ -64,6 +65,30 @@ def _normalize(raw: dict, existing_id: str | None = None) -> dict:
         saved_at = int(saved_at)
     except (TypeError, ValueError):
         saved_at = int(time.time() * 1000)
+    spec: list[dict] = []
+    raw_spec = raw.get("paramSpec") or raw.get("param_spec") or []
+    if isinstance(raw_spec, list):
+        for p in raw_spec[:24]:
+            if not isinstance(p, dict):
+                continue
+            nm = str(p.get("name") or "").strip().upper()[:16]
+            if not re.fullmatch(r"[A-Z_][A-Z0-9_]*", nm):
+                continue
+
+            def _num(key: str, fallback: float) -> float:
+                try:
+                    return float(p.get(key))
+                except (TypeError, ValueError):
+                    return fallback
+
+            dflt = _num("default", 0.0)
+            spec.append({
+                "name": nm,
+                "default": dflt,
+                "min": _num("min", dflt * 3 if dflt < 0 else 0.0),
+                "max": _num("max", max(abs(dflt) * 3, dflt + 10) if dflt else 100.0),
+            })
+
     return {
         "id": fid,
         "name": name,
@@ -72,6 +97,7 @@ def _normalize(raw: dict, existing_id: str | None = None) -> dict:
         "kind": kind,
         "savedAt": saved_at,
         "note": str(raw.get("note") or "")[:200],
+        "paramSpec": spec,
     }
 
 

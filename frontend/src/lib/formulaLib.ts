@@ -3,6 +3,8 @@ import { api } from '@/lib/api'
 
 export type FormulaKind = 'main' | 'screen'
 
+export type FormulaParamSpec = { name: string; default: number; min: number; max: number }
+
 export type FormulaItem = {
   id: string
   name: string
@@ -10,6 +12,69 @@ export type FormulaItem = {
   params: string
   kind: FormulaKind
   savedAt: number
+  paramSpec?: FormulaParamSpec[]
+}
+
+const _PAIR = /([A-Za-z][A-Za-z0-9_]{0,11})\s*=\s*(-?\d+(?:\.\d+)?)/g
+
+/** 给单参数补默认区间：默认值落在 [min,max] 里，先给一个温和的区间 */
+export function defaultRange(v: number): { min: number; max: number } {
+  const base = Math.abs(v)
+  const min = v < 0 ? Math.round(v * 3) : 0
+  const max = base > 0 ? Math.max(Math.round(base * 3), v + 10) : 100
+  return { min, max }
+}
+
+/**
+ * 从通达信公式正文里提取参数声明。
+ *
+ * 认得的写法：`M=200,SJ=10`、`参数: M=200; SJ=10`、`{参数 M=200, SJ=10}`、
+ * 一行一个 `M=200`。要求整行除参数外没有别的代码（`:=` 赋值、`IF(A=1,…)` 这类不会误抓）。
+ */
+export function extractParamSpec(text: string): FormulaParamSpec[] {
+  const out: FormulaParamSpec[] = []
+  const seen = new Set<string>()
+  for (const rawLine of (text || '').split(/\r?\n/)) {
+    let line = rawLine.trim()
+    if (!line) continue
+    line = line
+      .replace(/^[{[(（【]+/, '')
+      .replace(/[}\]）】]+$/, '')
+      .replace(/^参数(表|设置|说明)?\s*[:：]?\s*/, '')
+      .trim()
+    if (!line || line.includes(':=')) continue
+    const pairs = [...line.matchAll(new RegExp(_PAIR.source, 'g'))]
+    if (!pairs.length) continue
+    const residue = line.replace(new RegExp(_PAIR.source, 'g'), '').replace(/[,，;；\s|/·]+/g, '')
+    if (residue) continue
+    for (const m of pairs) {
+      const name = m[1].toUpperCase()
+      if (seen.has(name)) continue
+      seen.add(name)
+      const def = Number(m[2])
+      const r = defaultRange(def)
+      out.push({ name, default: def, min: r.min, max: r.max })
+    }
+  }
+  return out
+}
+
+/** 参数表 → 存储用的 "M=200,SJ=10" 字符串（试算按默认值跑） */
+export function specToParams(spec: FormulaParamSpec[]): string {
+  return spec
+    .filter(p => p.name.trim())
+    .map(p => `${p.name.trim().toUpperCase()}=${Number.isFinite(p.default) ? p.default : 0}`)
+    .join(',')
+}
+
+/** 旧数据只有 "M=200,SJ=10" 字符串时，补成参数表 */
+export function paramsToSpec(raw: string, existing?: FormulaParamSpec[]): FormulaParamSpec[] {
+  if (existing && existing.length) return existing
+  const parsed = parseParams(raw)
+  return Object.entries(parsed).map(([name, def]) => {
+    const r = defaultRange(def)
+    return { name, default: def, min: r.min, max: r.max }
+  })
 }
 
 /** "N=20,M=60" → {N:20, M:60}；非法项忽略 */
@@ -44,16 +109,23 @@ export function listRecent(kind: FormulaKind): FormulaItem[] {
 }
 
 /** 保存/覆盖同名公式，返回 id */
-export function saveFormula(kind: FormulaKind, name: string, text: string, params: string): string {
+export function saveFormula(
+  kind: FormulaKind,
+  name: string,
+  text: string,
+  params: string,
+  paramSpec?: FormulaParamSpec[],
+): string {
   const all = loadLib()
   const trimmed = name.trim() || text.slice(0, 12).replace(/\s+/g, ' ')
   const exist = all.find(f => f.kind === kind && f.name === trimmed)
   const item: FormulaItem = exist
-    ? { ...exist, text, params, savedAt: Date.now() }
-    : { id: `f${Date.now()}`, name: trimmed, text, params, kind, savedAt: Date.now() }
+    ? { ...exist, text, params, paramSpec, savedAt: Date.now() }
+    : { id: `f${Date.now()}`, name: trimmed, text, params, kind, paramSpec, savedAt: Date.now() }
   const next = exist ? all.map(f => (f.id === exist.id ? item : f)) : [item, ...all]
   storage.stockFormulaLib.set(next as any)
   pushRecent(kind, text, params)
+
   // 服务端也存一份（失败不阻塞本地使用）
   void api.formulaLibSave({ ...item, note: '' }).catch(() => undefined)
   return item.id
@@ -98,6 +170,7 @@ export async function pullFormulasFromServer(): Promise<FormulaItem[]> {
     params: i.params,
     kind: i.kind,
     savedAt: i.savedAt ?? 0,
+    paramSpec: i.paramSpec,
   })) as FormulaItem[]
   storage.stockFormulaLib.set(items as any)
   emitChanged()

@@ -18,7 +18,7 @@ import {
 import { api, type FormulaLibItem } from '@/lib/api'
 import { toast } from '@/components/Toast'
 import { PageHeader } from '@/components/PageHeader'
-import { parseParams } from '@/lib/formulaLib'
+import { extractParamSpec, paramsToSpec, parseParams, specToParams, type FormulaParamSpec } from '@/lib/formulaLib'
 import { cn } from '@/lib/cn'
 
 type Kind = 'main' | 'screen'
@@ -30,9 +30,13 @@ type Draft = {
   kind: Kind
   params: string
   text: string
+  /** 参数表：一行一个参数，默认值/最小/最大都可编辑 */
+  spec: FormulaParamSpec[]
+  /** 用户手动改过参数表后，粘贴新正文不再覆盖它 */
+  specTouched: boolean
 }
 
-const EMPTY_DRAFT: Draft = { name: '', kind: 'screen', params: '', text: '' }
+const EMPTY_DRAFT: Draft = { name: '', kind: 'screen', params: '', text: '', spec: [], specTouched: false }
 
 const KIND_META: Record<Kind, { label: string; cls: string; hint: string }> = {
   main: { label: '主图', cls: 'border-accent/40 bg-accent/10 text-accent', hint: '叠加在 K 线主图上' },
@@ -91,7 +95,8 @@ export function FormulaManager() {
       id: d.id ?? '',
       name: d.name,
       text: d.text,
-      params: d.params,
+      params: specToParams(d.spec) || d.params,
+      paramSpec: d.spec,
       kind: d.kind,
       savedAt: Date.now(),
       note: '',
@@ -163,9 +168,13 @@ export function FormulaManager() {
   const openNew = () => setDraft({ ...EMPTY_DRAFT })
   const openEdit = (item: FormulaLibItem) => setDraft({
     id: item.id, name: item.name, kind: item.kind, params: item.params, text: item.text,
+    spec: paramsToSpec(item.params, item.paramSpec),
+    specTouched: false,
   })
   const duplicate = (item: FormulaLibItem) => setDraft({
     name: `${item.name} 副本`, kind: item.kind, params: item.params, text: item.text,
+    spec: paramsToSpec(item.params, item.paramSpec),
+    specTouched: false,
   })
   const openTest = (item: FormulaLibItem) => {
     setTesting(item)
@@ -400,20 +409,123 @@ export function FormulaManager() {
                 </label>
               </div>
               <p className="text-[0.6875rem] text-muted">{KIND_META[draft.kind].hint}</p>
-              <label className="block">
-                <span className="mb-1 block text-[0.6875rem] font-medium text-muted">参数（NAME=数值，逗号或分号分隔）</span>
-                <input
-                  value={draft.params}
-                  onChange={e => setDraft({ ...draft, params: e.target.value })}
-                  placeholder="M=200,SJ=10,R1=10,P=8"
-                  className="h-8 w-full rounded-btn border border-border bg-base px-2 font-mono text-xs text-foreground placeholder:text-muted focus:border-accent/50 focus:outline-none"
-                />
-              </label>
+              <div className="rounded-btn border border-border bg-base/50">
+                <div className="flex flex-wrap items-center gap-2 border-b border-border px-2.5 py-1.5">
+                  <span className="text-[0.6875rem] font-medium text-foreground">参数表</span>
+                  <span className="text-[0.6875rem] text-muted">
+                    {draft.spec.length > 0
+                      ? `${draft.spec.length} 个参数 · 粘贴正文自动提取，可改默认值和范围`
+                      : '粘贴正文后自动提取（M=200,SJ=10 这类行）'}
+                  </span>
+                  <div className="ml-auto flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setDraft({
+                        ...draft,
+                        spec: extractParamSpec(draft.text).length
+                          ? extractParamSpec(draft.text)
+                          : draft.spec,
+                        specTouched: false,
+                      })}
+                      className="inline-flex h-6 items-center gap-1 rounded-btn border border-border px-2 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
+                    >
+                      <RefreshCw className="h-3 w-3" /> 从正文提取
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDraft({
+                        ...draft,
+                        spec: [...draft.spec, { name: nextParamName(draft.spec), default: 0, min: 0, max: 100 }],
+                        specTouched: true,
+                      })}
+                      className="inline-flex h-6 items-center gap-1 rounded-btn border border-border px-2 text-[0.6875rem] text-secondary transition-colors hover:border-accent/40 hover:text-accent"
+                    >
+                      <Plus className="h-3 w-3" /> 加一行
+                    </button>
+                  </div>
+                </div>
+
+                {draft.spec.length === 0 ? (
+                  <p className="px-2.5 py-3 text-[0.6875rem] text-muted">
+                    还没有参数。通达信公式里带 `M=200,SJ=10` 这类声明时会自动填进来；也可以点“加一行”手动建。
+                  </p>
+                ) : (
+                  <div className="max-h-44 overflow-auto">
+                    <table className="w-full text-xs">
+                      <thead className="sticky top-0 z-10 bg-base">
+                        <tr className="text-[0.6875rem] text-muted">
+                          <th className="w-[26%] px-2 py-1 text-left font-medium">参数</th>
+                          <th className="px-1.5 py-1 text-right font-medium">默认值</th>
+                          <th className="px-1.5 py-1 text-right font-medium">最小值</th>
+                          <th className="px-1.5 py-1 text-right font-medium">最大值</th>
+                          <th className="w-7 px-1 py-1" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {draft.spec.map((p, idx) => (
+                          <tr key={idx} className="border-t border-border/60">
+                            <td className="px-2 py-1">
+                              <input
+                                value={p.name}
+                                onChange={e => setDraft({
+                                  ...draft,
+                                  spec: draft.spec.map((x, i) => (i === idx ? { ...x, name: e.target.value.toUpperCase() } : x)),
+                                  specTouched: true,
+                                })}
+                                className="h-7 w-full rounded-btn border border-border bg-surface px-1.5 font-mono text-xs text-foreground focus:border-accent/50 focus:outline-none"
+                              />
+                            </td>
+                            {(['default', 'min', 'max'] as const).map(f => (
+                              <td key={f} className="px-1.5 py-1">
+                                <input
+                                  type="number"
+                                  value={Number.isFinite(p[f]) ? p[f] : 0}
+                                  onChange={e => setDraft({
+                                    ...draft,
+                                    spec: draft.spec.map((x, i) => (i === idx ? { ...x, [f]: Number(e.target.value) } : x)),
+                                    specTouched: true,
+                                  })}
+                                  className="h-7 w-full rounded-btn border border-border bg-surface px-1.5 text-right font-mono text-xs text-foreground focus:border-accent/50 focus:outline-none"
+                                />
+                              </td>
+                            ))}
+                            <td className="px-1 py-1">
+                              <button
+                                type="button"
+                                onClick={() => setDraft({
+                                  ...draft,
+                                  spec: draft.spec.filter((_, i) => i !== idx),
+                                  specTouched: true,
+                                })}
+                                className="rounded p-1 text-muted transition-colors hover:bg-elevated hover:text-danger"
+                                title="删除该参数"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
               <label className="block">
                 <span className="mb-1 block text-[0.6875rem] font-medium text-muted">公式正文</span>
                 <textarea
                   value={draft.text}
-                  onChange={e => setDraft({ ...draft, text: e.target.value })}
+                  onChange={e => {
+                    const text = e.target.value
+                    setDraft(d => {
+                      if (!d) return d
+                      const next: Draft = { ...d, text }
+                      if (!d.specTouched) {
+                        const spec = extractParamSpec(text)
+                        if (spec.length) next.spec = spec
+                      }
+                      return next
+                    })
+                  }}
                   spellCheck={false}
                   rows={14}
                   placeholder={'{注释}\nPZ2:=HHV(C,M);\nXG:C<PZ2 AND C>MA(C,M);'}
@@ -608,4 +720,15 @@ export function FormulaManager() {
       )}
     </div>
   )
+}
+
+
+/** 新增参数时给个不重名的名字：P1、P2… */
+function nextParamName(spec: { name: string }[]): string {
+  const used = new Set(spec.map(p => p.name))
+  for (let i = 1; i < 100; i++) {
+    const name = `P${i}`
+    if (!used.has(name)) return name
+  }
+  return 'P'
 }

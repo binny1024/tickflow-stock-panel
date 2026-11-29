@@ -3491,6 +3491,8 @@ export interface AnalysisMenu {
   builtin?: boolean
 }
 
+export type FormulaLibParamSpec = { name: string; default: number; min: number; max: number }
+
 export type FormulaLibItem = {
   id: string
   name: string
@@ -3499,6 +3501,7 @@ export type FormulaLibItem = {
   kind: 'main' | 'screen'
   savedAt: number
   note?: string
+  paramSpec?: FormulaLibParamSpec[]
 }
 
 export type IndexConstituentRow = {

@@ -209,6 +209,7 @@ class FormulaItemIn(BaseModel):
     params: str = ""
     kind: str = "screen"
     note: str = ""
+    paramSpec: list[dict] = []
     savedAt: Optional[int] = None
 
 
