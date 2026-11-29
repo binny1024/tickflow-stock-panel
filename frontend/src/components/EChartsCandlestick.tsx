@@ -538,7 +538,7 @@ const CT = () => chartTheme(getTheme())
 const COMPACT_THRESHOLD = 60
 
 /** 子图上方信息栏高度 (px) */
-const INFO_BAR_H = 16
+const INFO_BAR_H = 20
 /** 子图之间的间距 (px) */
 const SUB_GAP_PX = 4
 /** 右侧筹码信息卡宽度占比 */
@@ -1177,6 +1177,8 @@ function buildOption(
       axisLabel: {
         show: true, color: CT().text, fontSize: 9,
         fontFamily: 'JetBrains Mono, monospace',
+        // 顶部刻度与左侧指标名在同一行会重叠, 最大值交给信息行显示
+        showMaxLabel: false,
       },
     })
 
