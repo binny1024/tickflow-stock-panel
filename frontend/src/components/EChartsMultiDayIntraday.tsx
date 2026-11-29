@@ -275,7 +275,7 @@ export function EChartsMultiDayIntraday({
     })
     const option: EChartsOption = {
       animation: false,
-      backgroundColor: 'transparent',
+      backgroundColor: theme.plotBg,
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'transparent',

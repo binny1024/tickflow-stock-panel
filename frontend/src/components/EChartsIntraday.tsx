@@ -207,7 +207,7 @@ function buildOption(data: MinuteKlineRow[], prevClose: number | undefined, avgP
 
   return {
     animation: false,
-    backgroundColor: 'transparent',
+    backgroundColor: ct.plotBg,
     tooltip: {
       trigger: 'axis',
       backgroundColor: 'transparent',

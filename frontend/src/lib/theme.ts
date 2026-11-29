@@ -79,6 +79,8 @@ export interface ChartTheme {
   zoomFill: string
   /** 分时图均价线以外的弱填充 */
   fillSubtle: string
+  /** 绘图区底色 (与面板底色拉开一档, 避免 K 线浮在同色背景上) */
+  plotBg: string
 }
 
 const DARK: ChartTheme = {
@@ -94,21 +96,24 @@ const DARK: ChartTheme = {
   infoBarBg: 'rgba(39,39,42,0.6)',
   zoomFill: 'rgba(255,255,255,0.06)',
   fillSubtle: 'rgba(255,255,255,0.04)',
+  plotBg: 'transparent',
 }
 
 const LIGHT: ChartTheme = {
-  text: '#71717A',
-  textStrong: '#27272A',
-  grid: 'rgba(0,0,0,0.06)',
-  border: '#E4E4E7',
-  crosshair: 'rgba(0,0,0,0.3)',
-  crosshairLabelBg: '#52525B',
-  tooltipBg: 'rgba(255,255,255,0.97)',
-  tooltipBorder: 'rgba(0,0,0,0.1)',
-  tooltipText: '#27272A',
-  infoBarBg: 'rgba(244,244,245,0.85)',
-  zoomFill: 'rgba(0,0,0,0.06)',
-  fillSubtle: 'rgba(0,0,0,0.04)',
+  text: '#52525B',
+  textStrong: '#18181B',
+  grid: 'rgba(24,24,27,0.10)',
+  border: '#D4D4D8',
+  crosshair: 'rgba(24,24,27,0.32)',
+  crosshairLabelBg: '#3F3F46',
+  tooltipBg: 'rgba(255,255,255,0.98)',
+  tooltipBorder: 'rgba(24,24,27,0.14)',
+  tooltipText: '#18181B',
+  infoBarBg: 'rgba(247,247,249,0.94)',
+  zoomFill: 'rgba(24,24,27,0.08)',
+  fillSubtle: 'rgba(24,24,27,0.05)',
+  // 亮色下给绘图区铺一层极浅冷灰, 与白色面板区分开
+  plotBg: '#F7F8FA',
 }
 
 export function chartTheme(theme: Theme): ChartTheme {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, useMemo } from 'react'
 import { chartTheme, getTheme, useTheme } from '@/lib/theme'
+import { SC } from '@/lib/chartSeries'
 import * as echarts from 'echarts'
 import { scaleFonts, scalePxHtml, useChartScale } from '../lib/chart-font-scale'
 import type { ECharts, EChartsOption } from 'echarts'
@@ -247,7 +248,11 @@ export const SUB_CHARTS: SubChartDef[] = [
                     borderColor: up ? 'rgba(240,68,56,0.55)' : 'rgba(18,183,106,0.55)',
                     borderWidth: 1, borderType: 'dashed',
                   }
-                : { color: up ? 'rgba(240,68,56,0.6)' : 'rgba(18,183,106,0.6)' },
+                : {
+                    color: up ? SC().volUp : SC().volDown,
+                    borderColor: up ? SC().bullBorder : SC().bearBorder,
+                    borderWidth: 0,
+                  },
             }
           }),
           barWidth: '60%',
@@ -285,16 +290,16 @@ export const SUB_CHARTS: SubChartDef[] = [
           type: 'line',
           data: ma5Data,
           smooth: true, symbol: 'none', animation: false,
-          lineStyle: { width: 1, color: '#FACC15' },
-          itemStyle: { color: '#FACC15' },
+          lineStyle: { width: 1, color: SC().volMa5 },
+          itemStyle: { color: SC().volMa5 },
         },
         {
           name: 'VOL10',
           type: 'line',
           data: ma10Data,
           smooth: true, symbol: 'none', animation: false,
-          lineStyle: { width: 1, color: '#8B5CF6' },
-          itemStyle: { color: '#8B5CF6' },
+          lineStyle: { width: 1, color: SC().volMa10 },
+          itemStyle: { color: SC().volMa10 },
         },
       ]
     },
@@ -315,8 +320,8 @@ export const SUB_CHARTS: SubChartDef[] = [
         type: 'line',
         data: data.map(d => d.macd_dif != null ? Number(d.macd_dif) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#FACC15' },
-        itemStyle: { color: '#FACC15' },
+        lineStyle: { width: 1, color: SC().yellow },
+        itemStyle: { color: SC().yellow },
       },
       {
         name: 'DEA',
@@ -344,7 +349,7 @@ export const SUB_CHARTS: SubChartDef[] = [
     buildInfo: (d) => {
       if (!d) return []
       return [
-        { label: 'DIF', color: '#FACC15', value: d.macd_dif != null ? d.macd_dif.toFixed(3) : '—' },
+        { label: 'DIF', color: SC().yellow, value: d.macd_dif != null ? d.macd_dif.toFixed(3) : '—' },
         { label: 'DEA', color: '#8B5CF6', value: d.macd_dea != null ? d.macd_dea.toFixed(3) : '—' },
         { label: 'MACD', color: d.macd_hist != null && d.macd_hist >= 0 ? '#C74040' : '#2D9B65', value: d.macd_hist != null ? d.macd_hist.toFixed(3) : '—' },
       ]
@@ -361,8 +366,8 @@ export const SUB_CHARTS: SubChartDef[] = [
         type: 'line',
         data: data.map(d => d.rsi_6 != null ? Number(d.rsi_6) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#FACC15' },
-        itemStyle: { color: '#FACC15' },
+        lineStyle: { width: 1, color: SC().yellow },
+        itemStyle: { color: SC().yellow },
       },
       {
         name: 'RSI14',
@@ -384,7 +389,7 @@ export const SUB_CHARTS: SubChartDef[] = [
     buildInfo: (d) => {
       if (!d) return []
       return [
-        { label: 'RSI6', color: '#FACC15', value: d.rsi_6 != null ? d.rsi_6.toFixed(1) : '—' },
+        { label: 'RSI6', color: SC().yellow, value: d.rsi_6 != null ? d.rsi_6.toFixed(1) : '—' },
         { label: 'RSI14', color: '#3B82F6', value: d.rsi_14 != null ? d.rsi_14.toFixed(1) : '—' },
         { label: 'RSI24', color: '#8B5CF6', value: d.rsi_24 != null ? d.rsi_24.toFixed(1) : '—' },
       ]
@@ -400,8 +405,8 @@ export const SUB_CHARTS: SubChartDef[] = [
         type: 'line',
         data: data.map(d => d.kdj_k != null ? Number(d.kdj_k) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#FACC15' },
-        itemStyle: { color: '#FACC15' },
+        lineStyle: { width: 1, color: SC().yellow },
+        itemStyle: { color: SC().yellow },
       },
       {
         name: 'D',
@@ -423,7 +428,7 @@ export const SUB_CHARTS: SubChartDef[] = [
     buildInfo: (d) => {
       if (!d) return []
       return [
-        { label: 'K', color: '#FACC15', value: d.kdj_k != null ? d.kdj_k.toFixed(1) : '—' },
+        { label: 'K', color: SC().yellow, value: d.kdj_k != null ? d.kdj_k.toFixed(1) : '—' },
         { label: 'D', color: '#3B82F6', value: d.kdj_d != null ? d.kdj_d.toFixed(1) : '—' },
         { label: 'J', color: '#8B5CF6', value: d.kdj_j != null ? d.kdj_j.toFixed(1) : '—' },
       ]
@@ -568,7 +573,7 @@ function buildSubInfoGraphics(
       }
       const vol5 = calcVolMa(5)
       const vol10 = calcVolMa(10)
-      items.push({ label: 'VOL5', color: '#FACC15', value: fmtVol(vol5) })
+      items.push({ label: 'VOL5', color: SC().yellow, value: fmtVol(vol5) })
       items.push({ label: 'VOL10', color: '#8B5CF6', value: fmtVol(vol10) })
       if (volumeCompare.enabled) {
         const ratio = volumeRatioAt(data, infoIdx, volumeCompare.days)
@@ -709,7 +714,7 @@ function buildOption(
     if (!d.limitUp) return value
     return {
       value,
-      itemStyle: { color: '#FACC15', borderColor: '#FACC15' },
+      itemStyle: { color: SC().yellow, borderColor: SC().yellow },
     }
   })
 
@@ -725,7 +730,7 @@ function buildOption(
       const isSell = m.kind === 'sell'
 
       if (m.above) {
-        const dotColor = m.color ?? (isBuy ? '#FACC15' : CT().text)
+        const dotColor = m.color ?? (isBuy ? SC().yellow : CT().text)
         if (compact) {
           markPointData.push({
             name: m.date, coord: [m.date, d.high],
@@ -1053,8 +1058,9 @@ function buildOption(
     name: 'K', type: 'candlestick', data: candleData,
     animation: false,
     itemStyle: {
-      color: THEME.bull, color0: THEME.bear,
-      borderColor: THEME.bull, borderColor0: THEME.bear,
+      color: SC().bull, color0: SC().bear,
+      borderColor: SC().bullBorder, borderColor0: SC().bearBorder,
+      borderWidth: 1,
       cursor: 'pointer',
     },
     markPoint: markPointData.length > 0 ? { data: markPointData, animation: false } : undefined,
@@ -1070,10 +1076,10 @@ function buildOption(
       silent: true,
       lineStyle: { width: 1, color }, itemStyle: { color },
     })
-    series.push(maLine('ma5', THEME.ma5, 'MA5'))
-    series.push(maLine('ma10', THEME.ma10, 'MA10'))
-    series.push(maLine('ma20', THEME.ma20, 'MA20'))
-    series.push(maLine('ma60', THEME.ma60, 'MA60'))
+    series.push(maLine('ma5', SC().ma5, 'MA5'))
+    series.push(maLine('ma10', SC().ma10, 'MA10'))
+    series.push(maLine('ma20', SC().ma20, 'MA20'))
+    series.push(maLine('ma60', SC().ma60, 'MA60'))
   }
 
   // 公式主图: 用户粘贴的通达信公式 (后端求值), 线样式/颜色由公式修饰符决定
@@ -1156,7 +1162,7 @@ function buildOption(
       top: chartTop,
       height: def.height,
       show: true,
-      borderColor: CT().grid,
+      borderColor: CT().border,
       borderWidth: 1,
     })
 
@@ -1324,7 +1330,7 @@ function buildOption(
 
   return {
     animation: false,
-    backgroundColor: THEME.bg,
+    backgroundColor: CT().plotBg,
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross', crossStyle: { color: CT().crosshair } },
@@ -1776,7 +1782,7 @@ export function EChartsCandlestick({
       const isBuy = m.kind === 'buy'
       const isSell = m.kind === 'sell'
       if (m.above) {
-        const dotColor = m.color ?? (isBuy ? '#FACC15' : CT().text)
+        const dotColor = m.color ?? (isBuy ? SC().yellow : CT().text)
         if (compact) {
           markPointData.push({
             name: m.date, coord: [m.date, d.high],
