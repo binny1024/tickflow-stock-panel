@@ -7,7 +7,7 @@ import { QK } from '@/lib/queryKeys'
 import { cn } from '@/lib/cn'
 import { cnSignal } from '@/lib/signals'
 import { fmtPct } from '@/lib/format'
-import { StockPanel, getDefaultRange } from '@/components/StockPanel'
+import { StockPanel } from '@/components/StockPanel'
 import { WatchlistAddMenu } from '@/components/WatchlistAddMenu'
 import { StockMultiDayIntradayChart } from '@/components/StockMultiDayIntradayChart'
 import { DatePicker } from '@/components/DatePicker'
@@ -36,11 +36,23 @@ interface Props {
 
 // ===== 板块标识（与 Screener 列表一致）=====
 
-// 预设快捷范围（只保留半年和1年）
-const PRESETS: { label: string; months: number }[] = [
+// 预设快捷范围：半月以上到 2020 起（长历史按需从东财拉取）
+const PRESETS: { label: string; months: number | null }[] = [
   { label: '半年', months: 6 },
   { label: '1年', months: 12 },
+  { label: '3年', months: 36 },
+  { label: '5年', months: 60 },
+  { label: '2020起', months: null },
 ]
+const LONG_HISTORY_START = '2020-01-01'
+
+function presetStart(months: number | null): string {
+  if (months == null) return LONG_HISTORY_START
+  const now = new Date()
+  const s = new Date(now)
+  s.setMonth(s.getMonth() - months)
+  return s.toISOString().slice(0, 10)
+}
 
 type PreviewView = 'daily' | 'intraday'
 interface PriceAlertDraft {
@@ -82,7 +94,11 @@ function fmtAbnormalCalcTime(asofSec: number): string {
 export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props) {
   const [view, setView] = useState<PreviewView>('daily')
   const [intradayDays, setIntradayDays] = useState(loadIntradayDays)
-  const [dateRange, setDateRange] = useState(getDefaultRange)
+  // 弹窗默认回看 2020 年起，可左右滑动浏览历史年份
+  const [dateRange, setDateRange] = useState(() => ({
+    start: LONG_HISTORY_START,
+    end: new Date().toISOString().slice(0, 10),
+  }))
   const [showMonitorEditor, setShowMonitorEditor] = useState(false)
   const [priceAlertDraft, setPriceAlertDraft] = useState<PriceAlertDraft | null>(null)
   const [maximized, setMaximized] = useState(false)
@@ -244,19 +260,14 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {view === 'daily' ? (
                   <div className="flex items-center gap-1">
                     {PRESETS.map(p => {
-                      const now = new Date()
-                      const s = new Date(now)
-                      s.setMonth(s.getMonth() - p.months)
-                      const expected = s.toISOString().slice(0, 10)
+                      const expected = presetStart(p.months)
                       const isActive = dateRange.start === expected
                       return (
                         <button
                           key={p.label}
                           onClick={() => {
                             const end = new Date().toISOString().slice(0, 10)
-                            const ns = new Date()
-                            ns.setMonth(ns.getMonth() - p.months)
-                            setDateRange({ start: ns.toISOString().slice(0, 10), end })
+                            setDateRange({ start: presetStart(p.months), end })
                           }}
                           className={`h-6 px-1.5 rounded text-[11px] transition-colors cursor-pointer
                             ${isActive

@@ -448,7 +448,26 @@ def get_daily(
     # 算完 cost50 再裁回请求区间，避免在区间起点处筹码为零导致成本线失真。
     chip_start = start - timedelta(days=900)
     df = repo.get_daily_asset(asset_type, symbol, chip_start, end)
-    if not df.is_empty() and "date" in df.columns:
+
+    # 本地只保留约 1 年分区。回看更长历史（如 2020 起）时按需拉东财全历史，
+    # 磁盘缓存到 data/cache/daily_hist，前端左右滑动即可看到早年 K 线。
+    long_request = asset_type == "stock" and start <= end - timedelta(days=400)
+    if long_request:
+        try:
+            from app.services import daily_hist
+            hist = daily_hist.history_enriched(symbol, start, end)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("long daily history failed %s: %s", symbol, e)
+            hist = pl.DataFrame()
+        if not hist.is_empty():
+            from app.indicators.chips import cost_series
+            try:
+                hist = hist.with_columns(pl.Series("cost50", cost_series(hist, pct=50.0), dtype=pl.Float64))
+            except Exception:  # noqa: BLE001
+                pass
+            df = hist
+
+    if not df.is_empty() and "date" in df.columns and not long_request:
         from app.indicators.chips import cost_series
         try:
             costs = cost_series(df, pct=50.0)
