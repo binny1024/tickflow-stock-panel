@@ -1757,7 +1757,35 @@ export function EChartsCandlestick({
     const ro = new ResizeObserver(() => { chart.resize() })
     ro.observe(el)
 
+    // 手势: 纵向滚 → 缩放 (ECharts 内置); 横向滚 / 触控板两指左右滑 → 平移 K 线
+    // 必须挂在 window 捕获阶段: ECharts 把 wheel 处理挂在图表容器本身且会
+    // stopImmediatePropagation, 挂容器上抢不到事件。
+    const onWheel = (e: WheelEvent) => {
+      const dx = e.deltaX || 0
+      const dy = e.deltaY || 0
+      if (Math.abs(dx) <= Math.abs(dy)) return
+      const target = e.target as Node | null
+      if (!target || !el.contains(target)) return
+      const zoom = (chart.getOption() as any)?.dataZoom?.[0]
+      if (!zoom) return
+      e.preventDefault()
+      e.stopPropagation()
+      const width = Math.max(120, chart.getWidth())
+      const zStart = Number(zoom.start ?? 0)
+      const zEnd = Number(zoom.end ?? 100)
+      const span = zEnd - zStart
+      // 横滑多少像素就平移对应比例的区间, 手感接近拖动
+      const shift = (dx / width) * span
+      let start = zStart + shift
+      let end = zEnd + shift
+      if (start < 0) { end -= start; start = 0 }
+      if (end > 100) { start -= end - 100; end = 100; if (start < 0) start = 0 }
+      chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start, end })
+    }
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true })
+
     return () => {
+      window.removeEventListener('wheel', onWheel, { capture: true } as any)
       chart.off('updateAxisPointer')
       chart.off('click')
       chart.off('dataZoom')
