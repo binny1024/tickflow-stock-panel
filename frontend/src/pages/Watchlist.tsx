@@ -68,12 +68,12 @@ function getBoardType(symbol: string): BoardType | null {
 // ===== 换手率分档色（卡片/表格用） =====
 
 function turnoverColor(rate: number | null | undefined): string {
-  if (rate == null || Number.isNaN(rate)) return 'text-[#888]'
-  if (rate < 5)   return 'text-[#888]'
-  if (rate < 10)  return 'text-[#d4a800]'
-  if (rate < 20)  return 'text-[#f97316]'
-  if (rate < 35)  return 'text-[#d94a3d]'
-  return 'text-[#b84a8a]'
+  if (rate == null || Number.isNaN(rate)) return 'text-secondary'
+  if (rate < 5)   return 'text-secondary'
+  if (rate < 10)  return 'tx-heat-1'
+  if (rate < 20)  return 'tx-heat-2'
+  if (rate < 35)  return 'tx-heat-3'
+  return 'tx-heat-4'
 }
 
 // ===== 动态列渲染 =====

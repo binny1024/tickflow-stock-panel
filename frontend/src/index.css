@@ -18,7 +18,13 @@
   --accent: 217 91% 60%;     /* #3B82F6 电光蓝 */
   --bull: 4 87% 60%;         /* #F04438 红涨 */
   --bear: 152 67% 45%;       /* #12B76A 绿跌 */
-  --warning: 32 95% 50%;     /* #F79009 */
+  --warning: 30 90% 33%;     /* #9E5A08 亮色下加深, 橙黄字才看得清 */
+  /* 表格"换手率"等热力分档 + 板块橙色芯片 (亮色下整体压深) */
+  --heat-1: #A16207;
+  --heat-2: #C2410C;
+  --heat-3: #B91C1C;
+  --heat-4: #9D3C77;
+  --chip-orange: #C2410C;
   --danger: 4 87% 60%;       /* #F04438 */
 }
 
@@ -77,3 +83,53 @@ body {
   -moz-osx-font-smoothing: auto;
   text-rendering: optimizeLegibility;
 }
+
+/* ================================================================
+ * 亮色主题: 黄/橙色文字统一压深
+ * amber-400 / yellow-500 这类高亮色放在白底上对比度只有 1.6-1.9:1,
+ * 浅色卡片里的角标、标签、图标几乎看不清。
+ * 只在亮色主题下覆盖, 暗色保持原样 (那里高亮色是合适的)。
+ * ================================================================ */
+html:not(.dark) :is(.text-amber-400, .text-amber-300, .text-amber-500) {
+  color: #B45309; /* amber-700-ish */
+}
+html:not(.dark) :is(.text-yellow-500, .text-yellow-400, .text-yellow-300) {
+  color: #A16207; /* yellow-600/700 */
+}
+html:not(.dark) :is(.text-yellow-600, .text-amber-600, .text-orange-600) {
+  color: #A16207; /* 600 级在白底上也只有 ~3:1, 一并压深 */
+}
+html:not(.dark) :is(.text-orange-500, .text-orange-400, .text-orange-300) {
+  color: #C2410C; /* orange-700 */
+}
+html:not(.dark) :is(.hover\:text-amber-400):hover {
+  color: #B45309;
+}
+html:not(.dark) :is(.hover\:text-yellow-500):hover {
+  color: #A16207;
+}
+/* 表格热力分档色 (换手率等) */
+.tx-heat-1 { color: var(--heat-1); }
+.tx-heat-2 { color: var(--heat-2); }
+.tx-heat-3 { color: var(--heat-3); }
+.tx-heat-4 { color: var(--heat-4); }
+
+/* 板块橙色芯片 (创业板"创") */
+.chip-orange {
+  color: var(--chip-orange);
+  background: color-mix(in srgb, var(--chip-orange) 12%, transparent);
+  border-color: color-mix(in srgb, var(--chip-orange) 28%, transparent);
+}
+
+/* 亮色主题: 400 级彩色文字统一压深 (白底上 400 色对比度普遍只有 2:1) */
+html:not(.dark) :is(.text-sky-400)     { color: #0369A1; }
+html:not(.dark) :is(.text-blue-400)    { color: #1D4ED8; }
+html:not(.dark) :is(.text-indigo-400)  { color: #4338CA; }
+html:not(.dark) :is(.text-violet-400)  { color: #6D28D9; }
+html:not(.dark) :is(.text-purple-400)  { color: #6D28D9; }
+html:not(.dark) :is(.text-fuchsia-400) { color: #A21CAF; }
+html:not(.dark) :is(.text-rose-400)    { color: #9F1239; }
+html:not(.dark) :is(.text-cyan-400)    { color: #0E7490; }
+html:not(.dark) :is(.text-teal-400)    { color: #0F766E; }
+html:not(.dark) :is(.text-emerald-400) { color: #047857; }
+html:not(.dark) :is(.text-lime-400)    { color: #4D7C0F; }
