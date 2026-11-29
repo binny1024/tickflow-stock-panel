@@ -503,6 +503,28 @@ export function StockDailyKChart({
     })
   }, [])
 
+  // 副图槽位切换: 把某个槽换成另一个指标; 目标已在别的槽时两者互换, 槽位数量不变
+  const swapSubChart = useCallback((fromKey: string, toKey: string) => {
+    setActiveIndicators(prev => {
+      const fromIdx = prev.indexOf(fromKey)
+      if (fromIdx < 0) return prev
+      const toIdx = prev.indexOf(toKey)
+      const next = [...prev]
+      next[fromIdx] = toKey
+      if (toIdx >= 0) next[toIdx] = fromKey
+      else if (SUB_CHARTS.some(s => s.key === toKey)) {
+        // 目标未显示时, 副图总数已满就挤掉最后一个
+        const subKeys = next.filter(k => SUB_CHARTS.some(s => s.key === k))
+        if (subKeys.length > MAX_SUB_CHARTS) {
+          const dropKey = subKeys[subKeys.length - 1]
+          return next.filter(k => k !== dropKey)
+        }
+      }
+      storage.stockSubChartOrder.set(next.filter(k => SUB_CHARTS.some(s => s.key === k)))
+      return next
+    })
+  }, [])
+
   // 底部副图栏拖拽排序: 只重排副图 key, 主图叠加项(TDX主图)保持原位
   const subSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   const handleSubDragEnd = useCallback((event: DragEndEvent) => {
@@ -637,6 +659,7 @@ export function StockDailyKChart({
           onPriceDoubleClick={onPriceDoubleClick}
           visibleBars={visibleBars}
           activeIndicators={activeIndicators}
+          onSwapSub={swapSubChart}
           volumeCompare={volumeCompare}
           projection={projection}
           chips={chipsData}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useMemo } from 'react'
+import { useEffect, useRef, useCallback, useMemo, useState } from 'react'
 import { chartTheme, getTheme, useTheme } from '@/lib/theme'
 import { SC } from '@/lib/chartSeries'
 import * as echarts from 'echarts'
@@ -573,6 +573,8 @@ interface Props {
   volumeCompare?: VolumeCompareConfig
   /** 追加在最后一根真实K线之后的「预测涨停」K线 */
   projection?: ProjectionBar[]
+  /** 副图槽位切换: (当前 key, 目标 key) => 交换两个副图 */
+  onSwapSub?: (fromKey: string, toKey: string) => void
   /** 通达信公式主图 (用户粘贴公式, 后端求值, 值已按 data 对齐) */
   formulaOverlay?: FormulaOverlay
   tdxConfig?: TdxMainConfig
@@ -1510,6 +1512,7 @@ export function EChartsCandlestick({
   linkedPrice,
   onDateClick,
   onHoverDate,
+  onSwapSub,
   onPriceDoubleClick,
   visibleBars = 60,
   activeIndicators = [],
@@ -1539,6 +1542,8 @@ export function EChartsCandlestick({
 
   // --- 全部用 ref，避免高频交互触发 React 重渲染 ---
   const infoIdxRef = useRef<number>(data.length - 1)
+  // 副图槽位切换菜单: 记录当前展开的槽位序号
+  const [subMenuSlot, setSubMenuSlot] = useState<number | null>(null)
   const compactRef = useRef(false)
   const userZoomRef = useRef<{ start: number; end: number } | null>(null)
 
@@ -2165,6 +2170,57 @@ export function EChartsCandlestick({
       {/* ECharts canvas */}
       <div className="relative w-full">
         <div ref={containerRef} className="w-full" style={{ height: chartHeight }} />
+
+        {/* 每个副图顶部右侧的槽位切换器: 点开可把该槽换成其它未展示的副图 */}
+        {activeSubDefs.length > 0 && onSwapSub && (
+          <div className="pointer-events-none absolute inset-0 z-20">
+            {(() => {
+              let acc = 0
+              return activeSubDefs.map((def, i) => {
+                const top = chartHeight - subTotalH + acc
+                acc += INFO_BAR_H + def.height + SUB_GAP_PX
+                return (
+                  <div key={def.key} className="pointer-events-auto absolute" style={{ top: top + 1, right: 'calc(17% + 6px)' }}>
+                    <button
+                      type="button"
+                      onClick={() => setSubMenuSlot(v => v === i ? null : i)}
+                      title="切换这个副图显示什么指标"
+                      className="flex h-4 items-center gap-0.5 rounded border border-border/60 bg-elevated/80 px-1 text-[0.5625rem] font-mono text-secondary backdrop-blur-sm transition-colors hover:border-accent/60 hover:text-foreground"
+                    >
+                      {def.label}
+                      <svg width="7" height="7" viewBox="0 0 8 8" className="opacity-70"><path d="M1 3l3 3 3-3" stroke="currentColor" strokeWidth="1.2" fill="none" /></svg>
+                    </button>
+                    {subMenuSlot === i && (
+                      <div className="absolute right-0 top-5 z-30 w-28 rounded border border-border bg-panel p-1 shadow-xl">
+                        <div className="px-1 pb-1 text-[0.5625rem] text-muted">替换为</div>
+                        {SUB_CHARTS.map(opt => {
+                          const usedElsewhere = activeIndicators.includes(opt.key) && opt.key !== def.key
+                          return (
+                            <button
+                              key={opt.key}
+                              onClick={() => { onSwapSub(def.key, opt.key); setSubMenuSlot(null) }}
+                              className={`flex w-full items-center justify-between rounded px-1 py-0.5 text-left text-[0.625rem] font-mono transition-colors ${
+                                opt.key === def.key
+                                  ? 'text-accent'
+                                  : usedElsewhere
+                                    ? 'text-muted hover:bg-elevated/60'
+                                    : 'text-secondary hover:bg-elevated/60'
+                              }`}
+                              title={usedElsewhere ? '与已显示的副图互换位置' : '显示该副图'}
+                            >
+                              {opt.label}
+                              {opt.key === def.key && <span>✓</span>}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })
+            })()}
+          </div>
+        )}
 
         {/* 筹码统计: 副图右侧空白列, 纵向排列(获利/处获利盘/成本/集中度/区间) */}
         {chipsActive && chipRowTop >= 0 && (
