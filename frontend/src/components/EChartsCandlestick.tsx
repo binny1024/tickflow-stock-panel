@@ -849,13 +849,8 @@ function buildOption(
       },
       axisLine: { show: false }, axisTick: { show: false },
       splitLine: { lineStyle: { color: CT().grid, opacity: 0.7 } },
-      /* 价格刻度放右缘, 与信息卡上的「价格区间」对照 */
-      axisLabel: {
-        show: true, inside: false, margin: 2,
-        color: CT().text, fontSize: 9,
-        fontFamily: 'JetBrains Mono, monospace',
-        formatter: (value: number) => value.toFixed(2),
-      },
+      /* 主图已有一条价格轴, 筹码区收窄后不再重复刻度, 把宽度留给筹码柱 */
+      axisLabel: { show: false },
     }
     chipPanePlan.yAxisDef = chipYAxisDef
     const chipXAxisDef = {

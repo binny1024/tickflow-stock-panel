@@ -287,7 +287,7 @@ export function StockInfoBar({
       const cellKey = `${symbol}::${f.id}`
       return (
         <span key={f.id} className="inline-flex items-center gap-1.5">
-          <span className="text-muted">{f.label}</span>
+          <span className="text-secondary">{f.label}</span>
           <span className="text-foreground">
             {renderExtInline(val, f, expandedExt.has(cellKey), () => toggleExtExpand(cellKey))}
           </span>
@@ -303,7 +303,7 @@ export function StockInfoBar({
     const tone = signed ? (String(value).startsWith('-') ? '#2EBD85' : '#F6465D') : undefined
     return (
       <span key={f.id} className="whitespace-nowrap">
-        <span className="text-muted">{f.label}</span>{' '}
+        <span className="text-secondary">{f.label}</span>{' '}
         <span className="font-medium tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>{value}</span>
       </span>
     )
@@ -369,7 +369,7 @@ export function StockInfoBar({
       {/* 指标分组分行：每组一行，组名做左侧标签，方便扫读 */}
       {groupedRows.map(row => (
         <div key={row.gi} className="flex items-start gap-2 rounded-md bg-elevated/30 px-1.5 py-1">
-          <span className="mt-px shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] leading-tight text-muted">
+          <span className="mt-px shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] leading-tight text-secondary">
             {row.label}
           </span>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 leading-relaxed text-[13px]">
