@@ -1,3 +1,4 @@
+import './lib/chart-font-scale' // 必须在任何 echarts.init 之前执行：让图表内字号跟随整站缩放
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'

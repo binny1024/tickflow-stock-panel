@@ -905,6 +905,9 @@ export function StrategyBacktest() {
   const [selectedStrategy, setSelectedStrategy] = useState<string | null>(saved?.selectedStrategy ?? null)
   // 点击策略后的即时反馈：配置详情在飞时给被点的卡片显示 spinner，避免"点了没反应"
   const [pendingStrategy, setPendingStrategy] = useState<string | null>(null)
+  // 内置策略的详情请求往往 5ms 就回来，spinner 一闪而过等于没有。这里给一个最短可见窗口，
+  // 让「正在载入策略参数」真的看得见，然后再落定。
+  const pendingSinceRef = useRef(0)
   const [strategyGroup, setStrategyGroup] = useState<StrategyGroup>('all')
   const [symbols, setSymbols] = useState(saved?.symbols ?? '')
   const [assetType, setAssetType] = useState<'stock' | 'etf'>(saved?.assetType ?? 'stock')
@@ -1354,9 +1357,15 @@ export function StrategyBacktest() {
         maxHoldDaysValue !== '' ? `最长 ${maxHoldDaysValue}天` : '不限持仓',
       ].join(' · ')
     : '选择策略后可调整参数 / 过滤 / 买卖触发器 / 评分 / 风控'
-  // 策略详情加载结束后清掉卡片 spinner
+  // 策略详情加载结束后清掉卡片 spinner（但不早于最短可见窗口）
   useEffect(() => {
-    if (pendingStrategy && !strategyDetail.isFetching) setPendingStrategy(null)
+    if (!pendingStrategy) return
+    if (strategyDetail.isFetching) return
+    const MIN_PENDING_MS = 900
+    const elapsed = Date.now() - pendingSinceRef.current
+    const remain = Math.max(0, MIN_PENDING_MS - elapsed)
+    const timer = setTimeout(() => setPendingStrategy(cur => (cur === pendingStrategy ? null : cur)), remain)
+    return () => clearTimeout(timer)
   }, [pendingStrategy, strategyDetail.isFetching])
   const selectedStrategyName = detail?.name ?? strategyList.find(st => st.id === selectedStrategy)?.name ?? '未选择策略'
   const selectedStrategySource = detail?.source ?? strategyList.find(st => st.id === selectedStrategy)?.source
@@ -1481,11 +1490,15 @@ export function StrategyBacktest() {
             )}
             {filteredStrategyList.map(st => {
               const isSel = selectedStrategy === st.id
-              const isLoadingThis = isSel && (pendingStrategy === st.id ? strategyDetail.isFetching : strategyDetail.isFetching)
+              const isLoadingThis = isSel && (pendingStrategy === st.id || strategyDetail.isFetching)
               return (
                 <button
                   key={st.id}
-                  onClick={() => { setPendingStrategy(st.id); setSelectedStrategy(st.id) }}
+                  onClick={() => {
+                    pendingSinceRef.current = Date.now()
+                    setPendingStrategy(st.id)
+                    setSelectedStrategy(st.id)
+                  }}
                   aria-pressed={isSel}
                   title={isSel && isLoadingThis ? '正在载入策略配置…' : st.name}
                   className={`group inline-flex items-center gap-1 px-2 py-1 rounded-btn text-[11px] border transition-all duration-150 ease-smooth cursor-pointer
@@ -1509,8 +1522,17 @@ export function StrategyBacktest() {
           </div>
         </div>
 
-        {selectedStrategy && strategyDetail.isLoading && (
-          <div className="rounded-btn border border-border bg-surface px-2.5 py-2 text-xs text-muted">加载策略配置…</div>
+        {selectedStrategy && (strategyDetail.isLoading || pendingStrategy) && (
+          <div className="rounded-btn border border-border bg-surface px-2.5 py-2">
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              <Loader2 className="h-3 w-3 animate-spin text-accent" /> 正在载入策略参数…
+            </span>
+            <span className="mt-1.5 flex flex-col gap-1">
+              {[70, 52, 61].map(w => (
+                <span key={w} className="block h-1.5 animate-pulse rounded-full bg-elevated" style={{ width: `${w}%` }} />
+              ))}
+            </span>
+          </div>
         )}
 
         <button
