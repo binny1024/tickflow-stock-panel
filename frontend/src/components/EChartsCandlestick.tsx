@@ -1488,6 +1488,15 @@ export function EChartsCandlestick({
   chartHeightRef.current = chartHeight
   subTotalHRef.current = subTotalH
 
+  // 筹码统计行的纵向位置: 与成交量副图的信息行同一水平线
+  let chipRowTop = -1
+  const volIdx = activeSubDefs.findIndex(d => d.key === 'vol')
+  if (volIdx >= 0) {
+    let acc = chartHeight - subTotalH
+    for (let i = 0; i < volIdx; i++) acc += INFO_BAR_H + activeSubDefs[i].height + SUB_GAP_PX
+    chipRowTop = acc
+  }
+
   // 预计算 date→index Map (O(1) 查找)
   const dates = useMemo(() => data.map(d => d.date), [data])
   const dateIndexMap = useMemo(() => {
@@ -1998,87 +2007,62 @@ export function EChartsCandlestick({
       <div className="relative w-full">
         <div ref={containerRef} className="w-full" style={{ height: chartHeight }} />
 
-        {/* 筹码信息卡: 沉到画布底部右上角, 落在副图让出的右侧空白里, 不再压住筹码峰 */}
-        {chips && chips.levels.length > 0 && (
+        {/* 筹码统计行: 放在成交量副图的信息行里, 与量能指标同一水平线 */}
+        {chipsActive && chipRowTop >= 0 && (
           <div style={{
             position: 'absolute',
-            right: 12,
-            // 贴在主图底部、副图上方: 筹码峰下方, 五行指标区块的上面
-            bottom: subTotalH + 6,
-            width: 'calc(17% - 18px)',
-            boxSizing: 'border-box',
-            padding: '5px 7px',
+            top: chipRowTop,
+            left: 104,
+            right: 250,
+            height: INFO_BAR_H,
             display: 'flex',
-            flexDirection: 'column',
-            gap: 5,
-            background: CT().tooltipBg,
-            backdropFilter: 'blur(2px)',
-            border: `1px solid ${CT().border}`,
-            borderRadius: 4,
+            alignItems: 'center',
+            gap: 10,
             fontFamily: 'JetBrains Mono, monospace',
             fontSize: 10,
-            lineHeight: '12px',
+            lineHeight: '14px',
             color: CT().text,
             whiteSpace: 'nowrap',
             overflow: 'hidden',
-            zIndex: 6,
+            pointerEvents: 'none',
+            zIndex: 5,
           }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                <span style={{ fontSize: 9 }}>
-                  {chips.date ? `${chips.date.slice(5)} 获利` : '获利比例'}
-                </span>
-                <span style={{ marginLeft: 'auto', color: THEME.bull, fontWeight: 600 }}>
-                  {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
-                </span>
-              </div>
-              <div style={{ marginTop: 3, height: 4, borderRadius: 2, background: CT().fillSubtle, overflow: 'hidden' }}>
-                <div style={{
-                  width: `${Math.max(0, Math.min(100, chipProfit ?? 0))}%`,
-                  height: '100%',
-                  background: THEME.bull,
-                  borderRadius: 2,
-                }} />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: 4 }}>
-              <span>{fmt2(chips.close)}处获利盘</span>
+            <span style={{ color: CT().text }}>筹码</span>
+            <span>
+              <span style={{ color: CT().text }}>获利 </span>
+              <span style={{ color: THEME.bull, fontWeight: 600 }}>{chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}</span>
+            </span>
+            <span>
+              <span style={{ color: CT().text }}>{fmt2(chips?.close)}处获利 </span>
               <span style={{ color: CT().textStrong }}>{chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}</span>
-            </div>
-
-            <div style={{ display: 'flex', gap: 4 }}>
-              <span>平均成本</span>
-              <span style={{ color: CT().textStrong }}>{fmt2(chipAvgCost)}元</span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              {(['90', '70'] as ChipPercentKey[]).map(band => (
-                <button
-                  key={band}
-                  type="button"
-                  onClick={() => onChipBandChange?.(band)}
-                  style={{
-                    height: 14, padding: '0 5px', borderRadius: 2, cursor: 'pointer',
-                    fontSize: 9, fontFamily: 'inherit', lineHeight: 1,
-                    color: chipBand === band ? '#fff' : CT().text,
-                    background: chipBand === band ? '#3B82F6' : 'transparent',
-                    border: `1px solid ${chipBand === band ? '#3B82F6' : CT().border}`,
-                  }}
-                >{band}%筹码</button>
-              ))}
-              <span style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>集中度</span>
-              <span style={{ color: CT().textStrong, whiteSpace: 'nowrap' }}>
-                {chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', gap: 4, whiteSpace: 'nowrap' }}>
-              <span>价格区间</span>
-              <span style={{ color: CT().textStrong }}>
-                {chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}
-              </span>
-            </div>
+            </span>
+            <span>
+              <span style={{ color: CT().text }}>平均成本 </span>
+              <span style={{ color: CT().textStrong }}>{fmt2(chipAvgCost)}</span>
+            </span>
+            <span>
+              <span style={{ color: CT().text }}>集中度 </span>
+              <span style={{ color: CT().textStrong }}>{chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}</span>
+            </span>
+            <span>
+              <span style={{ color: CT().text }}>价格区间 </span>
+              <span style={{ color: CT().textStrong }}>{chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}</span>
+            </span>
+            {(['90', '70'] as ChipPercentKey[]).map(band => (
+              <button
+                key={band}
+                type="button"
+                onClick={() => onChipBandChange?.(band)}
+                style={{
+                  height: 14, padding: '0 5px', borderRadius: 2, cursor: 'pointer',
+                  fontSize: 9, fontFamily: 'inherit', lineHeight: 1,
+                  pointerEvents: 'auto',
+                  color: chipBand === band ? '#fff' : CT().text,
+                  background: chipBand === band ? '#3B82F6' : 'transparent',
+                  border: `1px solid ${chipBand === band ? '#3B82F6' : CT().border}`,
+                }}
+              >{band}%</button>
+            ))}
           </div>
         )}
       </div>
