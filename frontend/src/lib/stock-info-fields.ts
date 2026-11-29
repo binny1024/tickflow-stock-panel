@@ -93,6 +93,11 @@ export async function loadInfoFieldsRemote(): Promise<ColumnConfig[]> {
       storage.stockInfoBarFields.set(serializeFields(merged))
       return merged
     }
+    // 后端还没有配置（首次部署 / 老用户）: 以本机配置为基线回写一次,
+    // 这样其它域名打开时就能直接拿到同一份，不会再各配各的。
+    const local = loadInfoFields()
+    void api.updateInfoBarColumns(serializeFields(local)).catch(() => {})
+    return local
   } catch {
     // 忽略，走本地
   }
