@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { StockPreviewDialog } from '@/components/StockPreviewDialog'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, Loader2, Lock, RefreshCw, Search } from 'lucide-react'
@@ -231,8 +232,10 @@ export function Indices() {
     )
   }
 
-  // ── 成分股（东财，服务端缓存 7 天，可手动强刷） ──
+  // ── 成分股（多源，服务端缓存，可手动强刷） ──
   const [constQ, setConstQ] = useState('')
+  const [previewSymbol, setPreviewSymbol] = useState<string | null>(null)
+  const [previewName, setPreviewName] = useState('')
   const constituents = useQuery({
     queryKey: ['index-constituents', selectedSymbol],
     queryFn: () => api.indexConstituents(selectedSymbol as string, false),
@@ -467,7 +470,12 @@ export function Indices() {
                     </thead>
                     <tbody>
                       {filteredConst.map(r => (
-                        <tr key={r.symbol} className="border-t border-border/60 hover:bg-elevated/60">
+                        <tr
+                          key={r.symbol}
+                          onClick={() => { setPreviewSymbol(r.symbol); setPreviewName(r.name ?? '') }}
+                          title="点击查看 K 线"
+                          className="cursor-pointer border-t border-border/60 transition-colors hover:bg-accent/8"
+                        >
                           <td className="px-3 py-1.5 font-mono text-[0.75rem] text-muted">{r.code}</td>
                           <td className="px-2 py-1.5 text-foreground">{r.name}</td>
                           <td className="px-2 py-1.5 text-right font-mono text-secondary">{fmtNum(r.price)}</td>
@@ -491,6 +499,12 @@ export function Indices() {
           )}
         </main>
       </div>
+
+      <StockPreviewDialog
+        symbol={previewSymbol}
+        name={previewName}
+        onClose={() => setPreviewSymbol(null)}
+      />
     </div>
   )
 }
