@@ -194,6 +194,15 @@ export const SUB_CHARTS: SubChartDef[] = [
       const ma5Data = volMaN(data, 5)
       const ma10Data = volMaN(data, 10)
       const compareDays = context.volumeCompare.days
+      // 近 300 个真实交易日内的最高成交量: 用虚线空心框套在最新一根量柱上做参考
+      const realCount = Math.min(context.realCount, data.length)
+      const lookbackStart = Math.max(0, realCount - 300)
+      let maxVol300 = 0
+      for (let i = lookbackStart; i < realCount; i++) {
+        const v = data[i]?.volume
+        if (typeof v === 'number' && Number.isFinite(v) && v > maxVol300) maxVol300 = v
+      }
+      const lastRealIdx = realCount - 1
       return [
         {
           name: '成交量',
@@ -227,6 +236,23 @@ export const SUB_CHARTS: SubChartDef[] = [
           },
           labelLayout: { hideOverlap: true },
           animation: false,
+        },
+        {
+          name: '300日天量',
+          type: 'bar',
+          data: data.map((_d, i) => (i === lastRealIdx && maxVol300 > 0 ? maxVol300 : null)),
+          barWidth: '74%',
+          barGap: '-100%',
+          silent: true,
+          animation: false,
+          z: 6,
+          itemStyle: {
+            color: 'transparent',
+            borderColor: '#94A3B8',
+            borderWidth: 1,
+            borderType: 'dashed',
+            opacity: 0.95,
+          },
         },
         {
           name: 'VOL5',
@@ -1547,8 +1573,8 @@ export function EChartsCandlestick({
         const drawdown = ((d.close - hi) / hi) * 100
         const range = ((hi - lo) / lo) * 100
         // 这一行跟着主图的 M 通道, 用强调底色 + 左侧色条区分, 与普通行情字段拉开层次
-        html += `<div style="display:flex;align-items:center;gap:10px;margin:2px 6px;padding:0 7px;font:600 11.5px 'JetBrains Mono',monospace;height:22px;flex-wrap:wrap;border-radius:4px;border-left:2px solid #3B82F6;background:rgba(59,130,246,0.12)">`
-        html += `<span style="color:#3B82F6">TDX M=${M}</span>`
+        html += `<div style="display:flex;align-items:center;gap:10px;margin:2px 6px;padding:0 8px;font:700 12px 'JetBrains Mono',monospace;height:25px;flex-wrap:wrap;border-radius:4px;border-left:3px solid #2563EB;background:rgba(59,130,246,0.26);box-shadow:0 0 0 1px rgba(37,99,235,0.35) inset">`
+        html += `<span style="background:#2563EB;color:#fff;padding:1px 5px;border-radius:3px;font-size:11px">TDX M=${M}</span>`
         html += `<span style="color:${CT().text}">低点反弹</span><span style="color:${rebound >= 0 ? THEME.bull : THEME.bear}">${rebound >= 0 ? '+' : ''}${rebound.toFixed(2)}%</span>`
         html += `<span style="color:${CT().text}">高点回撤</span><span style="color:${drawdown >= 0 ? THEME.bull : THEME.bear}">${drawdown >= 0 ? '+' : ''}${drawdown.toFixed(2)}%</span>`
         html += `<span style="color:${CT().text}">区间幅度</span><span style="color:${THEME.bull}">+${range.toFixed(2)}%</span>`
