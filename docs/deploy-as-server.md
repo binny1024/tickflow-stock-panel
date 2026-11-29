@@ -73,3 +73,16 @@ ssh as "cd /opt/tickflow/frontend && pnpm build && systemctl restart tickflow"
 
 1. 删除这 18 个空分区（日K + enriched 各一份）；
 2. `run_pipeline` 覆盖检查改为只统计非空分区，并顺手清掉 0 行目录，避免其它实例再被拦。
+
+## 完整管道压测（2026-11-29）
+
+在 AS 服务器手动触发 `POST /api/pipeline/run`（维表 → 日K → 指数 → enriched → 深度/主线），全程采样 5 秒一次：
+
+- 总耗时 **136 秒**，终态 succeeded，`stage_errors` 为空；
+- 进程 RSS 峰值 **2.15GB**（约 2101MB），平时基线 1.5GB，峰值出现在日K批量拉取/指标计算阶段；
+- 系统可用内存最低 **543MB**，swap 未被吃满，`dmesg` 无 OOM kill；
+- 结束后回落到 1.7GB，服务 active，连板梯队/日K/数据页接口正常；
+- 当天是周日，只刷新了最近 2 个交易日，`enriched_days=0`（周五分区已存在），没有新增分区。
+
+结论：3.6G 内存可以跑完整管道，但 543MB 余量偏薄，交易日（有新 K 线 + 更多落盘合并）时建议留意；
+若想更稳，可把 `SYM_BATCH` 调小或给机器加 2G swap。
