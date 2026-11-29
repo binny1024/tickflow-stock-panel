@@ -400,6 +400,8 @@ export function Indices() {
                 {constituents.data && (
                   <span className="text-[0.75rem] text-muted">
                     {constituents.data.index_name} · {constituents.data.total} 只
+                    {' · '}
+                    {({ eastmoney: '东方财富', local_pool: '本地股票池近似', sina: '新浪财经' } as Record<string, string>)[constituents.data.source] ?? constituents.data.source}
                     {constituents.data.cached ? ' · 本地缓存' : ' · 刚刚更新'}
                     {' · '}
                     {new Date(constituents.data.fetched_at * 1000).toLocaleDateString('zh-CN')} 抓取
@@ -440,9 +442,13 @@ export function Indices() {
 
               {constituents.isError && (
                 <div className="px-3 py-4 text-[0.8125rem] text-muted">
-                  {(constituents.error as Error)?.message?.includes('暂未提供')
-                    ? '该指数东财暂未提供成分股数据（目前支持沪深300、上证50、中证500、科创50、深证成指、中证1000、北证50、上证180、国证2000）。'
-                    : `成分股加载失败：${(constituents.error as Error)?.message ?? '未知错误'}`}
+                  {(constituents.error as Error)?.message ?? '未知错误'}
+                </div>
+              )}
+
+              {!constituents.isError && constituents.data?.source === 'local_pool' && (
+                <div className="border-b border-border/60 bg-elevated/40 px-3 py-1.5 text-[0.75rem] text-muted">
+                  该指数的官方名单就是所在市场的全样本，这里按本地股票池近似列出，不含权重与实时报价。
                 </div>
               )}
 

@@ -152,6 +152,7 @@ def sync_index_daily(
 # ── 成分股（东财，7 天缓存） ──────────────────────────
 @router.get("/constituents")
 def index_constituents(
+    request: Request,
     symbol: str = Query(..., description="指数代码，如 000300.SH / 000300"),
     refresh: bool = Query(False, description="true 时忽略缓存强制重取"),
 ):
@@ -159,7 +160,7 @@ def index_constituents(
     from app.services import index_constituents as svc
 
     try:
-        return svc.get_constituents(symbol, force=refresh)
+        return svc.get_constituents(symbol, force=refresh, repo=request.app.state.repo)
     except svc.UnsupportedIndex as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except Exception as e:  # noqa: BLE001
