@@ -1545,6 +1545,8 @@ export function EChartsCandlestick({
 
   // ===== 信息栏 HTML 内容 (基于 infoIdxRef.current) =====
   const getInfoBarHTML = useCallback(() => {
+    // 标签用高对比色, 与数值靠得更近
+    const infoLabel = getTheme() === 'dark' ? '#FFFFFF' : '#111827'
     let idx = infoIdxRef.current
     let d = idx >= 0 && idx < data.length ? data[idx] : null
     // fallback: 如果当前 idx 无数据，取最后一根 K 线
@@ -1560,32 +1562,32 @@ export function EChartsCandlestick({
     const floatShares = stockInfo?.float_shares
     const turnoverRate = floatShares && d.volume ? (d.volume * 100 / floatShares * 100) : null
 
-    let html = `<div style="display:flex;align-items:center;gap:6px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
-    html += `<span style="color:${CT().text}">${d.date}</span>`
-    html += `<span style="color:${CT().text}">开</span>`
+    let html = `<div style="display:flex;align-items:center;gap:3px;padding:0 6px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
+    html += `<span style="color:${infoLabel}">${d.date}</span>`
+    html += `<span style="color:${infoLabel}">开</span>`
     html += `<span style="color:${d.open >= d.close ? THEME.bear : THEME.bull}">${d.open.toFixed(2)}</span>`
-    html += `<span style="color:${CT().text}">高</span>`
+    html += `<span style="color:${infoLabel}">高</span>`
     html += `<span style="color:${THEME.bull}">${d.high.toFixed(2)}</span>`
-    html += `<span style="color:${CT().text}">低</span>`
+    html += `<span style="color:${infoLabel}">低</span>`
     html += `<span style="color:${THEME.bear}">${d.low.toFixed(2)}</span>`
-    html += `<span style="color:${CT().text}">收</span>`
+    html += `<span style="color:${infoLabel}">收</span>`
     html += `<span style="color:${clr};font-weight:600">${d.close.toFixed(2)}</span>`
     // 涨跌幅 (收盘后, 换手前; 和收间隔一些距离)
     if (prev) {
       const chgPct = (chg / prev.close * 100)
-      html += `<span style="color:${clr};margin-left:8px">${isUp ? '+' : ''}${chgPct.toFixed(2)}%</span>`
+      html += `<span style="color:${clr};margin-left:5px">${isUp ? '+' : ''}${chgPct.toFixed(2)}%</span>`
     }
-    html += `<span style="color:${CT().text};margin-left:8px">量</span>`
-    html += `<span style="color:${CT().text}">${fmtVol(d.volume)}</span>`
+    html += `<span style="color:${infoLabel};margin-left:5px">量</span>`
+    html += `<span style="color:${infoLabel}">${fmtVol(d.volume)}</span>`
     if (turnoverRate != null) {
-      html += `<span style="color:${CT().text};margin-left:8px">换手</span>`
-      html += `<span style="color:${CT().text}">${turnoverRate.toFixed(2)}%</span>`
+      html += `<span style="color:${infoLabel};margin-left:5px">换手</span>`
+      html += `<span style="color:${infoLabel}">${turnoverRate.toFixed(2)}%</span>`
     }
     html += `</div>`
 
     // 第二行: MA + BOLL
     if (showMA) {
-      html += `<div style="display:flex;align-items:center;gap:10px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
+      html += `<div style="display:flex;align-items:center;gap:6px;padding:0 6px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
       if (d.ma5 != null) html += `<span style="color:${THEME.ma5}">MA5:${Number(d.ma5).toFixed(2)}</span>`
       if (d.ma10 != null) html += `<span style="color:${THEME.ma10}">MA10:${Number(d.ma10).toFixed(2)}</span>`
       if (d.ma20 != null) html += `<span style="color:${THEME.ma20}">MA20:${Number(d.ma20).toFixed(2)}</span>`
@@ -1978,35 +1980,37 @@ export function EChartsCandlestick({
 
   // 渲染信息栏容器 (内容由 JS 直接写入)
   const initialHTML = useMemo(() => {
+    // 信息栏标签用高对比色, 暗色纯白/亮色近黑
+    const infoLabel = getTheme() === 'dark' ? '#FFFFFF' : '#111827'
     const idx = data.length - 1
     const d = idx >= 0 && idx < data.length ? data[idx] : null
     if (!d) return ''
     const floatShares = stockInfo?.float_shares
     const turnoverRate = floatShares && d.volume ? (d.volume * 100 / floatShares * 100) : null
-    let html = `<div style="display:flex;align-items:center;gap:6px;padding:0 8px;font:11px 'JetBrains Mono',monospace;height:20px;flex-wrap:wrap">`
-    html += `<span style="color:${CT().text}">${d.date}</span>`
-    html += `<span style="color:${CT().text}">开</span>`
+    let html = `<div style="display:flex;align-items:center;gap:3px;padding:0 6px;font:11px 'JetBrains Mono',monospace;height:20px;flex-wrap:wrap">`
+    html += `<span style="color:${infoLabel}">${d.date}</span>`
+    html += `<span style="color:${infoLabel}">开</span>`
     html += `<span style="color:${d.open >= d.close ? THEME.bear : THEME.bull}">${d.open.toFixed(2)}</span>`
-    html += `<span style="color:${CT().text}">高</span>`
+    html += `<span style="color:${infoLabel}">高</span>`
     html += `<span style="color:${THEME.bull}">${d.high.toFixed(2)}</span>`
-    html += `<span style="color:${CT().text}">低</span>`
+    html += `<span style="color:${infoLabel}">低</span>`
     html += `<span style="color:${THEME.bear}">${d.low.toFixed(2)}</span>`
-    html += `<span style="color:${CT().text}">收</span>`
+    html += `<span style="color:${infoLabel}">收</span>`
     const prevClose0 = data[idx-1]?.close ?? d.close
     const clr0 = d.close >= prevClose0 ? THEME.bull : THEME.bear
     html += `<span style="color:${clr0};font-weight:600">${d.close.toFixed(2)}</span>`
     // 涨跌幅 (收盘后, 换手前; 和收间隔一些距离)
     if (idx > 0) {
       const chgPct0 = ((d.close - prevClose0) / prevClose0 * 100)
-      html += `<span style="color:${clr0};margin-left:8px">${chgPct0 >= 0 ? '+' : ''}${chgPct0.toFixed(2)}%</span>`
+      html += `<span style="color:${clr0};margin-left:5px">${chgPct0 >= 0 ? '+' : ''}${chgPct0.toFixed(2)}%</span>`
     }
     if (turnoverRate != null) {
-      html += `<span style="color:${CT().text}">换手</span>`
-      html += `<span style="color:${CT().text}">${turnoverRate.toFixed(2)}%</span>`
+      html += `<span style="color:${infoLabel}">换手</span>`
+      html += `<span style="color:${infoLabel}">${turnoverRate.toFixed(2)}%</span>`
     }
     html += `</div>`
     if (showMA) {
-      html += `<div style="display:flex;align-items:center;gap:10px;padding:0 8px;font:11px 'JetBrains Mono',monospace;height:20px;flex-wrap:wrap">`
+      html += `<div style="display:flex;align-items:center;gap:6px;padding:0 6px;font:11px 'JetBrains Mono',monospace;height:20px;flex-wrap:wrap">`
       if (d.ma5 != null) html += `<span style="color:${THEME.ma5}">MA5:${Number(d.ma5).toFixed(2)}</span>`
       if (d.ma10 != null) html += `<span style="color:${THEME.ma10}">MA10:${Number(d.ma10).toFixed(2)}</span>`
       if (d.ma20 != null) html += `<span style="color:${THEME.ma20}">MA20:${Number(d.ma20).toFixed(2)}</span>`
