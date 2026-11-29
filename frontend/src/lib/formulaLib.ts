@@ -56,7 +56,57 @@ export function extractParamSpec(text: string): FormulaParamSpec[] {
       out.push({ name, default: def, min: r.min, max: r.max })
     }
   }
+  // 正文里没有参数声明时，按通达信参数面板的思路推断：被引用但没有赋值的变量
+  // （如 PZ2:=HHV(C,M) 里的 M、SS:=…<SJ 里的 SJ）就是参数。
+  if (!out.length) {
+    const free = extractFreeVars(text)
+    for (const name of free) {
+      const def = guessDefault(name, text)
+      const r = defaultRange(def)
+      out.push({ name, default: def, min: r.min, max: r.max })
+    }
+  }
   return out
+}
+
+/** 通达信内置常量/序列，不作为参数 */
+const _TDX_CONST = new Set([
+  'C', 'O', 'H', 'L', 'V', 'A', 'VOL', 'AMOUNT', 'CLOSE', 'OPEN', 'HIGH', 'LOW', 'VOLUME',
+  'DATE', 'TIME', 'SETCODE', 'CAPITAL', 'TOTALCAPITAL', 'DYNAINFO', 'FINANCE', 'INDEXC',
+  'CONST', 'BARSCOUNT', 'BARPOS', 'TRUE', 'FALSE',
+  // 运算符/关键字，不是参数
+  'AND', 'OR', 'NOT', 'XOR', 'IF', 'THEN', 'ELSE', 'BETWEEN',
+])
+
+const _PERIOD_FN = 'MA|EMA|SMA|WMA|HHV|LLV|SUM|REF|STD|VAR|COUNT|BARSLAST|BACKSET|FILTER|ZIG|TROUGH|PEAK'
+
+/** 找出「被使用但从未赋值」的标识符 */
+export function extractFreeVars(text: string): string[] {
+  const src = (text || '')
+    .replace(/\{[^}]*\}/g, ' ')      // {注释}
+    .replace(/\/\/[^\n]*/g, ' ')     // //注释
+    .replace(/<[^>]*>/g, ' ')         // <注释>
+  const assigned = new Set<string>()
+  for (const m of src.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*(?::=|:(?!=))/g)) {
+    assigned.add(m[1].toUpperCase())
+  }
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const m of src.matchAll(/([A-Za-z_][A-Za-z0-9_]*)/g)) {
+    const name = m[1].toUpperCase()
+    if (assigned.has(name) || _TDX_CONST.has(name) || seen.has(name)) continue
+    const nextChars = src.slice(m.index! + m[1].length, m.index! + m[1].length + 1)
+    if (nextChars === '(') continue // 函数名（MA、HHV、FINANCE…）
+    seen.add(name)
+    out.push(name)
+  }
+  return out.slice(0, 12)
+}
+
+/** 给推断出来的参数一个不太离谱的默认值：周期类给 20，其余给 10 */
+function guessDefault(name: string, text: string): number {
+  const re = new RegExp(`(?:${_PERIOD_FN})\\s*\\([^()]*,\\s*${name}\\s*\\)`, 'i')
+  return re.test(text) ? 20 : 10
 }
 
 /** 参数表 → 存储用的 "M=200,SJ=10" 字符串（试算按默认值跑） */

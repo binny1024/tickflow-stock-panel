@@ -415,7 +415,7 @@ export function FormulaManager() {
                   <span className="text-[0.6875rem] text-muted">
                     {draft.spec.length > 0
                       ? `${draft.spec.length} 个参数 · 粘贴正文自动提取，可改默认值和范围`
-                      : '粘贴正文后自动提取（M=200,SJ=10 这类行）'}
+                      : '粘贴正文后自动提取（声明行或未赋值的参数）'}
                   </span>
                   <div className="ml-auto flex items-center gap-1">
                     <button
@@ -447,7 +447,7 @@ export function FormulaManager() {
 
                 {draft.spec.length === 0 ? (
                   <p className="px-2.5 py-3 text-[0.6875rem] text-muted">
-                    还没有参数。通达信公式里带 `M=200,SJ=10` 这类声明时会自动填进来；也可以点“加一行”手动建。
+                    还没有参数。正文里有 `M=200,SJ=10` 这类声明会自动填；没有声明时，公式里被用到但没赋值的变量（如 `HHV(C,M)` 的 M）也会识别成参数；也可以点“加一行”手动建。
                   </p>
                 ) : (
                   <div className="max-h-44 overflow-auto">
