@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { ScanSearch, Clock, TrendingUp, Star, Filter, Layers, Network, Sparkles, RefreshCw, Settings2, Store, RotateCcw, X } from 'lucide-react'
+import { ScanSearch, Clock, TrendingUp, Star, Filter, Layers, Network, Sparkles, RefreshCw, Settings2, Store, RotateCcw, X, ChevronDown, Loader2 } from 'lucide-react'
 import { api, genRuleId, type ScreenerStrategy, type ScreenerResult } from '@/lib/api'
 import { DEFAULT_STRATEGY_NOTIFY_EVENTS } from '@/lib/strategyMonitorEvents'
 import { toast } from '@/components/Toast'
@@ -946,6 +946,16 @@ export function Screener() {
                 />
               )}
 
+              {/* 样本外表现：看的是历史时点名单，之后怎么走 */}
+              {asOf && maxDate && asOf < maxDate && (
+                <OutcomePanel
+                  asOf={asOf}
+                  symbols={displayRows.map((r: any) => r.symbol)}
+                  assetType={assetType}
+                  market={market}
+                />
+              )}
+
               {displayRows.length === 0 ? (
                 <EmptyState
                   icon={ScanSearch}
@@ -1102,5 +1112,135 @@ export function Screener() {
         onClose={() => setShowStore(false)}
       />
     </>
+  )
+}
+
+
+// ── 样本外表现面板 ─────────────────────────────────────────
+type OutcomeData = Awaited<ReturnType<typeof api.screenOutcome>>
+
+function OutcomePanel({
+  asOf,
+  symbols,
+  assetType,
+  market,
+}: {
+  asOf: string
+  symbols: string[]
+  assetType: 'stock' | 'etf'
+  market: string
+}) {
+  const [open, setOpen] = useState(true)
+  const key = symbols.slice(0, 80).join(',')
+  const q = useQuery({
+    queryKey: ['screener-outcome', asOf, key, assetType, market],
+    queryFn: () =>
+      api.screenOutcome({
+        symbols,
+        as_of: asOf,
+        asset_type: assetType,
+        market,
+        benchmark: market === 'cn' ? '000300.SH' : null,
+      }),
+    enabled: symbols.length > 0,
+    staleTime: 10 * 60 * 1000,
+  })
+
+  const d: OutcomeData | undefined = q.data
+  const s = d?.summary
+  const pct = (v?: number | null) =>
+    v == null ? '--' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(2)}%`
+  const tone = (v?: number | null) =>
+    v == null ? 'text-muted' : v > 0 ? 'text-bull' : v < 0 ? 'text-bear' : 'text-muted'
+
+  return (
+    <div className="mb-2.5 rounded-card border border-border bg-surface">
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        className="flex w-full items-center gap-2 px-3 py-2 text-left"
+      >
+        <Sparkles className="h-3.5 w-3.5 text-accent" />
+        <span className="text-sm font-semibold text-foreground">样本外表现</span>
+        <span className="text-[0.75rem] text-muted">
+          {asOf} 选出 {symbols.length} 只，看之后的真实走势（不是策略回测，无未来函数）
+        </span>
+        {q.isLoading && <Loader2 className="h-3 w-3 animate-spin text-muted" />}
+        {s && s.count > 0 && (
+          <span className="ml-auto flex items-center gap-3 text-[0.75rem]">
+            <span className="text-muted">等权 <b className={`font-mono ${tone(s.avg_ret)}`}>{pct(s.avg_ret)}</b></span>
+            <span className="text-muted">中位 <b className={`font-mono ${tone(s.median_ret)}`}>{pct(s.median_ret)}</b></span>
+            <span className="text-muted">胜率 <b className="font-mono text-foreground">{s.win_rate == null ? '--' : `${(s.win_rate * 100).toFixed(0)}%`}</b></span>
+            {s.excess != null && (
+              <span className="text-muted">超额 <b className={`font-mono ${tone(s.excess)}`}>{pct(s.excess)}</b></span>
+            )}
+          </span>
+        )}
+        <ChevronDown className={`h-3.5 w-3.5 text-muted transition-transform ${open ? '' : '-rotate-90'}`} />
+      </button>
+
+      {open && (
+        <div className="border-t border-border px-3 py-2.5">
+          {q.isError && (
+            <p className="text-[0.8125rem] text-muted">加载失败：{(q.error as Error)?.message}</p>
+          )}
+          {d && s && s.count === 0 && (
+            <p className="text-[0.8125rem] text-muted">这批票在 {asOf} 之后没有可用行情（名单可能已是最新交易日）。</p>
+          )}
+          {d && s && s.count > 0 && (
+            <>
+              <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-muted">
+                <span>
+                  {s.from} → {s.to} · {s.days} 个交易日 · 有效 {s.count} 只
+                </span>
+                {s.benchmark && s.benchmark_ret != null && (
+                  <span>
+                    沪深300 同期 <b className={`font-mono ${tone(s.benchmark_ret)}`}>{pct(s.benchmark_ret)}</b>
+                  </span>
+                )}
+                {s.win_rate_5 != null && (
+                  <span>涨超 5% 占比 <b className="font-mono text-foreground">{(s.win_rate_5 * 100).toFixed(0)}%</b></span>
+                )}
+                <span>最好 {s.best ?? '--'} · 最差 {s.worst ?? '--'}</span>
+              </div>
+              <div className="max-h-56 overflow-auto rounded-btn border border-border">
+                <table className="w-full text-[0.8125rem]">
+                  <thead className="sticky top-0 z-10 bg-base">
+                    <tr className="text-[0.75rem] text-muted">
+                      <th className="px-2.5 py-1 text-left font-medium">标的</th>
+                      <th className="px-2 py-1 text-right font-medium">基准价</th>
+                      <th className="px-2 py-1 text-right font-medium">最新价</th>
+                      <th className="px-2 py-1 text-right font-medium">至今涨跌</th>
+                      <th className="px-2 py-1 text-right font-medium">期间最高</th>
+                      <th className="px-2 py-1 text-right font-medium">最大回撤</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.rows.map(r => (
+                      <tr key={r.symbol} className="border-t border-border/60 hover:bg-elevated/50">
+                        <td className="px-2.5 py-1">
+                          <span className="font-mono text-[0.75rem] text-muted">{r.symbol}</span>
+                          <span className="ml-1.5 text-foreground">{r.name ?? ''}</span>
+                        </td>
+                        <td className="px-2 py-1 text-right font-mono text-secondary">{r.base_close}</td>
+                        <td className="px-2 py-1 text-right font-mono text-secondary">{r.last_close}</td>
+                        <td className={`px-2 py-1 text-right font-mono font-semibold ${tone(r.ret)}`}>{pct(r.ret)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-secondary">{pct(r.max_gain)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-muted">{pct(r.max_drawdown)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {d.errors.length > 0 && (
+                <p className="mt-1.5 text-[0.75rem] text-muted">
+                  {d.errors.length} 只无数据：{d.errors.slice(0, 5).map(e => e.symbol).join('、')}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

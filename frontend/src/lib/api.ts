@@ -2061,6 +2061,22 @@ export const api = {
       { method: 'POST' },
     ),
 
+  /** 样本外表现：某个历史时点选出的名单，之后到最新怎么走 */
+  screenOutcome: (body: { symbols: string[]; as_of: string; asset_type?: string; market?: string; benchmark?: string | null; horizon?: number | null }) =>
+    request<{
+      as_of: string
+      summary: {
+        count: number; errors: number; avg_ret?: number; median_ret?: number; win_rate?: number; win_rate_5?: number
+        best?: string; worst?: string; days?: number; from?: string; to?: string
+        benchmark?: string; benchmark_ret?: number; excess?: number
+      }
+      rows: {
+        symbol: string; name?: string | null; base_date: string; base_close: number; last_date: string; last_close: number
+        days: number; ret: number; max_gain: number; max_drawdown: number; trough_low: number
+      }[]
+      errors: { symbol: string; error: string }[]
+    }>('/api/screener/outcome', { method: 'POST', body: JSON.stringify(body) }),
+
   klineDailyBatch: (symbols: string[], days = 12) =>
     request<{ data: Record<string, KlineRow[]> }>('/api/kline/daily-batch', {
       method: 'POST',

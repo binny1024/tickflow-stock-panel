@@ -1051,3 +1051,121 @@ def _limit_ladder_market(request: Request, market: str, as_of: date | None) -> d
         "sealed_counts_down": None,
         "market": market,
     }
+
+
+# ── 样本外验证：历史时点选出的票，之后怎么走 ──────────────
+
+class OutcomeRequest(BaseModel):
+    symbols: list[str]
+    as_of: date
+    asset_type: str = "stock"
+    market: str = "cn"
+    benchmark: Optional[str] = "000300.SH"
+    horizon: Optional[int] = None  # 只用前 N 个交易日，None 表示一直到最新
+
+
+@router.post("/outcome")
+def screen_outcome(req: OutcomeRequest, request: Request):
+    """对某个历史时点选出的名单，统计 as_of 之后到最新的真实表现。
+
+    只用 as_of 当天及之前的收盘价做基准，之后的价格全部是"未来"，不存在未来函数。
+    返回每只票的累计收益 / 期间最高涨幅 / 最大回撤 / 交易日数，以及等权组合汇总。
+    """
+    import statistics
+
+    repo = request.app.state.repo
+    symbols = [s.strip().upper() for s in (req.symbols or []) if s and s.strip()][:80]
+    if not symbols:
+        raise HTTPException(400, "名单为空")
+    today = date.today()
+    rows: list[dict] = []
+    errors: list[dict] = []
+    for symbol in symbols:
+        try:
+            at = req.asset_type or repo.resolve_asset_type(symbol)
+            df = repo.get_daily_asset(at, symbol, req.as_of, today, market=req.market)
+            if df.is_empty():
+                errors.append({"symbol": symbol, "error": "无日线数据"})
+                continue
+            df = df.sort("date")
+            if "close" not in df.columns:
+                errors.append({"symbol": symbol, "error": "缺 close 列"})
+                continue
+            dates = df["date"].to_list()
+            closes = [float(x) for x in df["close"].to_list()]
+            base_idx = max((i for i, d in enumerate(dates) if d <= req.as_of), default=None)
+            if base_idx is None:
+                errors.append({"symbol": symbol, "error": "as_of 之前没有数据"})
+                continue
+            base = closes[base_idx]
+            if base <= 0:
+                errors.append({"symbol": symbol, "error": "基准价异常"})
+                continue
+            fwd = closes[base_idx + 1:]
+            if req.horizon:
+                fwd = fwd[: int(req.horizon)]
+            if not fwd:
+                errors.append({"symbol": symbol, "error": "as_of 之后没有行情"})
+                continue
+            last = fwd[-1]
+            cum = last / base - 1
+            peak = max(fwd)
+            trough = min(fwd)
+            max_gain = peak / base - 1
+            max_dd = min(x / max(peak_sofar, base) - 1 for peak_sofar, x in zip(
+                [base] + fwd[:-1], fwd)) if fwd else 0.0
+            try:
+                name = repo.get_name_map([symbol]).get(symbol)
+            except Exception:  # noqa: BLE001
+                name = None
+            rows.append({
+                "symbol": symbol,
+                "name": name,
+                "base_date": dates[base_idx].isoformat(),
+                "base_close": round(base, 2),
+                "last_date": dates[-1].isoformat(),
+                "last_close": round(last, 2),
+                "days": len(fwd),
+                "ret": round(cum, 4),
+                "max_gain": round(max_gain, 4),
+                "max_drawdown": round(max_dd, 4),
+                "trough_low": round(trough, 2),
+            })
+        except Exception as e:  # noqa: BLE001
+            errors.append({"symbol": symbol, "error": f"{e}"})
+
+    summary: dict[str, Any] = {"count": len(rows), "errors": len(errors)}
+    if rows:
+        rets = [r["ret"] for r in rows]
+        summary.update({
+            "avg_ret": round(statistics.fmean(rets), 4),
+            "median_ret": round(statistics.median(rets), 4),
+            "win_rate": round(sum(1 for x in rets if x > 0) / len(rets), 4),
+            "win_rate_5": round(sum(1 for x in rets if x > 0.05) / len(rets), 4),
+            "best": rows[max(range(len(rows)), key=lambda i: rows[i]["ret"])]["symbol"],
+            "worst": rows[min(range(len(rows)), key=lambda i: rows[i]["ret"])]["symbol"],
+            "days": max(r["days"] for r in rows),
+            "from": min(r["base_date"] for r in rows),
+            "to": max(r["last_date"] for r in rows),
+        })
+
+    # 基准同期
+    if req.benchmark:
+        try:
+            bdf = repo.get_daily_asset("index", req.benchmark, req.as_of, today, market=req.market)
+            if not bdf.is_empty():
+                bdf = bdf.sort("date")
+                bdates = bdf["date"].to_list()
+                bcloses = [float(x) for x in bdf["close"].to_list()]
+                b_idx = max((i for i, d in enumerate(bdates) if d <= req.as_of), default=None)
+                if b_idx is not None and b_idx < len(bcloses) - 1 and bcloses[b_idx] > 0:
+                    bret = bcloses[-1] / bcloses[b_idx] - 1
+                    summary["benchmark"] = req.benchmark
+                    summary["benchmark_ret"] = round(bret, 4)
+                    if rows:
+                        summary["excess"] = round(summary["avg_ret"] - bret, 4)
+        except Exception as e:  # noqa: BLE001
+            logger.debug("benchmark outcome failed %s: %s", req.benchmark, e)
+
+    rows.sort(key=lambda r: -r["ret"])
+    return {"as_of": req.as_of.isoformat(), "summary": summary, "rows": rows, "errors": errors}
