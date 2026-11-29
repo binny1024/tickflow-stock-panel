@@ -19,6 +19,10 @@ import {
   type StockInfo,
   type VolumeCompareConfig,
 } from '@/components/EChartsCandlestick'
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { GripVertical } from 'lucide-react'
 import { withKpSeries } from '@/lib/kpIndicator'
 import { TDX_MAIN_KEY, tdxMainMarkers, tdxParamsMap, DEFAULT_TDX_MAIN_CONFIG, normalizeTdxMainConfig, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
@@ -79,6 +83,36 @@ export interface StockDailyKChartResult {
   rawRows: KlineRow[]
   stockInfo?: StockInfo
   name?: string
+}
+
+/** 底部副图栏里已开启的副图 chip: 拖动手柄排序, 点标签关闭副图 */
+function SortableSubChip({ id, label, onToggle }: { id: string; label: string; onToggle: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 20 : undefined }}
+      className={`group flex shrink-0 items-stretch overflow-hidden rounded text-[0.625rem] font-mono shadow-sm ring-1 ring-accent/60 ${
+        isDragging ? 'opacity-80' : ''
+      }`}
+    >
+      <span
+        {...attributes}
+        {...listeners}
+        title="拖动调整副图顺序"
+        className="flex cursor-grab items-center bg-accent/80 px-1 text-white/90 active:cursor-grabbing hover:bg-accent"
+      >
+        <GripVertical className="h-3 w-3" />
+      </span>
+      <button
+        onClick={onToggle}
+        title={`关闭 ${label} 副图`}
+        className="cursor-pointer bg-accent px-1.5 py-0.5 text-white transition-colors hover:bg-accent/80"
+      >
+        {label}
+      </button>
+    </div>
+  )
 }
 
 interface Props {
@@ -189,10 +223,14 @@ export function StockDailyKChart({
   onDataChange,
   extColumns,
 }: Props) {
-  // 默认: 成交量/MACD/RSI/KDJ/BOLL/控盘 六个副图 + 通达信主图叠加, 用户可在底部副图栏逐个关闭
-  const [activeIndicators, setActiveIndicators] = useState<string[]>([
-    'vol', 'macd', 'rsi', 'kdj', 'boll', 'kp', TDX_MAIN_KEY,
-  ])
+  // 默认: 成交量/MACD/RSI/KDJ/BOLL/控盘 六个副图 + 通达信主图叠加
+  // 副图顺序读取本地保存的拖拽结果, 用户可在底部副图栏关闭/开启/拖动排序
+  const [activeIndicators, setActiveIndicators] = useState<string[]>(() => {
+    const allSubKeys = SUB_CHARTS.map(s => s.key)
+    const saved = storage.stockSubChartOrder.get([]).filter(k => allSubKeys.includes(k))
+    const order = [...saved, ...allSubKeys.filter(k => !saved.includes(k))]
+    return [...order, TDX_MAIN_KEY]
+  })
   const [showMarkers, setShowMarkers] = useState(true)
   // 右侧筹码分布: 默认开启, 取最新交易日收盘后的分布
   const [showChips, setShowChips] = useState(true)
@@ -449,7 +487,31 @@ export function StockDailyKChart({
   ], [limitMarkers, markers, tdxMarkers, showLimitMarkers])
 
   const toggleIndicator = useCallback((key: string) => {
-    setActiveIndicators(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
+    setActiveIndicators(prev => {
+      if (prev.includes(key)) return prev.filter(k => k !== key)
+      const subKeys = prev.filter(k => SUB_CHARTS.some(s => s.key === k))
+      const rest = prev.filter(k => !SUB_CHARTS.some(s => s.key === k))
+      const nextSubs = [...subKeys, key]
+      if (SUB_CHARTS.some(s => s.key === key)) storage.stockSubChartOrder.set(nextSubs)
+      return [...nextSubs, ...rest]
+    })
+  }, [])
+
+  // 底部副图栏拖拽排序: 只重排副图 key, 主图叠加项(TDX主图)保持原位
+  const subSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+  const handleSubDragEnd = useCallback((event: DragEndEvent) => {
+    const activeId = String(event.active.id)
+    const overId = event.over ? String(event.over.id) : null
+    if (!overId || activeId === overId) return
+    setActiveIndicators(prev => {
+      const subKeys = prev.filter(k => SUB_CHARTS.some(s => s.key === k))
+      const from = subKeys.indexOf(activeId)
+      const to = subKeys.indexOf(overId)
+      if (from < 0 || to < 0) return prev
+      const nextSubs = arrayMove(subKeys, from, to)
+      storage.stockSubChartOrder.set(nextSubs)
+      return [...nextSubs, ...prev.filter(k => !SUB_CHARTS.some(s => s.key === k))]
+    })
   }, [])
 
   const updateVolumeCompare = useCallback((patch: Partial<VolumeCompareConfig>) => {
@@ -585,20 +647,31 @@ export function StockDailyKChart({
       {showIndicatorControls && rows.length > 0 && (
         <div className="mt-1 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap rounded-md border border-border/60 bg-elevated/30 px-2 py-1">
           <span className="shrink-0 text-[0.625rem] text-muted">副图</span>
-          {SUB_CHARTS.map(ind => (
+          <DndContext sensors={subSensors} collisionDetection={closestCenter} onDragEnd={handleSubDragEnd}>
+            <SortableContext items={activeSubDefs.map(d => d.key)} strategy={horizontalListSortingStrategy}>
+              {activeSubDefs.map(def => (
+                <SortableSubChip
+                  key={def.key}
+                  id={def.key}
+                  label={def.label}
+                  onToggle={() => toggleIndicator(def.key)}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
+          {SUB_CHARTS.filter(ind => !activeIndicators.includes(ind.key)).map(ind => (
             <button
               key={ind.key}
               onClick={() => toggleIndicator(ind.key)}
-              title={`${ind.label} 副图`}
-              className={`shrink-0 px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
-                activeIndicators.includes(ind.key)
-                  ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
-                  : 'bg-elevated/60 text-muted hover:text-foreground'
-              }`}
+              title={`开启 ${ind.label} 副图`}
+              className="shrink-0 px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors bg-elevated/60 text-muted hover:text-foreground"
             >
               {ind.label}
             </button>
           ))}
+          {activeSubDefs.length > 1 && (
+            <span className="shrink-0 pl-1 text-[0.5625rem] text-muted/70">可拖动排序</span>
+          )}
           {activeIndicators.includes('vol') && (
             <>
               <span className="mx-1 h-4 w-px shrink-0 bg-border/70" />

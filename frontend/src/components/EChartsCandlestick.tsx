@@ -917,7 +917,11 @@ function buildOption(
     splitArea: { show: false },
     axisLine: { show: false }, axisTick: { show: false },
     splitLine: { lineStyle: { color: CT().grid } },
-    axisLabel: { color: CT().text, fontSize: 10, fontFamily: 'JetBrains Mono, monospace' },
+    axisLabel: {
+      color: CT().text, fontSize: 10, fontFamily: 'JetBrains Mono, monospace',
+      // 叠加公式/筹码算出的极值常带一串小数, 直接渲染会出现 9.999999999 这种长串
+      formatter: (v: number) => (Math.abs(v) >= 1000 ? v.toFixed(0) : v.toFixed(2)),
+    },
   })
   xAxisIndices.push(0)
 
