@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Minus, Plus, RotateCcw, Type } from 'lucide-react'
-import { applyChartScale } from '../lib/chart-font-scale'
+import { setChartScale } from '../lib/chart-font-scale'
 
 const KEY = 'tf-font-scale'
 const MIN = 0.85
@@ -27,7 +27,7 @@ function readScale(): number {
 function applyScale(v: number) {
   // 16px 是 Tailwind 的根字号基准；缩放后所有 rem 尺寸同步变化
   document.documentElement.style.fontSize = `${Math.round(16 * v * 100) / 100}px`
-  applyChartScale(v)
+  setChartScale(v)
 }
 
 export function FontScaleControl() {

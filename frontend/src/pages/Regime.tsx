@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as echarts from 'echarts'
+import { scaleFonts, useChartScale } from '../lib/chart-font-scale'
 import {
   Activity, RefreshCw, Loader2, Gauge, TrendingUp, TrendingDown, Minus,
   Pencil, CalendarDays, Repeat, Rows3, LayoutGrid, Flame, Layers, Filter, X,
@@ -93,6 +94,8 @@ function useEChart(
 ) {
   const ref = useRef<HTMLDivElement>(null)
   const instRef = useRef<echarts.ECharts | null>(null)
+  // 全站字号倍率变化时重绘, 让 canvas 内字号跟着放大
+  const fontScale = useChartScale()
   useEffect(() => {
     const onResize = () => instRef.current?.resize()
     window.addEventListener('resize', onResize)
@@ -112,13 +115,13 @@ function useEChart(
       onReady?.(instRef.current)
     }
     if (option) {
-      instRef.current.setOption(option, { notMerge: true })
+      instRef.current.setOption(scaleFonts(option), { notMerge: true })
       // 容器可能经历 display:none(tab 隐藏) → 可见的切换, 画布尺寸需要按当前
       // 容器实际尺寸重算; 调用方把 view 等显隐依赖传入 deps 以触发本 effect。
       instRef.current.resize()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [option, ...deps])
+  }, [option, fontScale, ...deps])
   return ref
 }
 

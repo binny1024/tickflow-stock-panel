@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as echarts from 'echarts'
+import { scaleFonts, useChartScale } from '../lib/chart-font-scale'
 import { Loader2, RefreshCw, TrendingUp, TrendingDown, Search, Landmark, Activity } from 'lucide-react'
 import { api, type MarginStockRow } from '@/lib/api'
 import { PageHeader } from '@/components/PageHeader'
@@ -67,6 +68,7 @@ function StatCard({
 
 export function Margin() {
   const ct = useChartTheme()
+  const fontScale = useChartScale()
   const qc = useQueryClient()
   const [days, setDays] = useState<number>(120)
   const [keyword, setKeyword] = useState('')
@@ -196,11 +198,11 @@ export function Margin() {
         },
       ],
     }
-    inst.setOption(options, true)
+    inst.setOption(scaleFonts(options), true)
     const onResize = () => inst.resize()
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [rows, days, ct])
+  }, [rows, days, ct, fontScale])
 
   const stockRows: MarginStockRow[] = stock.data?.rows ?? []
   const top = useMemo(

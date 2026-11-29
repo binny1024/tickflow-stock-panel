@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as echarts from 'echarts'
+import { scaleFonts, useChartScale } from '../lib/chart-font-scale'
 import type { ECharts, EChartsOption } from 'echarts'
 import type { MinuteKlineRow, MinuteKlineSession } from '@/lib/api'
 import { computeIntradayAverage, formatMinuteTime, FULL_DAY_TIMES } from '@/lib/intraday-chart'
@@ -142,6 +143,7 @@ export function EChartsMultiDayIntraday({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
+  const fontScale = useChartScale()
   const resizeObserverRef = useRef<ResizeObserver | null>(null)
   const priceDoubleClickHandlerRef = useRef<((event: { offsetX: number; offsetY: number }) => void) | null>(null)
   const onPriceDoubleClickRef = useRef(onPriceDoubleClick)
@@ -381,8 +383,8 @@ export function EChartsMultiDayIntraday({
         },
       ],
     }
-    chart.setOption(option, true)
-  }, [height, model, priceLines, theme])
+    chart.setOption(scaleFonts(option), true)
+  }, [height, model, priceLines, theme, fontScale])
 
   useEffect(() => () => {
     chartRef.current?.off('updateAxisPointer')

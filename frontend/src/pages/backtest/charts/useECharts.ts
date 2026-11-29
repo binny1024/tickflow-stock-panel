@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
+import { scaleFonts, useChartScale } from '../../../lib/chart-font-scale'
 
 /**
  * ECharts 实例管理 Hook — 自动初始化/resize/销毁。
@@ -16,6 +17,7 @@ export function useECharts(
 ) {
   const ownRef = useRef<HTMLDivElement>(null)
   const chartRef = containerRef ?? ownRef
+  const fontScale = useChartScale()
   const instanceRef = useRef<ECharts | null>(null)
 
   // 初始化 / 销毁
@@ -36,8 +38,8 @@ export function useECharts(
   // 更新 option
   useEffect(() => {
     if (!instanceRef.current || !option) return
-    instanceRef.current.setOption(option, { notMerge: true })
-  }, [option, ...deps])
+    instanceRef.current.setOption(scaleFonts(option), { notMerge: true })
+  }, [option, fontScale, ...deps])
 
   return chartRef
 }

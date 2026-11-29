@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useMemo } from 'react'
 import { chartTheme, getTheme, useTheme } from '@/lib/theme'
 import * as echarts from 'echarts'
+import { scaleFonts, scalePxHtml, useChartScale } from '../lib/chart-font-scale'
 import type { ECharts, EChartsOption } from 'echarts'
 import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines, tdxParam, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
@@ -1446,6 +1447,8 @@ export function EChartsCandlestick({
   onHoverDateRef.current = onHoverDate
   // 主题: buildOption/信息栏内部通过 CT() 动态取调色板, 这里只负责切换时触发重建
   const theme = useTheme()
+  // 全站字号倍率: 图表内字号(坐标轴/图例/tooltip)与信息条 HTML 都跟着它走
+  const fontScale = useChartScale()
 
   // --- 全部用 ref，避免高频交互触发 React 重渲染 ---
   const infoIdxRef = useRef<number>(data.length - 1)
@@ -1849,7 +1852,7 @@ export function EChartsCandlestick({
       projLayoutRef.current,
     )
 
-    chart.setOption(option, true)
+    chart.setOption(scaleFonts(option), true)
 
     // 记录筹码面板当前基线, 后续换日期只做补间, 不再全量重建
     const c0 = chipsRef.current
@@ -1922,9 +1925,9 @@ export function EChartsCandlestick({
     // 初始信息栏
     const infoEl = infoBarRef.current
     if (infoEl) {
-      infoEl.innerHTML = getInfoBarHTML()
+      infoEl.innerHTML = scalePxHtml(getInfoBarHTML())
     }
-  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chipsActive, formulaOverlay, tdxConfig])
+  }, [data, markers, ranges, priceLines, linkedPrice, showMA, showMarkersProp, activeIndicators, volumeCompare, chartHeight, dates, dateIndexMap, initialZoom, getInfoBarHTML, theme, projection, chipsActive, formulaOverlay, tdxConfig, fontScale])
 
   // ===== 筹码按日期切换: 只更新该系列数据 + 180ms 补间 (不再全量 setOption) =====
   useEffect(() => {
@@ -2051,7 +2054,7 @@ export function EChartsCandlestick({
       {/* 主图信息栏 — 内容由 JS 直接操作 innerHTML */}
       {showInfoBar && (
         <div ref={infoBarRef} style={{ backgroundColor: CT().infoBarBg }}
-          dangerouslySetInnerHTML={{ __html: initialHTML }} />
+          dangerouslySetInnerHTML={{ __html: scalePxHtml(initialHTML) }} />
       )}
 
       {/* ECharts canvas */}
