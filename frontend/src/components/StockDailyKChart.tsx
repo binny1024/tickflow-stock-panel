@@ -477,19 +477,6 @@ export function StockDailyKChart({
     <div className={className} style={{ minHeight: chartHeight }}>
       {showIndicatorControls && rows.length > 0 && (
         <div className="flex items-center gap-1.5 px-1 pb-0.5">
-          {SUB_CHARTS.map(ind => (
-            <button
-              key={ind.key}
-              onClick={() => toggleIndicator(ind.key)}
-              className={`px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
-                activeIndicators.includes(ind.key)
-                  ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
-                  : 'bg-elevated/60 text-muted hover:text-foreground'
-              }`}
-            >
-              {ind.label}
-            </button>
-          ))}
           {OVERLAY_INDICATORS.map(ind => (
             <button
               key={ind.key}
@@ -519,37 +506,6 @@ export function StockDailyKChart({
           >
             公式
           </button>
-          {activeIndicators.includes('vol') && (
-            <div className="ml-0.5 flex h-5 items-center gap-1.5 border-l border-border/70 pl-2">
-              <span className="text-[0.625rem] text-muted">量比</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={volumeCompare.enabled}
-                aria-label="开启量能对比"
-                title={volumeCompare.enabled ? '关闭量能对比' : '开启量能对比'}
-                onClick={() => updateVolumeCompare({ enabled: !volumeCompare.enabled })}
-                className={`relative h-3.5 w-6 shrink-0 rounded-full transition-colors ${
-                  volumeCompare.enabled ? 'bg-accent' : 'bg-elevated'
-                }`}
-              >
-                <span className={`absolute left-0 top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-transform ${
-                  volumeCompare.enabled ? 'translate-x-3' : 'translate-x-0.5'
-                }`} />
-              </button>
-              <select
-                aria-label="量能对比周期"
-                value={volumeCompare.days}
-                disabled={!volumeCompare.enabled}
-                onChange={event => updateVolumeCompare({ days: Number(event.target.value) })}
-                className="h-5 rounded border border-border bg-base px-1 text-[0.625rem] text-secondary outline-none disabled:opacity-40"
-              >
-                {Array.from({ length: 20 }, (_, index) => index + 1).map(days => (
-                  <option key={days} value={days}>前{days}日均量</option>
-                ))}
-              </select>
-            </div>
-          )}
           <button
             type="button"
             onClick={() => setShowChips(v => !v)}
@@ -622,6 +578,64 @@ export function StockDailyKChart({
           formulaOverlay={mergedOverlay}
           tdxConfig={tdxConfig}
         />
+      )}
+
+      {/* 副图指标控制: 放图表底部一条横向 item, 与主图控件分离; 副图多了可横向滚动 */}
+      {showIndicatorControls && rows.length > 0 && (
+        <div className="mt-1 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap rounded-md border border-border/60 bg-elevated/30 px-2 py-1">
+          <span className="shrink-0 text-[0.625rem] text-muted">副图</span>
+          {SUB_CHARTS.map(ind => (
+            <button
+              key={ind.key}
+              onClick={() => toggleIndicator(ind.key)}
+              title={`${ind.label} 副图`}
+              className={`shrink-0 px-2 py-0.5 rounded text-[0.625rem] font-mono cursor-pointer transition-colors ${
+                activeIndicators.includes(ind.key)
+                  ? 'bg-accent text-white shadow-sm ring-1 ring-accent/60'
+                  : 'bg-elevated/60 text-muted hover:text-foreground'
+              }`}
+            >
+              {ind.label}
+            </button>
+          ))}
+          {activeIndicators.includes('vol') && (
+            <>
+              <span className="mx-1 h-4 w-px shrink-0 bg-border/70" />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="text-[0.625rem] text-muted">量比</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={volumeCompare.enabled}
+                  aria-label="开启量能对比"
+                  title={volumeCompare.enabled ? '关闭量能对比' : '开启量能对比'}
+                  onClick={() => updateVolumeCompare({ enabled: !volumeCompare.enabled })}
+                  className={`relative h-3.5 w-6 shrink-0 rounded-full transition-colors ${
+                    volumeCompare.enabled ? 'bg-accent' : 'bg-elevated'
+                  }`}
+                >
+                  <span className={`absolute left-0 top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-transform ${
+                    volumeCompare.enabled ? 'translate-x-3' : 'translate-x-0.5'
+                  }`} />
+                </button>
+                <select
+                  aria-label="量能对比周期"
+                  value={volumeCompare.days}
+                  disabled={!volumeCompare.enabled}
+                  onChange={event => updateVolumeCompare({ days: Number(event.target.value) })}
+                  className="h-5 rounded border border-border bg-base px-1 text-[0.625rem] text-secondary outline-none disabled:opacity-40"
+                >
+                  {Array.from({ length: 20 }, (_, index) => index + 1).map(days => (
+                    <option key={days} value={days}>前{days}日均量</option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+          <span className="ml-auto shrink-0 pl-2 text-[0.625rem] text-muted">
+            {activeSubDefs.length === 0 ? '无副图' : `${activeSubDefs.length} 个副图`}
+          </span>
+        </div>
       )}
 
       {tdxCfgOpen && (
