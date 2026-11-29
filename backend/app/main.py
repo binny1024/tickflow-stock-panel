@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -391,6 +392,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# 响应压缩: 日K 260 根 × 70 字段约 230KB, 筹码序列约 250KB,
+# 公网/局域网都明显受益 (JSON 压缩比通常 6~8 倍)。
+# nginx 直连场景下 nginx 已开 gzip, 这里主要覆盖直连 uvicorn 的情况;
+# 已压缩的流(SSE)不会二次处理, GZip 中间件会自动跳过。
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 
 
 # ================================================================
