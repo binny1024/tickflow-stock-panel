@@ -1112,7 +1112,8 @@ function buildOption(
             position: 'top',
             distance: 2,
             formatter: m.text,
-            color: '#F5C542',
+            // S(卖出/出货嫌疑) 深绿, B(买点) 深红; 暗色主题仍用原来的琥珀色
+            color: /^s/i.test(String(m.text).trim()) ? SC().markS : SC().markB,
             fontSize: 9,
             fontFamily: 'JetBrains Mono, monospace',
           },
