@@ -107,14 +107,14 @@ function renderExtInline(
   return (
     <span className="inline-flex flex-wrap items-center gap-0.5">
       {shown.map((tag, i) => (
-        <span key={i} className="inline-block px-1 rounded text-[10px] leading-tight text-amber-700 bg-amber-500/10 dark:text-amber-300">
+        <span key={i} className="inline-block px-1 rounded text-[11px] leading-tight text-amber-700 bg-amber-500/10 dark:text-amber-300">
           {tag}
         </span>
       ))}
       {!showAll && overflow > 0 && (
         <button
           onClick={onToggle}
-          className="inline-block px-1 rounded text-[10px] leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
+          className="inline-block px-1 rounded text-[11px] leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
         >
           +{overflow}
         </button>
@@ -122,7 +122,7 @@ function renderExtInline(
       {showAll && maxTags > 0 && tags.length > maxTags && (
         <button
           onClick={onToggle}
-          className="inline-block px-1 rounded text-[10px] leading-tight text-muted hover:text-foreground transition-colors"
+          className="inline-block px-1 rounded text-[11px] leading-tight text-muted hover:text-foreground transition-colors"
         >
           收起
         </button>
@@ -258,9 +258,24 @@ export function StockInfoBar({
     f.source.type === 'builtin' ? (keyToGroup.get(f.source.key) ?? 99) : 99
 
   const visibleFields = fields.filter(f => f.visible)
-  // 按是否单独显示分组：普通列共一行，standalone 列各占一行
+  // 按是否单独显示分组：普通列按指标分组各占一行，standalone 列各自独占整行
   const inlineFields = visibleFields.filter(f => !f.standalone)
   const standaloneFields = visibleFields.filter(f => f.standalone)
+
+  // 普通列按 INFO_GROUPS 分组分行：规模 / 成交 / 行情 / 财务 / 筹码，ext 字段归到「扩展」
+  const groupedRows = (() => {
+    const buckets: { gi: number; label: string; fields: ColumnConfig[] }[] = []
+    for (const f of inlineFields) {
+      const gi = groupOf(f)
+      let bucket = buckets.find(b => b.gi === gi)
+      if (!bucket) {
+        bucket = { gi, label: gi === 99 ? '扩展' : (INFO_GROUPS[gi]?.label ?? '其它'), fields: [] }
+        buckets.push(bucket)
+      }
+      bucket.fields.push(f)
+    }
+    return buckets.sort((a, b) => a.gi - b.gi)
+  })()
 
   // 渲染单个字段（builtin / ext 通用）
   const renderField = (f: ColumnConfig): ReactNode => {
@@ -271,9 +286,9 @@ export function StockInfoBar({
       if (val == null || (typeof val === 'number' && Number.isNaN(val))) return null
       const cellKey = `${symbol}::${f.id}`
       return (
-        <span key={f.id} className="inline-flex items-center gap-1">
-          <span>{f.label}</span>
-          <span className="text-secondary">
+        <span key={f.id} className="inline-flex items-center gap-1.5">
+          <span className="text-muted">{f.label}</span>
+          <span className="text-foreground">
             {renderExtInline(val, f, expandedExt.has(cellKey), () => toggleExtExpand(cellKey))}
           </span>
         </span>
@@ -288,24 +303,25 @@ export function StockInfoBar({
     const tone = signed ? (String(value).startsWith('-') ? '#2EBD85' : '#F6465D') : undefined
     return (
       <span key={f.id} className="whitespace-nowrap">
-        {f.label} <span className="text-secondary" style={tone ? { color: tone } : undefined}>{value}</span>
+        <span className="text-muted">{f.label}</span>{' '}
+        <span className="font-medium tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>{value}</span>
       </span>
     )
   }
 
   return (
-    <div className="px-2 pb-3 font-mono text-[12px] select-none space-y-1">
+    <div className="px-2 pb-3 font-mono text-[13px] select-none space-y-1.5">
       {/* Row 1: code, name, price, change, change% */}
       <div className="flex items-baseline gap-x-3 flex-wrap">
-        <span className="text-foreground font-bold text-sm tracking-wide">{symbol}</span>
-        <span className="text-secondary font-medium">{displayName}</span>
-        <span style={{ color: clr }} className="text-lg font-bold tabular-nums">
+        <span className="text-foreground font-bold text-base tracking-wide">{symbol}</span>
+        <span className="text-foreground font-semibold text-[15px]">{displayName}</span>
+        <span style={{ color: clr }} className="text-xl font-bold tabular-nums">
           {fmtPrice(close)}
         </span>
-        <span style={{ color: clr }} className="tabular-nums">
+        <span style={{ color: clr }} className="tabular-nums font-medium">
           {isUp ? '+' : ''}{fmtPrice(chg)}
         </span>
-        <span style={{ color: clr }} className="tabular-nums">
+        <span style={{ color: clr }} className="tabular-nums font-medium">
           {isUp ? '+' : ''}{fmtPrice(chgPct)}%
         </span>
         {/* 右侧操作按钮：加自选 + 加监控 + 信息条配置 */}
@@ -350,30 +366,24 @@ export function StockInfoBar({
         </div>
       </div>
 
-      {/* Row 2: 普通指标（builtin + ext，共一行 flex-wrap） */}
-      {inlineFields.length > 0 && (
-        <div className="flex items-center gap-x-4 gap-y-1 text-[11px] flex-wrap text-muted">
-          {inlineFields.map((f, i) => {
-            const prev = inlineFields[i - 1]
-            const changed = prev && groupOf(prev) !== groupOf(f)
-            const node = renderField(f)
-            if (node == null) return null
-            return changed ? (
-              <span key={`sep-${f.id}`} className="flex items-center gap-x-4">
-                <span aria-hidden className="h-3 w-px bg-border/70" />
-                {node}
-              </span>
-            ) : node
-          })}
+      {/* 指标分组分行：每组一行，组名做左侧标签，方便扫读 */}
+      {groupedRows.map(row => (
+        <div key={row.gi} className="flex items-start gap-2 rounded-md bg-elevated/30 px-1.5 py-1">
+          <span className="mt-px shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] leading-tight text-muted">
+            {row.label}
+          </span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 leading-relaxed text-[13px]">
+            {row.fields.map(f => renderField(f))}
+          </div>
         </div>
-      )}
+      ))}
 
       {/* 单独显示的指标：各占一行 */}
       {standaloneFields.map(f => {
         const node = renderField(f)
         if (node == null) return null
         return (
-          <div key={f.id} className="flex items-center gap-x-4 text-[11px] flex-wrap text-muted">
+          <div key={f.id} className="flex items-center gap-x-4 text-[13px] flex-wrap text-muted">
             {node}
           </div>
         )

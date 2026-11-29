@@ -781,10 +781,10 @@ function buildOption(
   const W = Math.max(containerWidth || 0, 320)
   const zonePct = projOn ? 8 : 0
   const mainRight = chipsOn
-    ? `${23 + zonePct + 0.6}%`
+    ? `${17 + zonePct + 0.6}%`
     : `${(right / W * 100) + zonePct + 0.6}%`
-  const projLeft = chipsOn ? `${78 - zonePct - 0.6}%` : `${100 - zonePct - 0.5}%`
-  const projRight = chipsOn ? '22%' : 4
+  const projLeft = chipsOn ? `${83 - zonePct - 0.6}%` : `${100 - zonePct - 0.5}%`
+  const projRight = chipsOn ? '16%' : 4
   const projBarPct = '40%'
 
   // ===== grid 0: K线主图 =====
@@ -885,10 +885,10 @@ function buildOption(
         const frac = Number(apiRef.value(0))
         const price = Number(apiRef.value(1))
         if (!Number.isFinite(frac) || !Number.isFinite(price)) return null
-        // 宽度按容器宽度自算 (grid: left 78% / right 12), 避开双 value 轴的坐标换算差异
+        // 宽度按容器宽度自算 (grid: left 83% / right 12), 避开双 value 轴的坐标换算差异
         const chartW = apiRef.getWidth()
         const plotRight = chartW - 12
-        const plotLeft = chartW * 0.78
+        const plotLeft = chartW * 0.83
         const plotW = Math.max(plotRight - plotLeft, 10)
         const width = Math.max(Math.min(frac, 1) * plotW, 1)
         const yPx = apiRef.coord([0, price])[1]
@@ -1154,7 +1154,7 @@ function buildOption(
   if (chipPanePlan) {
     const chipGridIdx = grids.length
     if (projLayout) projLayout.chipGrid = chipGridIdx
-    grids.push({ left: '78%', right: 36, top: topPad, height: chipPanePlan.gridH })
+    grids.push({ left: '83%', right: 30, top: topPad, height: chipPanePlan.gridH })
     const chipYIdx = yAxes.length
     yAxes.push({ ...chipPanePlan.yAxisDef, gridIndex: chipGridIdx })
     const chipXAxisIdx = xAxes.length
@@ -1260,7 +1260,7 @@ function buildOption(
   if (projOn && projection) {
     infoGraphics.push({
       type: 'text',
-      left: chipsOn ? `${78 - zonePct - 0.6}%` : `${100 - zonePct - 0.5}%`,
+      left: chipsOn ? `${83 - zonePct - 0.6}%` : `${100 - zonePct - 0.5}%`,
       top: Math.max(topPad - 14, 0),
       style: {
         text: `预测区 · ${projection.length}板`,
@@ -1805,7 +1805,7 @@ export function EChartsCandlestick({
       if (!Number.isFinite(catW) || catW <= 0) return
       const fullW = ch.getWidth()
       const zoneW = Math.max(catW * (proj.length + 1.4), 34)
-      const chipLeft = chipsRef.current && chipsRef.current.levels.length > 0 ? fullW * 0.78 : fullW - 8
+      const chipLeft = chipsRef.current && chipsRef.current.levels.length > 0 ? fullW * 0.83 : fullW - 8
       const projLeft = chipLeft - zoneW
       const mainRight = Math.max(fullW - projLeft - 6, 20)
       const gridsOpt = (ch.getOption() as any)?.grid ?? []
@@ -1954,7 +1954,7 @@ export function EChartsCandlestick({
             position: 'absolute',
             right: 12,
             bottom: 6,
-            width: 'calc(23% - 20px)',
+            width: 'calc(17% - 18px)',
             height: CHIP_CARD_H,
             boxSizing: 'border-box',
             padding: '4px 7px',
