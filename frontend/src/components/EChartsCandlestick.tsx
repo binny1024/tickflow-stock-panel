@@ -1524,6 +1524,10 @@ export function EChartsCandlestick({
     for (let i = 0; i < volIdx; i++) acc += INFO_BAR_H + activeSubDefs[i].height + SUB_GAP_PX
     chipRowTop = acc
   }
+  // F10 面板: 占副图右侧空白列, 从成交量信息行下方一直到底部
+  const f10Top = volIdx >= 0
+    ? chipRowTop + INFO_BAR_H + activeSubDefs[volIdx].height + SUB_GAP_PX
+    : -1
 
   // 预计算 date→index Map (O(1) 查找)
   const dates = useMemo(() => data.map(d => d.date), [data])
@@ -2030,8 +2034,6 @@ export function EChartsCandlestick({
     return v.toFixed(0)
   }
   const f10Pct = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '--' : `${(v * 100).toFixed(2)}%`)
-  const mainPaneH = chartHeight - subTotalH
-  const f10PanelH = Math.max(170, Math.round(mainPaneH * 0.62))
 
   return (
     <div className="w-full">
@@ -2105,13 +2107,13 @@ export function EChartsCandlestick({
         )}
 
         {/* F10 面板: 筹码峰下方的空白区展示 十大股东 / 主营业务 / 营收构成 */}
-        {f10 && (f10.main_business || f10.revenue || (f10.holders && f10.holders.length > 0)) && (
+        {f10 && f10Top >= 0 && (f10.main_business || f10.revenue || (f10.holders && f10.holders.length > 0)) && (
           <div style={{
             position: 'absolute',
-            right: 12,
-            bottom: subTotalH + 8,
-            width: 'calc(17% - 18px)',
-            maxHeight: f10PanelH,
+            right: 10,
+            top: f10Top,
+            bottom: 8,
+            width: 'calc(17% - 16px)',
             overflowY: 'auto',
             overflowX: 'hidden',
             boxSizing: 'border-box',
