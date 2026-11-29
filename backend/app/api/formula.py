@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date, timedelta
 from typing import Optional
 
@@ -18,6 +19,29 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/formula", tags=["formula"])
 
 _BAR_COLS = ["open", "high", "low", "close", "volume", "amount", "turnover_rate", "float_shares"]
+
+
+
+_OUT_LINE = re.compile(r"[A-Za-z_]\w*\s*:(?!=)")
+
+
+def _ensure_output(formula: str) -> str:
+    """通达信条件选股公式常把最后一行写成裸表达式（没有 XG:）。
+
+    兜底：整段没有任何输出线时，把最后一条非空语句提升成 `XG:` 输出。
+    """
+    if _OUT_LINE.search(formula):
+        return formula
+    text = formula.rstrip()
+    core = text[:-1] if text.endswith(";") else text
+    idx = core.rfind(";")
+    head, tail = (core[: idx + 1], core[idx + 1 :]) if idx >= 0 else ("", core)
+    if not tail.strip():
+        return formula
+    if re.match(r"\s*[A-Za-z_]\w*\s*:=", tail):
+        return formula  # 最后一条仍是赋值语句
+    lead = tail[: len(tail) - len(tail.lstrip())]
+    return f"{head}{lead}XG:{tail.strip()};"
 
 
 class EvalRequest(BaseModel):
@@ -140,7 +164,7 @@ def screen_by_formula(req: ScreenRequest, request: Request):
         raise HTTPException(500, f"历史行情加载失败: {e}") from e
     if df is None or df.is_empty():
         raise HTTPException(404, "没有可用的行情快照")
-    df = _join_float_shares(df, repo, asset_type)
+    df = _join_float_shares(df, repo, req.asset_type)
     if req.pool:
         df = df.filter(pl.col("symbol").is_in(req.pool))
     market = (req.market or "cn").lower()
@@ -148,13 +172,14 @@ def screen_by_formula(req: ScreenRequest, request: Request):
     if suffix_tokens:
         df = df.filter(pl.col("symbol").str.contains("|".join(suffix_tokens)))
 
+    _formula = _ensure_output(req.formula)
     rows: list[dict] = []
     errors = 0
     last_msg = None
     for (symbol,), g in df.sort(["symbol", "date"]).group_by(["symbol"], maintain_order=True):
         bars, dates = _bars_from_df(g)
         try:
-            res = evaluate_formula(req.formula, bars, dates, req.params or None)
+            res = evaluate_formula(_formula, bars, dates, req.params or None)
         except Exception as e:  # noqa: BLE001
             errors += 1
             last_msg = str(e)

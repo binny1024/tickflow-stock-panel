@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { X, Play } from 'lucide-react'
 import { api } from '@/lib/api'
 import { toast } from '@/components/Toast'
-import { parseParams, listFormulas, listRecent, saveFormula, pushRecent } from '@/lib/formulaLib'
+import {
+  extractParamSpec, parseParams, listFormulas, listRecent, paramsToSpec,
+  saveFormula, pushRecent, specToParams, type FormulaParamSpec,
+} from '@/lib/formulaLib'
 
 type Row = {
   symbol: string
@@ -37,6 +40,8 @@ export function FormulaScreenerDialog({
 }) {
   const [text, setText] = useState('')
   const [params, setParams] = useState('')
+  const [spec, setSpec] = useState<FormulaParamSpec[]>([])
+  const [specTouched, setSpecTouched] = useState(false)
   const [saveName, setSaveName] = useState('')
   const [libTick, setLibTick] = useState(0)
   const [scope, setScope] = useState<'pool' | 'all'>('all')
@@ -54,6 +59,7 @@ export function FormulaScreenerDialog({
     const t0 = Date.now()
     const timer = setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1000)), 1000)
     try {
+      const effParams = spec.length ? specToParams(spec) : params
       const r = await api.screenFormula({
         formula: text,
         lookback: 120,
@@ -61,9 +67,9 @@ export function FormulaScreenerDialog({
         pool: scope === 'pool' && pool.length ? pool : undefined,
         as_of: asOf || undefined,
         asset_type: assetType,
-        params: parseParams(params),
+        params: parseParams(effParams),
       })
-      pushRecent('screen', text, params)
+      pushRecent('screen', text, effParams)
       setRes({ matched: r.matched, errors: r.errors, error_sample: r.error_sample, rows: r.rows, as_of: r.as_of })
       if (r.errors > 0) toast(`${r.errors} 只计算失败：${r.error_sample ?? ''}`, 'error')
     } catch (e: any) {
@@ -95,21 +101,32 @@ export function FormulaScreenerDialog({
         <div className="px-5 py-3 space-y-2 overflow-y-auto">
           <textarea
             value={text}
-            onChange={e => setText(e.target.value)}
+            onChange={e => {
+              const v = e.target.value
+              setText(v)
+              if (!specTouched) {
+                const sp = extractParamSpec(v)
+                if (sp.length) { setSpec(sp); setParams(specToParams(sp)) }
+              }
+            }}
             spellCheck={false}
             placeholder={'例如：MA(C,5)>MA(C,20) AND V>REF(MA(V,5),1) AND C>O;'}
             className="w-full h-28 px-3 py-2 rounded-btn bg-elevated border border-border font-mono text-xs text-foreground
               focus:outline-none focus:border-accent resize-y"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[0.6875rem] text-muted">参数</span>
-            <input
-              value={params}
-              onChange={e => setParams(e.target.value)}
-              placeholder="N=20,M=60（公式里直接写 MA(C,N)）"
-              className="h-6 w-56 px-2 rounded bg-elevated border border-border font-mono text-[0.6875rem] text-foreground
-                focus:outline-none focus:border-accent"
-            />
+            {spec.length === 0 && (
+              <>
+                <span className="text-[0.6875rem] text-muted">参数</span>
+                <input
+                  value={params}
+                  onChange={e => setParams(e.target.value)}
+                  placeholder="N=20,M=60（公式里直接写 MA(C,N)）"
+                  className="h-6 w-56 px-2 rounded bg-elevated border border-border font-mono text-[0.6875rem] text-foreground
+                    focus:outline-none focus:border-accent"
+                />
+              </>
+            )}
             <span className="text-[0.6875rem] text-muted">名称</span>
             <input
               value={saveName}
@@ -121,7 +138,7 @@ export function FormulaScreenerDialog({
             <button
               onClick={() => {
                 if (!text.trim()) return
-                saveFormula('screen', saveName, text, params)
+                saveFormula('screen', saveName, text, spec.length ? specToParams(spec) : params, spec.length ? spec : undefined)
                 setLibTick(v => v + 1)
                 setSaveName('')
               }}
@@ -130,6 +147,46 @@ export function FormulaScreenerDialog({
               保存到公式库
             </button>
           </div>
+          {spec.length > 0 && (
+            <div className="rounded-btn border border-border overflow-hidden">
+              <table className="w-full text-[0.6875rem]">
+                <thead className="bg-elevated text-muted">
+                  <tr>
+                    <th className="text-left px-2 py-1 font-medium">参数</th>
+                    <th className="text-left px-2 py-1 font-medium w-20">默认值</th>
+                    <th className="text-left px-2 py-1 font-medium w-20">最小值</th>
+                    <th className="text-left px-2 py-1 font-medium w-20">最大值</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {spec.map((p, i) => (
+                    <tr key={p.name} className="border-t border-border/60">
+                      <td className="px-2 py-1 font-mono text-foreground">{p.name}</td>
+                      {(['default', 'min', 'max'] as const).map(k => (
+                        <td key={k} className="px-2 py-1">
+                          <input
+                            type="number"
+                            value={p[k]}
+                            onChange={e => {
+                              const v = Number(e.target.value)
+                              setSpecTouched(true)
+                              setSpec(prev => {
+                                const next = prev.map((q, j) => (j === i ? { ...q, [k]: Number.isFinite(v) ? v : 0 } : q))
+                                setParams(specToParams(next))
+                                return next
+                              })
+                            }}
+                            className="w-full h-5 px-1 rounded bg-elevated border border-border text-foreground
+                              focus:outline-none focus:border-accent"
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {(() => {
             void libTick
             const saved = listFormulas('screen')
@@ -141,7 +198,12 @@ export function FormulaScreenerDialog({
                   <button
                     key={f.id}
                     title={f.text}
-                    onClick={() => { setText(f.text); setParams(f.params); setSaveName(f.name) }}
+                    onClick={() => {
+                      setText(f.text)
+                      const sp = paramsToSpec(f.params, f.paramSpec)
+                      setSpec(sp); setSpecTouched(false)
+                      setParams(f.params || specToParams(sp)); setSaveName(f.name)
+                    }}
                     className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[0.625rem] text-accent hover:bg-accent/20"
                   >
                     ★ {f.name}
