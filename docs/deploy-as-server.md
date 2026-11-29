@@ -120,9 +120,40 @@ curl -b cookie -X PUT https://as.kfxh.work/api/settings/preferences/enriched-bat
 
 - `vm.swappiness=10` 已生效且合适：这是「回收文件页 vs 换出匿名页」的权重，不是使用阈值；
   跑大 parquet 的场景宁愿丢 page cache 也不愿同步换入换出，保持 10。
-- **zswap 值得开**：服务器 swap 已真实用掉 ~1.6G，`/sys/module/zswap/parameters/enabled=N`，模块在但未启用。
-  开启后匿名页先压缩进内存池（`lz4` + `max_pool_percent=20`），挡掉大部分 `/swapfile` 写盘。
-  该参数**只能启动时生效**，需改 GRUB 后重启；重启会连带停 rustdesk/apphub/mika-relay 等容器，需挑窗口执行。
+- **zswap 已启用（2026-11-29）**：匿名页先压缩进内存池（`lz4` + `max_pool_percent=20`），池满才写 `/swapfile`。
+  参数写进 GRUB（`/etc/default/grub`，备份 `grub.bak.20261129`），重启生效，`dmesg` 可见 `zswap: loaded using pool lz4/zbud`。
+  只能启动时生效，改完必须重启。
 - **zram 不需要**：它与 zswap 功能重叠（都是内存中压缩），但会占用一块「内存型块设备」并挤掉磁盘 swap；
   当前已在用磁盘 swap，zswap 更透明，二选一即可。
 - 「swap 必须 ≥ 内存」只对休眠（suspend-to-disk）成立，云主机不做休眠，不适用。
+
+## zswap 启用与重启验证（2026-11-29）
+
+改 `/etc/default/grub` 的 `GRUB_CMDLINE_LINUX_DEFAULT`，追加：
+
+```
+zswap.enabled=1 zswap.compressor=lz4 zswap.max_pool_percent=20
+```
+
+`update-grub` 后重启。重启前后确认：
+
+- `cat /sys/module/zswap/parameters/enabled` → `Y`，`compressor` → `lz4`；
+  `dmesg | grep zswap` 出现 `zswap: loaded using pool lz4/zbud`（池类型是内核 5.15 默认 zbud）。
+- 容器无需手工拉起：四个容器 restart policy 均为 `unless-stopped`，**重启后自动恢复**；
+  `nginx / mysqld / redis / tickflow` 四个 systemd 服务均 `enabled`，同样自启。
+  实测 `https://as.kfxh.work/` 200、`/health` 200。
+- 注意：`blkio`/`docker` 的 `unless-stopped` 只在「手动 stop」后失效，重启本身不影响。
+
+重启后完整管道复测（`POST /api/pipeline/run`，批次 500）：耗时 86 秒，succeeded；
+RSS 峰值 2145MB，期间逻辑 swap 用量 19M → 622M，但 zswap 计数 `written_back_pages=0`，即**没有一个页真正写盘**：
+
+```
+stored_pages=157900        # 157900 * 4K ≈ 631MB 原始匿名页
+pool_total_size=372MB     # 压缩后实际占用，压缩比 ≈ 1.70:1
+written_back_pages=0       # 回写磁盘的页数
+pool_limit_hit=0           # 池未打满
+```
+
+结论：压缩比 1.7 倍、约省下 260MB，磁盘 swap 零写入。注意 `swapon --show` 的 USED 是**逻辑 swap 槽位**，
+包含已被 zswap 接管但未落盘的页，不能当作磁盘写量看。
+（说明：`stored_pages` 这类 per-cpu 计数有短暂滞后，需要 `approx` 口径时才准，压测取值时已跑完再读。）
