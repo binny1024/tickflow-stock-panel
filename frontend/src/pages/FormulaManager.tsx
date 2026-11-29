@@ -12,11 +12,12 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Calculator, Check, Copy, FunctionSquare, History, Pencil, Plus, RefreshCw, Search,
+  Calculator, Check, Copy, FunctionSquare, History, Pencil, Plus, RefreshCw, ScanSearch, Search,
   Trash2, Upload, X, Loader2, AlertTriangle, RotateCcw,
 } from 'lucide-react'
 import { api, type FormulaLibItem } from '@/lib/api'
 import { toast } from '@/components/Toast'
+import { FormulaScreenerDialog } from '@/components/screener/FormulaScreenerDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { extractParamSpec, paramsToSpec, parseParams, specToParams, type FormulaParamSpec } from '@/lib/formulaLib'
 import { cn } from '@/lib/cn'
@@ -56,6 +57,9 @@ export function FormulaManager() {
   const [kind, setKind] = useState<KindFilter>('all')
   const [q, setQ] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
+
+  // 公式选股（用库里这条 screen 公式直接跑全市场）
+  const [screenFor, setScreenFor] = useState<FormulaLibItem | null>(null)
 
   // 编辑器
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -311,6 +315,15 @@ export function FormulaManager() {
                     >
                       {isOpen ? '收起' : '查看'}
                     </button>
+                    {item.kind === 'screen' && (
+                      <button
+                        type="button"
+                        onClick={() => setScreenFor(item)}
+                        className="inline-flex items-center gap-1 rounded-btn border border-emerald-400/40 bg-emerald-400/10 px-2 py-1 text-[0.6875rem] text-emerald-400 transition-colors hover:bg-emerald-400/20"
+                      >
+                        <ScanSearch className="h-3 w-3" /> 选股
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => openTest(item)}
@@ -718,6 +731,19 @@ export function FormulaManager() {
           </div>
         </div>
       )}
+
+      <FormulaScreenerDialog
+        open={!!screenFor}
+        onClose={() => setScreenFor(null)}
+        pool={[]}
+        asOf={''}
+        assetType={'stock'}
+        initialText={screenFor?.text ?? ''}
+        onPick={(symbol, name) => {
+          void navigator.clipboard?.writeText(symbol).catch(() => {})
+          toast(`已复制 ${symbol}${name ? ' ' + name : ''}`, 'success')
+        }}
+      />
     </div>
   )
 }

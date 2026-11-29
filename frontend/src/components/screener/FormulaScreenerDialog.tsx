@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { X, Play } from 'lucide-react'
 import { api } from '@/lib/api'
 import { toast } from '@/components/Toast'
@@ -30,6 +30,7 @@ export function FormulaScreenerDialog({
   asOf,
   assetType,
   onPick,
+  initialText,
 }: {
   open: boolean
   onClose: () => void
@@ -37,6 +38,8 @@ export function FormulaScreenerDialog({
   asOf: string
   assetType: 'stock' | 'etf'
   onPick: (symbol: string, name?: string) => void
+  /** 从公式库带入的公式正文（打开时预填） */
+  initialText?: string
 }) {
   const [text, setText] = useState('')
   const [params, setParams] = useState('')
@@ -50,6 +53,14 @@ export function FormulaScreenerDialog({
   const [elapsed, setElapsed] = useState(0)
   const [res, setRes] = useState<{ matched: number; errors: number; error_sample?: string | null; rows: Row[]; as_of: string } | null>(null)
   const [err, setErr] = useState<string | null>(null)
+
+  // 从公式库带入正文: 每次打开都按 initialText 覆盖, 手动改过 spec 的则保留现有参数表
+  useEffect(() => {
+    if (!open || !initialText) return
+    setText(initialText)
+    const sp = extractParamSpec(initialText)
+    if (sp.length) { setSpec(sp); setParams(specToParams(sp)) }
+  }, [open, initialText])
 
   if (!open) return null
 
