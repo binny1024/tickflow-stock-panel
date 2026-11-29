@@ -157,3 +157,40 @@ pool_limit_hit=0           # 池未打满
 结论：压缩比 1.7 倍、约省下 260MB，磁盘 swap 零写入。注意 `swapon --show` 的 USED 是**逻辑 swap 槽位**，
 包含已被 zswap 接管但未落盘的页，不能当作磁盘写量看。
 （说明：`stored_pages` 这类 per-cpu 计数有短暂滞后，需要 `approx` 口径时才准，压测取值时已跑完再读。）
+
+## 换更密的压缩池：z3fold 失败 → zsmalloc（2026-11-29）
+
+想再省内存，先把 `zswap.zpool` 从默认 `zbud` 换掉。踩坑结论：
+
+- `zswap.zpool=z3fold` **不会生效**。`CONFIG_Z3FOLD=m`，是外部模块，别名只有 `zpool-z3fold`；
+  而 zswap 在启动早期初始化池时**不会按名字 request_module 去加载 zpool 驱动**，模块还没进来，于是静默回落到 `zbud`。
+  `dmesg` 仍是 `zswap: loaded using pool lz4/zbud`，`/sys/module/zswap/parameters/zpool` 也仍是 `zbud`，参数写了等于没写。
+- 正确做法是用**内建**的 `zsmalloc`：`CONFIG_ZSMALLOC=y`，启动时一定可用。参数改成 `zswap.zpool=zsmalloc` 后重启，
+  得到 `zswap: loaded using pool lz4/zsmalloc`。
+
+三者对比（同为 lz4 压缩、批次 500 的完整管道）：
+
+| zpool | 原始匿名页 | 压缩后占用 | 压缩比 | 约节省 | 回写磁盘 |
+| --- | --- | --- | --- | --- | --- |
+| zbud（默认） | 576MB | 334MB | 1.72:1 | 242MB | 0 |
+| zsmalloc | 630MB | 183MB | **3.43:1** | **447MB** | 0 |
+
+zsmalloc 用变长 slab 分配，没有「同一物理页只放 2 个压缩页」的硬限制，密度显著高于 zbud；
+代价是 `same_filled_pages` 这类 zbud 专有的「全 0 页去重」没有了（实际影响很小，`reject_compress_poor` 直接为 0）。
+管道耗时仍是 87 秒、RSS 峰值 2251MB，没有退化。
+
+## 统计口径的坑与工具（2026-11-29）
+
+- Ubuntu 22.04(5.15) 的 debugfs 里**没有**聚合的 `/sys/kernel/debug/zswap/stats` 文件，
+  每个计数是单独一个小文件：`stored_pages`、`pool_total_size`、`written_back_pages`、`pool_limit_hit` 等。
+  按 `stats` 去 grep 会一直读空，误以为 zswap 没工作。
+- 这些计数是 **per-CPU 累加的**，读取时有短暂滞后，连续两次读取取值更稳。
+- `swapon --show` 的 **USED 是逻辑 swap 槽位**：被 zswap 接管、尚未落盘的页也算在里面，
+  `written_back_pages=0` 时它照样会显示几百 MB，**不能当成磁盘写量**。
+- 为免再踩，仓库里加了 `deploy/zswap-stats.sh`：自动挂 debugfs、二次采样、算压缩比与节省量，
+  并把池是否打满、是否回写磁盘分开列出来。
+
+```bash
+scp deploy/zswap-stats.sh as:/root/zswap-stats.sh
+ssh as "bash /root/zswap-stats.sh"
+```
