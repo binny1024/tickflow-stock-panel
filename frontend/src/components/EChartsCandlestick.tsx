@@ -697,6 +697,7 @@ function buildSubInfoGraphics(
 }
 
 /** 筹码柱/现价线的固定 series id — 换日期时按 id 局部更新, 避免重建整个 option */
+const CHIP_PANE_H = 220
 const CHIP_BARS_ID = 'chip-bars'
 const CHIP_CLOSE_ID = 'chip-close'
 
@@ -946,8 +947,9 @@ function buildOption(
       hi = chips!.max ?? 1
     }
     const pad = Math.max((hi - lo) * 0.03, hi * 0.001)
-    // 筹码网格高度与主图一致, 保证价格轴刻度完全对齐; 信息卡以浮层压在筹码柱区底部
-    const chipGridH = candleAvail
+    // 筹码网格高度固定, 与主图/副图的显隐完全解耦:
+    // 否则一开关副图, candleAvail 变化, 筹码柱带高被压缩, 看着像被截断
+    const chipGridH = CHIP_PANE_H
     // 注意: 筹码的 grid / 轴要等所有子图建完再追加, 否则会顶掉子图写死的轴索引
     chipPanePlan = { gridH: chipGridH, yAxisDef: null as any, xAxisDef: null as any }
     chipSeriesFrom = series.length
@@ -977,7 +979,7 @@ function buildOption(
     // 轴索引待子图建完后统一分配 (见下方 chipPanePlan 落地处)
     chipPanePlan.xAxisDef = chipXAxisDef
     const chipXIdx = 0
-    const band = Math.max(2, Math.floor(candleAvail / Math.max(chips!.levels.length, 1)))
+    const band = Math.max(2, Math.floor(chipGridH / Math.max(chips!.levels.length, 1)))
     // 横向柱: 用 custom 系列自己画矩形 (bar 系列在双 value 轴上会竖着画)
     series.push({
       // id 固定, 筹码换日期时只做数据补间, 不再重建整个 option (否则十字光标和图形都会闪)
@@ -1586,14 +1588,9 @@ export function EChartsCandlestick({
   chartHeightRef.current = chartHeight
   subTotalHRef.current = subTotalH
 
-  // 筹码统计行的纵向位置: 与成交量副图的信息行同一水平线
-  let chipRowTop = -1
+  // 右侧筹码列(筹码峰 + 获利统计 + F10)固定从主图顶部起排, 不随副图数量下移
+  const chipRowTop = chipsActive ? 8 + CHIP_PANE_H + 10 : -1
   const volIdx = activeSubDefs.findIndex(d => d.key === 'vol')
-  if (volIdx >= 0) {
-    let acc = chartHeight - subTotalH
-    for (let i = 0; i < volIdx; i++) acc += INFO_BAR_H + activeSubDefs[i].height + SUB_GAP_PX
-    chipRowTop = acc
-  }
   // F10 面板: 占副图右侧空白列, 从成交量信息行下方一直到底部
   const f10Top = volIdx >= 0 ? chipRowTop + 108 : -1
 
