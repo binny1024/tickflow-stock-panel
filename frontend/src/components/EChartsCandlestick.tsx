@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback, useMemo } from 'react'
 import { chartTheme, getTheme, useTheme } from '@/lib/theme'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
-import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines, type TdxMainConfig } from '@/custom/tdx-main/overlay'
+import { TDX_MAIN_KEY, hasTdxMainData, tdxMainLines, tdxParam, type TdxMainConfig } from '@/custom/tdx-main/overlay'
 
 export interface OHLC {
   date: string
@@ -1456,7 +1456,8 @@ export function EChartsCandlestick({
   activeSubDefs.forEach(def => { subTotalH += INFO_BAR_H + def.height })
   if (activeSubDefs.length > 0) subTotalH += activeSubDefs.length * SUB_GAP_PX
 
-  const mainInfoBarH = showInfoBar ? 40 : 0
+  // TDX 主图多一行区间幅度（反弹/回撤/区间幅度）
+  const mainInfoBarH = showInfoBar ? (activeIndicators.includes(TDX_MAIN_KEY) ? 60 : 40) : 0
   const minCandleH = 120
 
   const chartHeight = Math.max(height - mainInfoBarH, 8 + minCandleH + 14 + subTotalH)
@@ -1530,8 +1531,33 @@ export function EChartsCandlestick({
       html += `</div>`
     }
 
+    // 第三行: TDX 主图区间幅度（口径与信息条一致, 按参数 M 窗口取高/低点）
+    if (activeIndicators.includes(TDX_MAIN_KEY)) {
+      const M = tdxParam(tdxConfigRef.current, 'M', 200)
+      const from = Math.max(0, idx - M + 1)
+      let lo = Infinity
+      let hi = -Infinity
+      for (let i = from; i <= idx; i++) {
+        const r = data[i]
+        if (Number.isFinite(r.low) && r.low < lo) lo = r.low
+        if (Number.isFinite(r.high) && r.high > hi) hi = r.high
+      }
+      if (Number.isFinite(lo) && lo > 0 && hi > lo) {
+        const rebound = ((d.close - lo) / lo) * 100
+        const drawdown = ((d.close - hi) / hi) * 100
+        const range = ((hi - lo) / lo) * 100
+        html += `<div style="display:flex;align-items:center;gap:10px;padding:0 8px;font:11px 'JetBrains Mono',monospace;height:20px;flex-wrap:wrap">`
+        html += `<span style="color:${CT().text};opacity:.7">TDX M=${M}</span>`
+        html += `<span style="color:${CT().text}">低点反弹</span><span style="color:${rebound >= 0 ? THEME.bull : THEME.bear}">${rebound >= 0 ? '+' : ''}${rebound.toFixed(2)}%</span>`
+        html += `<span style="color:${CT().text}">高点回撤</span><span style="color:${drawdown >= 0 ? THEME.bull : THEME.bear}">${drawdown >= 0 ? '+' : ''}${drawdown.toFixed(2)}%</span>`
+        html += `<span style="color:${CT().text}">区间幅度</span><span style="color:${THEME.bull}">+${range.toFixed(2)}%</span>`
+        html += `<span style="color:${CT().text};opacity:.6">低${lo.toFixed(2)} → 高${hi.toFixed(2)}</span>`
+        html += `</div>`
+      }
+    }
+
     return html
-  }, [data, stockInfo, showMA, activeIndicators])
+  }, [data, stockInfo, showMA, activeIndicators, tdxConfig])
   getInfoBarHTMLRef.current = getInfoBarHTML
 
   // data 变化时重置 infoIdx
