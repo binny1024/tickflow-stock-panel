@@ -514,8 +514,6 @@ const COMPACT_THRESHOLD = 60
 const INFO_BAR_H = 16
 /** 子图之间的间距 (px) */
 const SUB_GAP_PX = 4
-/** 右侧筹码信息卡高度 (px) */
-const CHIP_CARD_H = 106
 /** 右侧筹码信息卡宽度占比 */
 function buildSubInfoGraphics(
   data: OHLC[],
@@ -2005,14 +2003,13 @@ export function EChartsCandlestick({
           <div style={{
             position: 'absolute',
             right: 12,
-            bottom: 6,
+            top: 4,
             width: 'calc(17% - 18px)',
-            height: CHIP_CARD_H,
             boxSizing: 'border-box',
-            padding: '4px 7px',
+            padding: '5px 7px',
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'space-between',
+            gap: 5,
             background: CT().tooltipBg,
             backdropFilter: 'blur(2px)',
             border: `1px solid ${CT().border}`,
