@@ -53,6 +53,8 @@ export function FormulaScreenerDialog({
   const [elapsed, setElapsed] = useState(0)
   const [res, setRes] = useState<{ matched: number; errors: number; error_sample?: string | null; rows: Row[]; as_of: string } | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  // 数据日: 留空=最新交易日; 填历史日期=按该日截面选股(历史上那天命中的票)
+  const [asOfStr, setAsOfStr] = useState('')
 
   // 从公式库带入正文: 每次打开都按 initialText 覆盖, 手动改过 spec 的则保留现有参数表
   useEffect(() => {
@@ -61,6 +63,11 @@ export function FormulaScreenerDialog({
     const sp = extractParamSpec(initialText)
     if (sp.length) { setSpec(sp); setParams(specToParams(sp)) }
   }, [open, initialText])
+
+  // 打开时重置数据日为外部给定值(通常为空=最新)
+  useEffect(() => {
+    if (open) setAsOfStr(asOf && asOf !== '' ? asOf : '')
+  }, [open, asOf])
 
   if (!open) return null
 
@@ -76,7 +83,7 @@ export function FormulaScreenerDialog({
         lookback: 120,
         limit,
         pool: scope === 'pool' && pool.length ? pool : undefined,
-        as_of: asOf || undefined,
+        as_of: asOfStr || undefined,
         asset_type: assetType,
         params: parseParams(effParams),
       })
@@ -246,6 +253,25 @@ export function FormulaScreenerDialog({
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[0.6875rem] text-muted">数据日</span>
+            <input
+              type="date"
+              value={asOfStr}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={e => setAsOfStr(e.target.value)}
+              className="h-7 rounded-btn border border-border bg-base px-1.5 text-[0.6875rem] text-foreground focus:border-accent/50 focus:outline-none"
+              title="留空=最新交易日；填历史日期=按那天收盘截面选股"
+            />
+            {asOfStr
+              ? (
+                <button
+                  onClick={() => setAsOfStr('')}
+                  className="h-7 px-2 rounded-btn text-[0.6875rem] text-muted border border-border bg-elevated hover:text-accent hover:border-accent/50 transition-colors cursor-pointer"
+                >
+                  回到最新
+                </button>
+              )
+              : <span className="text-[0.625rem] text-muted">最新交易日</span>}
             <div className="inline-flex rounded-btn border border-border overflow-hidden">
               {(['all', 'pool'] as const).map(s => (
                 <button
@@ -293,6 +319,26 @@ export function FormulaScreenerDialog({
                 <span>数据日 {res.as_of}</span>
                 <span className="text-accent">命中 {res.matched} 只</span>
                 {res.errors > 0 && <span className="text-danger">失败 {res.errors}</span>}
+                <span className="flex-1" />
+                <button
+                  onClick={() => {
+                    const symbols = res.rows.map(r => r.symbol)
+                    if (!symbols.length) { toast('没有可加入的标的', 'error'); return }
+                    const names: Record<string, string> = {}
+                    res.rows.forEach(r => { if (r.name) names[r.symbol] = r.name })
+                    try {
+                      localStorage.setItem('formula_screen_pool', JSON.stringify({
+                        symbols, names, as_of: res.as_of, at: Date.now(),
+                      }))
+                    } catch { /* 忽略配额异常 */ }
+                    toast(`已写入回测股票池 ${symbols.length} 只（数据日 ${res.as_of}），去「回测」页点「导入公式」`, 'success')
+                  }}
+                  className="inline-flex items-center gap-1 h-6 px-2 rounded-btn text-[0.6875rem] text-accent border border-accent/40 bg-accent/10 hover:bg-accent/20 transition-colors cursor-pointer"
+                  title="把命中结果写入回测页的股票池"
+                >
+                  <Play className="h-3 w-3" />
+                  加入回测池
+                </button>
               </div>
               <div className="max-h-[42vh] overflow-y-auto rounded-btn border border-border">
                 <table className="w-full text-xs">

@@ -803,6 +803,19 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
     setSymbols([...symbols, ...entries.map(e => e.symbol)])
   }
   const watchlistCount = watchlistEntries.length
+  // 导入「公式选股」结果: 公式页结果点「加入回测池」后写入 localStorage, 这里点击时合并去重
+  const importFromFormula = () => {
+    let raw: string | null = null
+    try { raw = localStorage.getItem('formula_screen_pool') } catch { return }
+    if (!raw) { toast('还没有公式选股结果，请先去「公式」页选股', 'error'); return }
+    let d: { symbols?: string[]; names?: Record<string, string>; as_of?: string } = {}
+    try { d = JSON.parse(raw) } catch { return }
+    const syms = (d.symbols ?? []).filter(Boolean)
+    if (syms.length === 0) { toast('公式选股结果为空', 'error'); return }
+    if (d.names) setSymbolNames(prev => ({ ...prev, ...(d.names as Record<string, string>) }))
+    setSymbols([...symbols, ...syms])
+    toast(`已导入公式选股结果 ${syms.length} 只${d.as_of ? `（数据日 ${d.as_of}）` : ''}`, 'success')
+  }
 
   return (
     <div className="space-y-2" ref={ref}>
@@ -850,6 +863,15 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
           <span className={`whitespace-nowrap text-[0.6875rem] font-medium ${symbols.length === 0 ? 'text-amber-400' : 'text-accent'}`}>
             {symbols.length === 0 ? '全市场' : `共 ${symbols.length} 只`}
           </span>
+          <button
+            type="button"
+            onClick={importFromFormula}
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-input border border-border bg-surface px-2 py-1.5 text-[0.6875rem] text-secondary transition-colors hover:border-accent/50 hover:text-foreground"
+            title="导入「公式」页选出的股票，可用历史数据日验证"
+          >
+            <ListPlus className="h-3 w-3" />
+            导入公式
+          </button>
           <WatchlistGroupMenu
             onSelect={importFromWatchlist}
             disabled={watchlist.isLoading || watchlistCount === 0}
