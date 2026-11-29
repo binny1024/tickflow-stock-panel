@@ -86,3 +86,11 @@ ssh as "cd /opt/tickflow/frontend && pnpm build && systemctl restart tickflow"
 
 结论：3.6G 内存可以跑完整管道，但 543MB 余量偏薄，交易日（有新 K 线 + 更多落盘合并）时建议留意；
 若想更稳，可把 `SYM_BATCH` 调小或给机器加 2G swap。
+
+## Swap 扩容（2026-11-29）
+
+原机只有 `/swapfile` 4G，管道峰值时可用内存最低 543MB，余量偏薄。已新增 2G：
+
+- `fallocate -l 2G /swapfile2 && mkswap && swapon`，`/etc/fstab` 已登记，重启自动挂载；
+- 当前 swap 总量 **6G**（4G + 2G），`vm.swappiness=10`（偏保守，尽量不用 swap，只在峰值兜底）；
+- 扩容后未重启服务，`swapon --show` 显示两个 swap 文件均 active。
