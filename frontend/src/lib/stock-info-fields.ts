@@ -69,9 +69,34 @@ export function loadInfoFields(): ColumnConfig[] {
   return mergeFields(saved, BUILTIN_INFO_FIELDS)
 }
 
-/** 保存信息条指标配置到 localStorage。 */
+/** 保存信息条指标配置：localStorage 即时生效 + 后端持久化（失败静默降级）。 */
 export function saveInfoFields(columns: ColumnConfig[]): void {
-  storage.stockInfoBarFields.set(serializeFields(columns))
+  const saveable = serializeFields(columns)
+  storage.stockInfoBarFields.set(saveable)
+  void (async () => {
+    try {
+      const { api } = await import('@/lib/api')
+      await api.updateInfoBarColumns(saveable)
+    } catch {
+      // 后端不可用时 localStorage 仍然有效
+    }
+  })()
+}
+
+/** 异步加载：优先后端（跨域名/跨设备一致），回退 localStorage，最后默认值。 */
+export async function loadInfoFieldsRemote(): Promise<ColumnConfig[]> {
+  try {
+    const { api } = await import('@/lib/api')
+    const res = await api.infoBarColumns()
+    if (res.columns && res.columns.length > 0) {
+      const merged = mergeFields(res.columns as ColumnConfig[], BUILTIN_INFO_FIELDS)
+      storage.stockInfoBarFields.set(serializeFields(merged))
+      return merged
+    }
+  } catch {
+    // 忽略，走本地
+  }
+  return loadInfoFields()
 }
 
 /** 序列化（此处无 pinned/action 列，直接用底座默认实现）。 */

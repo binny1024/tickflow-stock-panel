@@ -9,6 +9,7 @@ import { useCapabilities } from '@/lib/useSharedQueries'
 import type { ChartMarker, ChartPriceLine, ChartRange } from '@/components/EChartsCandlestick'
 import {
   loadInfoFields,
+  loadInfoFieldsRemote,
   saveInfoFields,
   buildInfoExtColumnsParam,
   type ColumnConfig,
@@ -75,6 +76,12 @@ export function StockPanel({
   const [dailyResult, setDailyResult] = useState<StockDailyKChartResult | null>(null)
   // 信息条指标配置提升到此层：同时供 StockInfoBar 渲染与 StockDailyKChart 请求 ext 数据
   const [fields, setFields] = useState<ColumnConfig[]>(loadInfoFields)
+  // 打开面板时从后端拉取共享配置（跨域名/跨设备一致），失败则沿用 localStorage
+  useEffect(() => {
+    let alive = true
+    loadInfoFieldsRemote().then(next => { if (alive) setFields(next) })
+    return () => { alive = false }
+  }, [])
   const extColumns = useMemo(() => buildInfoExtColumnsParam(fields), [fields])
 
   const handleFieldsChange = useCallback((next: ColumnConfig[]) => {

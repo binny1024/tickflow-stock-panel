@@ -1893,6 +1893,15 @@ export const api = {
       body: JSON.stringify({ columns }),
     }),
 
+  // 个股日K信息条指标配置（存 preferences.json，多域名/多设备共享）
+  infoBarColumns: () =>
+    request<{ columns: any[] | null }>('/api/settings/preferences/info-bar-columns'),
+  updateInfoBarColumns: (columns: any[]) =>
+    request<{ columns: any[] }>('/api/settings/preferences/info-bar-columns', {
+      method: 'PUT',
+      body: JSON.stringify({ columns }),
+    }),
+
   // 策略结果列表列配置
   screenerResultColumns: () =>
     request<{ columns: any[] | null }>('/api/settings/preferences/screener-result-columns'),

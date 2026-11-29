@@ -495,6 +495,7 @@ def get_preferences() -> dict:
         "index_daily_batch_size": preferences.get_index_daily_batch_size(),
         "watchlist_columns": preferences.get_watchlist_columns(),
         "screener_result_columns": preferences.get_screener_result_columns(),
+        "info_bar_columns": preferences.get_info_bar_columns(),
         "sse_refresh_pages": preferences.get_sse_refresh_pages(),
         "strategy_monitor_enabled": preferences.get_strategy_monitor_enabled(),
         "strategy_monitor_ids": preferences.get_strategy_monitor_ids(),
@@ -759,6 +760,22 @@ def get_screener_result_columns() -> dict:
     from app.services import preferences
     cols = preferences.get_screener_result_columns()
     return {"columns": cols}
+
+
+@router.get("/preferences/info-bar-columns")
+def get_info_bar_columns() -> dict:
+    """返回个股日K信息条指标配置。"""
+    from app.services import preferences
+    return {"columns": preferences.get_info_bar_columns()}
+
+
+@router.put("/preferences/info-bar-columns")
+def update_info_bar_columns(req: dict) -> dict:
+    """保存个股日K信息条指标配置（配置存 preferences.json, 多域名/多设备共用）。"""
+    from app.services import preferences
+    columns = req.get("columns", [])
+    saved = preferences.set_info_bar_columns(columns)
+    return {"columns": saved}
 
 
 @router.put("/preferences/screener-result-columns")

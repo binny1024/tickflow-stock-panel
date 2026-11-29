@@ -189,7 +189,8 @@ async def quote_stream(request: Request):
         finally:
             qs.unsubscribe(sub)
 
-    return EventSourceResponse(event_generator())
+    # ping=5s: 代理/浏览器空闲判定阈值通常在 10~15s, 5s 心跳能稳定穿透 nginx 反代
+    return EventSourceResponse(event_generator(), ping=5)
 
 
 @router.post("/refresh")

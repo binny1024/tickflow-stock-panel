@@ -980,6 +980,17 @@ def set_watchlist_columns(columns: list[dict]) -> list[dict]:
     return columns
 
 
+def get_info_bar_columns() -> list[dict] | None:
+    """返回个股日K信息条指标配置（跨域名/跨设备共享）。"""
+    return load().get("info_bar_columns")
+
+
+def set_info_bar_columns(columns: list[dict]) -> list[dict]:
+    """保存个股日K信息条指标配置。"""
+    save({"info_bar_columns": columns})
+    return columns
+
+
 def get_screener_result_columns() -> list[dict] | None:
     """返回策略结果列表列配置。"""
     return load().get("screener_result_columns")

@@ -412,37 +412,57 @@ _AUTH_WHITELIST_PREFIX = ("/api/auth/",)
 _AUTH_WHITELIST_EXACT = ("/health", "/api/health", "/openapi.json", "/docs", "/redoc")
 
 
-@app.middleware("http")
-async def auth_middleware(request: Request, call_next):
-    path = request.url.path
-    # 仅 /api/ 走认证; 静态资源(前端页面/assets)放行, 由前端处理跳转
-    if not path.startswith("/api/"):
-        return await call_next(request)
-    # 白名单放行(设密码/登录/探活本身不拦)
-    if path.startswith(_AUTH_WHITELIST_PREFIX) or path in _AUTH_WHITELIST_EXACT:
-        return await call_next(request)
+class AuthMiddleware:
+    """纯 ASGI 认证中间件。
 
-    from app.services import auth as auth_service
-    # 情况 1+2: 未设密码
-    if not auth_service.is_configured():
-        # 本机/内网 → 放行(服务器主人可访问, 并去 /login 设密码)
-        if auth_api._is_local_network(auth_api._client_ip(request)):
-            return await call_next(request)
-        # 公网 → 拒绝。不裸奔, 也不给公网设密码的机会(防抢占)
-        return JSONResponse(
-            status_code=403,
-            content={
-                "detail": "面板尚未初始化访问密码,请通过 SSH/本机浏览器访问以设置密码",
-                "code": "NOT_INITIALIZED",
-            },
-        )
+    不用 BaseHTTPMiddleware: 后者会把流式响应（SSE / 逐行流）缓冲成"等第一块
+    body 才发响应头", 导致 EventSource 迟迟收不到响应、前端误判断连, 且长连接
+    会在代理层被反复判定空闲。ASGI 中间件直接透传, 响应头随首包即时下发。
+    """
 
-    # 情况 3: 已设密码, 检查会话
-    token = request.cookies.get(auth_api.COOKIE_NAME)
-    if token and auth_service.is_valid_session(token):
-        return await call_next(request)
-    # 未登录: 401(前端跳登录页)
-    return JSONResponse(status_code=401, content={"detail": "未登录或会话已过期"})
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        path = scope.get("path", "")
+        if not path.startswith("/api/") or path.startswith(_AUTH_WHITELIST_PREFIX) or path in _AUTH_WHITELIST_EXACT:
+            return await self.app(scope, receive, send)
+
+        from app.services import auth as auth_service
+
+        # 未设密码: 本机/内网放行, 公网拒绝 (不裸奔, 也不给公网抢占的机会)
+        if not auth_service.is_configured():
+            request = Request(scope)
+            if auth_api._is_local_network(auth_api._client_ip(request)):
+                return await self.app(scope, receive, send)
+            return await JSONResponse(
+                status_code=403,
+                content={
+                    "detail": "面板尚未初始化访问密码,请通过 SSH/本机浏览器访问以设置密码",
+                    "code": "NOT_INITIALIZED",
+                },
+            )(scope, receive, send)
+
+        # 已设密码: 校验会话 cookie
+        token = ""
+        for header, value in scope.get("headers", []):
+            if header == b"cookie":
+                for part in value.decode("latin-1").split(";"):
+                    k, _, v = part.strip().partition("=")
+                    if k == auth_api.COOKIE_NAME:
+                        token = v
+                        break
+        if token and auth_service.is_valid_session(token):
+            return await self.app(scope, receive, send)
+        return await JSONResponse(
+            status_code=401, content={"detail": "未登录或会话已过期"}
+        )(scope, receive, send)
+
+
+app.add_middleware(AuthMiddleware)
 
 
 # 路由
