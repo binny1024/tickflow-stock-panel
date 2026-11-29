@@ -447,6 +447,8 @@ class _Evaluator:
                 arr = arr / TURNOVER_UNIT
             return arr
         # 通达信里以裸标识符出现的常量: 外部数据缺失时按 NaN 降级, 不炸整条公式
+        if key == "CAPITAL" and "FLOAT_SHARES" in self.cols:
+            return self.cols["FLOAT_SHARES"]
         if key in {"CAPITAL", "VOLINST", "TOTALCAPITAL", "HSTOTAL"}:
             self.warn(f"{key} 股本数据不在本平台行情里, 返回 NaN")
             return np.full(self.n, np.nan)
@@ -596,7 +598,9 @@ class _Evaluator:
                 hit = 1.0 if pattern and pattern in self.stock_name else 0.0
             return np.full(self.n, hit)
         if upper in {"CAPITAL"}:
-            self.warn("CAPITAL() 流通股本不在本平台行情里, 返回 NaN")
+            if "FLOAT_SHARES" in self.cols:
+                return self.cols["FLOAT_SHARES"]
+            self.warn("CAPITAL() 流通股本不在本次行情里, 返回 NaN")
             return np.full(self.n, np.nan)
         if upper in {"STRCAT", "CON2STR", "STRCMP", "STRLEN", "STRFIND", "TOSTRING", "VAR2STR"}:
             self.warn(f"{upper}() 是字符串函数, 本平台只画数值, 返回 NaN")
@@ -638,7 +642,16 @@ class _Evaluator:
             price = self.arg(args, 0)
             return self._winner(price)
         if upper == "FINANCE":
-            self.warn("FINANCE() 财务数据不在本平台行情里, 返回 NaN")
+            # 46 = 流通股本(股)。平台有 instruments 股本表时按标的静态值返回，
+            # 其余财务口径（如 40 财务数据）暂无，降级 NaN。
+            idx = None
+            if args and args[0].kind == "num":
+                idx = int(args[0].value)
+            elif args:
+                idx = int(self.scalar(self.arg(args, 0, np.nan)))
+            if idx == 46 and "FLOAT_SHARES" in self.cols:
+                return self.cols["FLOAT_SHARES"]
+            self.warn("FINANCE() 仅支持 46=流通股本, 其余财务口径暂缺, 返回 NaN")
             return np.full(self.n, np.nan)
         if upper in {"HYBLOCK", "GNBLOCK", "DYBLOCK", "INBLOCK", "BLOCKSETNUM"}:
             self.warn(f"{upper}() 板块函数暂不支持, 返回 NaN")

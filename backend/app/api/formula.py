@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/formula", tags=["formula"])
 
-_BAR_COLS = ["open", "high", "low", "close", "volume", "amount", "turnover_rate"]
+_BAR_COLS = ["open", "high", "low", "close", "volume", "amount", "turnover_rate", "float_shares"]
 
 
 class EvalRequest(BaseModel):
@@ -42,6 +42,39 @@ class ScreenRequest(BaseModel):
     params: dict[str, float] = {}
 
 
+def _float_shares_col(df: pl.DataFrame, atom: pl.DataFrame) -> pl.DataFrame:
+    """把流通股本挂到日线上（FINANCE(46)/CAPITAL 用）。"""
+    if atom.is_empty() or "float_shares" not in atom.columns:
+        return df
+    want = [c for c in ("symbol", "float_shares") if c in atom.columns]
+    if len(want) < 2:
+        return df
+    atom = atom.select(want).unique(subset=["symbol"])
+    df = df.drop("float_shares") if "float_shares" in df.columns else df
+    return df.join(atom, on="symbol", how="left")
+
+
+def _with_float_shares(df: pl.DataFrame, repo, symbol: str, asset_type: str) -> pl.DataFrame:
+    try:
+        if asset_type == "stock":
+            atom = repo.get_instruments()
+        else:
+            atom = repo.get_instruments_asset(asset_type)
+    except Exception:  # noqa: BLE001
+        return df
+    return _float_shares_col(df, atom)
+
+
+def _join_float_shares(df: pl.DataFrame, repo, asset_type: str) -> pl.DataFrame:
+    if "symbol" not in df.columns:
+        return df
+    try:
+        atom = repo.get_instruments() if asset_type == "stock" else repo.get_instruments_asset(asset_type)
+    except Exception:  # noqa: BLE001
+        return df
+    return _float_shares_col(df, atom)
+
+
 def _bars_from_df(df: pl.DataFrame) -> tuple[dict[str, list], list[str]]:
     cols = {}
     for c in _BAR_COLS:
@@ -64,6 +97,7 @@ def eval_formula(req: EvalRequest, request: Request):
     if df.is_empty():
         raise HTTPException(404, f"{req.symbol} 该区间没有日线数据")
     df = df.sort("date")
+    df = _with_float_shares(df, repo, req.symbol, asset_type)
     bars, dates = _bars_from_df(df)
     name = None
     try:
@@ -91,6 +125,13 @@ def screen_by_formula(req: ScreenRequest, request: Request):
     repo = request.app.state.repo
     as_of = req.as_of or repo.latest_enriched_date(req.asset_type) or date.today()
     lookback = max(40, min(req.lookback, 500))
+    # 公式参数里若声明了窗口 (M/N 等), 保证取够历史, 否则 HHV(C,M) 会被截断成短窗口
+    try:
+        win = max(int(float(v)) for k, v in (req.params or {}).items() if str(k).upper() in {"M", "N", "PZ", "WIN"}
+                  and float(v) >= 20)
+        lookback = max(lookback, min(500, win + 30))
+    except Exception:  # noqa: BLE001
+        pass
     try:
         svc = ScreenerService(repo, asset_type=req.asset_type, market=req.market)
         df = svc._load_enriched_history(as_of, lookback)
@@ -99,6 +140,7 @@ def screen_by_formula(req: ScreenRequest, request: Request):
         raise HTTPException(500, f"历史行情加载失败: {e}") from e
     if df is None or df.is_empty():
         raise HTTPException(404, "没有可用的行情快照")
+    df = _join_float_shares(df, repo, asset_type)
     if req.pool:
         df = df.filter(pl.col("symbol").is_in(req.pool))
     market = (req.market or "cn").lower()
