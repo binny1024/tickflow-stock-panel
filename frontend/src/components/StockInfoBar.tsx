@@ -9,10 +9,47 @@ import { INFO_GROUPS, type ColumnConfig } from '@/lib/stock-info-fields'
 const BULL = '#C74040'
 const BEAR = '#2D9B65'
 
+export interface FinancialSnapshot {
+  period_end?: string
+  revenue?: number
+  net_income?: number
+  debt_to_asset_ratio?: number
+  eps_basic?: number
+  bps?: number
+  roe?: number
+  gross_margin?: number
+  net_margin?: number
+  revenue_yoy?: number
+  net_income_yoy?: number
+}
+
+export interface HolderSnapshot {
+  holder_num?: number
+  avg_hold_num?: number
+  end_date?: string
+  holder_num_change_pct?: number
+}
+
+/** 涨跌停幅度：主板 10%、创业板/科创板 20%、北交所 30%，ST 5% */
+function limitRate(symbol: string, name?: string): number {
+  if (name && /ST/i.test(name)) return 5
+  if (/^(300|301)/.test(symbol)) return 20
+  if (/^688/.test(symbol)) return 20
+  if (/\.BJ$/.test(symbol)) return 30
+  return 10
+}
+
 interface Props {
   symbol: string
   name?: string
-  stockInfo?: { name?: string; total_shares?: number; float_shares?: number; ext?: Record<string, unknown> }
+  stockInfo?: {
+    name?: string
+    total_shares?: number
+    float_shares?: number
+    ext?: Record<string, unknown>
+    financial?: FinancialSnapshot
+    holders?: HolderSnapshot
+  }
   rows: KlineRow[]
   /** 信息条字段配置（由 StockPanel 提升，受控） */
   fields: ColumnConfig[]
@@ -143,6 +180,37 @@ export function StockInfoBar({
   const displayName = stockInfo?.name ?? name ?? ''
   const extData = stockInfo?.ext ?? {}
 
+  // 财务/股东快照：优先接口快照，其次 useFinancialMetrics 传入的最新一期
+  const fin = stockInfo?.financial ?? {}
+  const hold = stockInfo?.holders ?? {}
+  const fm = financialMetrics as Record<string, number | null | undefined> | undefined
+  const revenue = fin.revenue ?? fm?.revenue
+  const netIncome = fin.net_income ?? fm?.net_income
+  const debtRatio = fin.debt_to_asset_ratio ?? fm?.debt_to_asset_ratio
+  const eps = fin.eps_basic ?? fm?.eps_basic
+  const bps = fin.bps ?? fm?.bps
+  const roe = fin.roe ?? fm?.roe
+  const grossMargin = fin.gross_margin ?? fm?.gross_margin
+  const netMargin = fin.net_margin ?? fm?.net_margin
+  const revenueYoy = fin.revenue_yoy ?? fm?.revenue_yoy
+  const netIncomeYoy = fin.net_income_yoy ?? fm?.net_income_yoy
+
+  // 区间位置：以当前加载窗口内最低价/最高价为基准
+  let lowest = Number.POSITIVE_INFINITY
+  let highest = 0
+  for (const r of rows) {
+    const lo = Number(r.low)
+    const hi = Number(r.high)
+    if (Number.isFinite(lo) && lo > 0 && lo < lowest) lowest = lo
+    if (Number.isFinite(hi) && hi > highest) highest = hi
+  }
+  const reboundPct = Number.isFinite(lowest) && lowest > 0 ? (close - lowest) / lowest * 100 : null
+  const drawdownPct = highest > 0 ? (close - highest) / highest * 100 : null
+
+  // 明日涨停价：按板块规则用最新收盘价换算（四舍五入到分）
+  const rate = limitRate(symbol, displayName)
+  const limitUpPrice = Math.round(close * (1 + rate / 100) * 100) / 100
+
   // 按指标 key 计算格式化值，无数据返回 null（渲染时跳过，与原行为一致）。
   // 普通函数：依赖行情值每次 render 都变，useCallback 无收益；且必须定义在早期 return 之后。
   const computeBuiltinValue = (key: string): string | null => {
@@ -162,23 +230,24 @@ export function StockInfoBar({
       case 'high': return fmtPrice(Number(latest.high))
       case 'low':  return fmtPrice(Number(latest.low))
       // 财务指标：百分比字段存储为百分点(12.3 表示 12.3%)，直接 toFixed(2) + %
-      case 'eps':         return financialMetrics?.eps_basic != null ? fmtPrice(financialMetrics.eps_basic) : null
-      case 'bps':         return financialMetrics?.bps != null ? fmtPrice(financialMetrics.bps) : null
-      case 'roe':         return financialMetrics?.roe != null ? `${financialMetrics.roe.toFixed(2)}%` : null
-      case 'gross_margin':return financialMetrics?.gross_margin != null ? `${financialMetrics.gross_margin.toFixed(2)}%` : null
-      case 'net_margin':  return financialMetrics?.net_margin != null ? `${financialMetrics.net_margin.toFixed(2)}%` : null
-      case 'debt_ratio':  return financialMetrics?.debt_to_asset_ratio != null ? `${financialMetrics.debt_to_asset_ratio.toFixed(2)}%` : null
-      case 'revenue_yoy': return financialMetrics?.revenue_yoy != null ? `${financialMetrics.revenue_yoy.toFixed(2)}%` : null
-      case 'net_income_yoy': return financialMetrics?.net_income_yoy != null ? `${financialMetrics.net_income_yoy.toFixed(2)}%` : null
+      case 'revenue':     return revenue != null ? fmtBigNum(revenue) : null
+      case 'net_income':  return netIncome != null ? fmtBigNum(netIncome) : null
+      case 'holder_num':  return hold.holder_num != null ? fmtBigNum(hold.holder_num) + '户' : null
+      case 'avg_hold':    return hold.avg_hold_num != null ? hold.avg_hold_num.toFixed(0) : null
+      case 'limit_up_price': return `${fmtPrice(limitUpPrice)} (${rate}%)`
+      case 'rebound':     return reboundPct != null ? `${reboundPct >= 0 ? '+' : ''}${reboundPct.toFixed(2)}%` : null
+      case 'drawdown':    return drawdownPct != null ? `${drawdownPct.toFixed(2)}%` : null
+      case 'eps':         return eps != null ? fmtPrice(eps) : null
+      case 'bps':         return bps != null ? fmtPrice(bps) : null
+      case 'roe':         return roe != null ? `${roe.toFixed(2)}%` : null
+      case 'gross_margin':return grossMargin != null ? `${grossMargin.toFixed(2)}%` : null
+      case 'net_margin':  return netMargin != null ? `${netMargin.toFixed(2)}%` : null
+      case 'debt_ratio':  return debtRatio != null ? `${debtRatio.toFixed(2)}%` : null
+      case 'revenue_yoy': return revenueYoy != null ? `${revenueYoy.toFixed(2)}%` : null
+      case 'net_income_yoy': return netIncomeYoy != null ? `${netIncomeYoy.toFixed(2)}%` : null
       // PE/PB 后端无此字段，用现价现算（PE 基于最新一期 EPS，非严格 TTM）
-      case 'pe_ttm': {
-        const eps = financialMetrics?.eps_basic
-        return eps && eps !== 0 ? fmtPrice(close / eps) : null
-      }
-      case 'pb': {
-        const bps = financialMetrics?.bps
-        return bps && bps !== 0 ? fmtPrice(close / bps) : null
-      }
+      case 'pe_ttm': return eps && eps !== 0 ? fmtPrice(close / eps) : null
+      case 'pb': return bps && bps !== 0 ? fmtPrice(close / bps) : null
       default: return null
     }
   }

@@ -31,6 +31,10 @@ export const BUILTIN_INFO_FIELDS: ColumnConfig[] = [
   { id: 'builtin:open', source: { type: 'builtin', key: 'open' }, label: '开盘', visible: false, align: 'left' },
   { id: 'builtin:high', source: { type: 'builtin', key: 'high' }, label: '最高', visible: false, align: 'left' },
   { id: 'builtin:low', source: { type: 'builtin', key: 'low' }, label: '最低', visible: false, align: 'left' },
+  // 位置与涨停
+  { id: 'builtin:limit_up_price', source: { type: 'builtin', key: 'limit_up_price' }, label: '涨停价', visible: true, align: 'left' },
+  { id: 'builtin:rebound', source: { type: 'builtin', key: 'rebound' }, label: '低点反弹', visible: true, align: 'left' },
+  { id: 'builtin:drawdown', source: { type: 'builtin', key: 'drawdown' }, label: '高点回撤', visible: true, align: 'left' },
   // 财务（数据来自 financials metrics 接口，默认隐藏；pe_ttm/pb 用 close 现算）
   { id: 'builtin:eps', source: { type: 'builtin', key: 'eps' }, label: 'EPS', visible: false, align: 'left' },
   { id: 'builtin:bps', source: { type: 'builtin', key: 'bps' }, label: 'BPS', visible: false, align: 'left' },
@@ -42,13 +46,18 @@ export const BUILTIN_INFO_FIELDS: ColumnConfig[] = [
   { id: 'builtin:debt_ratio', source: { type: 'builtin', key: 'debt_ratio' }, label: '负债率', visible: false, align: 'left' },
   { id: 'builtin:revenue_yoy', source: { type: 'builtin', key: 'revenue_yoy' }, label: '营收增速', visible: false, align: 'left' },
   { id: 'builtin:net_income_yoy', source: { type: 'builtin', key: 'net_income_yoy' }, label: '净利增速', visible: false, align: 'left' },
+  { id: 'builtin:revenue', source: { type: 'builtin', key: 'revenue' }, label: '营收', visible: true, align: 'left' },
+  { id: 'builtin:net_income', source: { type: 'builtin', key: 'net_income' }, label: '净利润', visible: true, align: 'left' },
+  { id: 'builtin:holder_num', source: { type: 'builtin', key: 'holder_num' }, label: '股东数', visible: true, align: 'left' },
+  { id: 'builtin:avg_hold', source: { type: 'builtin', key: 'avg_hold' }, label: '人均持股', visible: true, align: 'left' },
 ]
 
 export const INFO_GROUPS: ColumnGroup[] = [
   { id: 'scale', label: '规模', icon: '🏦', keys: ['market_cap', 'float_market_cap'] },
   { id: 'volume', label: '成交', icon: '📊', keys: ['turnover', 'volume', 'amplitude'] },
-  { id: 'quote', label: '行情', icon: '📈', keys: ['open', 'high', 'low'] },
-  { id: 'finance', label: '财务', icon: '📋', keys: ['eps', 'bps', 'roe', 'pe_ttm', 'pb', 'gross_margin', 'net_margin', 'debt_ratio', 'revenue_yoy', 'net_income_yoy'] },
+  { id: 'quote', label: '行情', icon: '📈', keys: ['open', 'high', 'low', 'limit_up_price', 'rebound', 'drawdown'] },
+  { id: 'finance', label: '财务', icon: '📋', keys: ['revenue', 'net_income', 'eps', 'bps', 'roe', 'pe_ttm', 'pb', 'gross_margin', 'net_margin', 'debt_ratio', 'revenue_yoy', 'net_income_yoy'] },
+  { id: 'holder', label: '筹码', icon: '👥', keys: ['holder_num', 'avg_hold'] },
 ]
 
 // ===== localStorage 持久化 =====

@@ -190,11 +190,22 @@ def _get_stock_info(repo, symbol: str) -> dict:
         hit = df.filter(pl.col("symbol") == symbol).head(1)
         if hit.is_empty():
             return {}
-        return {
+        info = {
             "name": hit["name"][0],
             "total_shares": hit["total_shares"][0],
             "float_shares": hit["float_shares"][0],
         }
+        # 主图信息条需要的财务/股东快照: 都有本地缓存, 缺失时返回空 dict
+        try:
+            from app.services.stock_profile import get_profile
+
+            profile = get_profile(repo.store.data_dir, symbol)
+            info["financial"] = profile.get("financial") or {}
+            info["holders"] = profile.get("holders") or {}
+        except Exception:  # noqa: BLE001
+            info["financial"] = {}
+            info["holders"] = {}
+        return info
     except Exception:  # noqa: BLE001
         return {}
 
