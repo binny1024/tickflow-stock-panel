@@ -870,7 +870,7 @@ function StockPoolPicker({ value, onChange, assetType = 'stock' }: { value: stri
             title="导入「公式」页选出的股票，可用历史数据日验证"
           >
             <ListPlus className="h-3 w-3" />
-            导入公式
+            导入选股结果
           </button>
           <WatchlistGroupMenu
             onSelect={importFromWatchlist}

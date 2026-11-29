@@ -331,7 +331,7 @@ export function FormulaScreenerDialog({
                         symbols, names, as_of: res.as_of, at: Date.now(),
                       }))
                     } catch { /* 忽略配额异常 */ }
-                    toast(`已写入回测股票池 ${symbols.length} 只（数据日 ${res.as_of}），去「回测」页点「导入公式」`, 'success')
+                    toast(`已写入回测候选 ${symbols.length} 只（数据日 ${res.as_of}），去「回测」页点「导入选股结果」`, 'success')
                   }}
                   className="inline-flex items-center gap-1 h-6 px-2 rounded-btn text-[0.6875rem] text-accent border border-accent/40 bg-accent/10 hover:bg-accent/20 transition-colors cursor-pointer"
                   title="把命中结果写入回测页的股票池"
