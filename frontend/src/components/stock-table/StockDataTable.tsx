@@ -40,6 +40,8 @@ export interface StockDataTableProps {
   renderHeaderContent?: (col: ColumnConfig) => ReactNode | undefined
   /** 外层容器 className */
   className?: string
+  /** 表格本体字号/类名（自选页等需要更大字号的场景覆盖） */
+  tableClassName?: string
 }
 
 function alignThClass(align: ColumnConfig['align']): string {
@@ -62,6 +64,7 @@ export function StockDataTable({
   extraHeader,
   renderHeaderContent,
   className = 'rounded-card border border-border overflow-x-auto',
+  tableClassName = 'w-full text-sm',
 }: StockDataTableProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const visibleColumns = columns.filter(c => c.visible)
@@ -117,7 +120,7 @@ export function StockDataTable({
 
   return (
     <div ref={containerRef} className={className}>
-      <table className="w-full text-sm" style={{ minWidth: computedMinWidth }}>
+      <table className={tableClassName} style={{ minWidth: computedMinWidth }}>
         <thead className={theadClass}>
           <tr className="text-left text-secondary">
             {visibleColumns.map(col => {

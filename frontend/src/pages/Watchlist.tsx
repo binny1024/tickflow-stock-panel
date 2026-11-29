@@ -553,11 +553,11 @@ const StockCard = React.memo(function StockCard({
       <div className="pl-4 pr-2.5 pt-2.5 pb-0">
         {/* 第一行: 代码 + 名称 + 板块标识 */}
         <div className="flex items-center gap-1.5 min-w-0 mb-2 pr-8">
-          <span className="shrink-0 font-mono text-foreground text-xs tracking-wide">
+          <span className="shrink-0 font-mono text-foreground text-sm tracking-wide">
             {r.symbol}
           </span>
           {name && (
-            <span className="text-xs text-secondary truncate">{name}</span>
+            <span className="text-sm text-secondary truncate">{name}</span>
           )}
           {board && (
             <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-[9px] font-bold leading-none ${board.color}`}>
@@ -578,14 +578,14 @@ const StockCard = React.memo(function StockCard({
             {fmtPrice(price)}
           </span>
           {pct != null && (
-            <span className={`shrink-0 inline-flex items-center px-1.5 py-[2px] rounded text-[11px] tabular-nums ${pctBg}`}>
+            <span className={`shrink-0 inline-flex items-center px-1.5 py-[2px] rounded text-xs tabular-nums ${pctBg}`}>
               {fmtPct(pct)}
             </span>
           )}
         </div>
 
         {/* 第三行: 指标 */}
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-muted leading-relaxed">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted leading-relaxed">
           <span title="换手率">换手<span className={`font-mono ml-0.5 ${turnoverColor(r.turnover_rate)}`}>{r.turnover_rate != null ? `${r.turnover_rate.toFixed(2)}%` : '—'}</span></span>
           <span title="量比">量比<span className="font-mono ml-0.5">{fmtPrice(r.vol_ratio_5d)}</span></span>
           <span title="RSI14">RSI<span className="font-mono ml-0.5">{r.rsi_14 != null ? r.rsi_14.toFixed(1) : '—'}</span></span>
@@ -1660,11 +1660,11 @@ export function Watchlist() {
                           onClick={() => { setPreviewSymbol(r.symbol); setPreviewName(name ?? '') }}
                           className="flex items-center gap-1 text-left min-w-0"
                         >
-                          <span className="font-mono text-foreground text-xs group-hover:text-accent transition-colors duration-150">
+                          <span className="font-mono text-foreground text-sm group-hover:text-accent transition-colors duration-150">
                             {r.symbol}
                           </span>
                           {name && (
-                            <span className="text-xs text-secondary truncate group-hover:text-foreground transition-colors duration-150">
+                            <span className="text-sm text-secondary truncate group-hover:text-foreground transition-colors duration-150">
                               {name}
                             </span>
                           )}
@@ -1758,12 +1758,12 @@ export function Watchlist() {
                       {signals.length > 0 && (
                         <div className="flex flex-wrap gap-0.5">
                           {signals.slice(0, 3).map((s) => (
-                            <span key={s.label} className={`inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight ${signalCls(s.type)}`}>
+                            <span key={s.label} className={`inline-block px-1.5 py-px rounded text-[11px] font-medium leading-tight ${signalCls(s.type)}`}>
                               {s.label}
                             </span>
                           ))}
                           {signals.length > 3 && (
-                            <span className="text-[10px] text-muted">+{signals.length - 3}</span>
+                            <span className="text-[11px] text-muted">+{signals.length - 3}</span>
                           )}
                         </div>
                       )}
@@ -1813,6 +1813,7 @@ export function Watchlist() {
                 return renderBuiltinDataCell(r, col)
               }}
               className="rounded-card overflow-x-auto"
+              tableClassName="w-full text-[15px]"
             />
           ) : !virtualizeCards ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
