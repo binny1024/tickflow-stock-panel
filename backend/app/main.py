@@ -21,6 +21,7 @@ from app.api import (
     backtest,
     data,
     ext_data,
+    eastmoney,
     financials,
     indices,
     indices_market,
@@ -483,6 +484,7 @@ app.include_router(analysis.router)
 app.include_router(pipeline.router)
 app.include_router(data.router)
 app.include_router(ext_data.router)
+app.include_router(eastmoney.router)
 app.include_router(financials.router)
 app.include_router(margin.router)
 app.include_router(stock_analysis.router)

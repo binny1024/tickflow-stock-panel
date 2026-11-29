@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, RefreshCw, Clock, LineChart, Star, RadioTower, Maximize2, Minimize2, Activity, MoveDiagonal2 } from 'lucide-react'
+import { X, RefreshCw, Clock, LineChart, Star, RadioTower, Maximize2, Minimize2, Activity, MoveDiagonal2, BookmarkPlus } from 'lucide-react'
 import { api } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { cn } from '@/lib/cn'
@@ -101,6 +101,12 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
   const [showMonitorEditor, setShowMonitorEditor] = useState(false)
   const [priceAlertDraft, setPriceAlertDraft] = useState<PriceAlertDraft | null>(null)
   const [maximized, setMaximized] = useState(false)
+  // 加东财: Cookie 只缓存在 localStorage, 每次请求随体传给后端, 不落库
+  const [emCookie, setEmCookie] = useState(() => storage.eastmoneyCookie.get(''))
+  const [emOpen, setEmOpen] = useState(false)
+  const [emDraft, setEmDraft] = useState('')
+  const [emBusy, setEmBusy] = useState(false)
+  const [emToast, setEmToast] = useState<{ ok: boolean; text: string } | null>(null)
   // 弹窗尺寸: 默认屏幕宽 90% / 高 96%, 可在右上角「尺寸」里自定义
   const DEFAULT_DIALOG_SIZE = { w: 90, h: 96 }
   const [dialogSize, setDialogSize] = useState(() => {
@@ -119,6 +125,28 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
     setDialogSize(next)
     storage.stockPreviewDialogSize.set(next)
   }
+  useEffect(() => {
+    if (!emToast) return
+    const timer = setTimeout(() => setEmToast(null), 3200)
+    return () => clearTimeout(timer)
+  }, [emToast])
+
+  const addToEastmoney = async (cookie: string) => {
+    if (!symbol) return
+    setEmBusy(true)
+    try {
+      const res = await api.eastmoneyAddFavorite(symbol, cookie)
+      storage.eastmoneyCookie.set(cookie)
+      setEmCookie(cookie)
+      setEmToast({ ok: res.ok, text: res.message || (res.ok ? '已加入东财自选' : '添加失败') })
+      if (res.ok) setEmOpen(false)
+    } catch (err: any) {
+      setEmToast({ ok: false, text: err?.message ?? '请求东财失败' })
+    } finally {
+      setEmBusy(false)
+    }
+  }
+
   // 日K 高度跟随视口: 弹窗 96vh 减去顶部信息条/页签/内边距后几乎占满剩余空间
   const [viewportH, setViewportH] = useState(() => (typeof window === 'undefined' ? 900 : window.innerHeight))
   useEffect(() => {
@@ -262,6 +290,47 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
               maxHeight: 'none',
             }}
           >
+            {emToast && (
+              <div className={`absolute left-1/2 top-14 z-50 -translate-x-1/2 rounded-md px-3 py-1.5 text-xs shadow-lg ${
+                emToast.ok ? 'bg-[#0B7A47] text-white' : 'bg-[#B91C1C] text-white'
+              }`}>
+                {emToast.text}
+              </div>
+            )}
+
+            {/* 加东财 Cookie 输入 (首次/更新) */}
+            {emOpen && (
+              <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/50 p-4" onClick={() => setEmOpen(false)}>
+                <div className="w-[560px] max-w-[92%] rounded-lg border border-border bg-[#141922] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground">东财 Cookie</span>
+                    <span className="text-[0.625rem] text-muted">只缓存在当前浏览器，不会写进数据库</span>
+                    <button className="ml-auto text-xs text-muted hover:text-foreground" onClick={() => setEmOpen(false)}>✕</button>
+                  </div>
+                  <div className="mb-2 rounded bg-elevated/60 px-2 py-1.5 text-[0.625rem] leading-relaxed text-muted">
+                    浏览器登录东财后按 F12 → Network，找任意 myfavor.eastmoney.com 请求，复制请求头里 Cookie 的整段值粘到下面。
+                  </div>
+                  <textarea
+                    value={emDraft}
+                    onChange={e => setEmDraft(e.target.value)}
+                    rows={5}
+                    placeholder="Cookie: ..."
+                    className="mb-2 w-full resize-y rounded border border-border bg-[#0C1015] px-2 py-1.5 font-mono text-[0.6875rem] text-foreground outline-none focus:border-accent"
+                  />
+                  <div className="flex items-center gap-2">
+                    <span className="text-[0.625rem] text-muted">{symbol} · 添加到东财自选</span>
+                    <button
+                      onClick={() => { const v = emDraft.trim(); if (!v) return; storage.eastmoneyCookie.set(v); setEmCookie(v); void addToEastmoney(v) }}
+                      disabled={emBusy || !emDraft.trim()}
+                      className="ml-auto rounded bg-accent px-3 py-1 text-xs text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                    >
+                      {emBusy ? '提交中…' : '保存并添加'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* 顶栏 */}
             <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 shrink-0">
               <div className="flex min-w-0 items-center gap-2">
@@ -389,6 +458,29 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     <Star className="h-4 w-4" />
                   </WatchlistAddMenu>
                 )}
+                {/* 加东财 (用浏览器缓存的 Cookie) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!emCookie) { setEmDraft(''); setEmOpen(true); return }
+                    void addToEastmoney(emCookie)
+                  }}
+                  disabled={emBusy}
+                  className="inline-flex items-center gap-1 rounded-btn px-1.5 py-1 text-[0.6875rem] text-secondary transition-colors cursor-pointer hover:bg-elevated hover:text-foreground disabled:opacity-50"
+                  title={emCookie ? '加入东方财富自选' : '首次使用需粘贴东财 Cookie（只存在浏览器本地）'}
+                >
+                  <BookmarkPlus className="h-3.5 w-3.5" />
+                  加东财
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setEmDraft(emCookie); setEmOpen(true) }}
+                  className="rounded-btn px-1 py-1 text-[0.5625rem] text-muted transition-colors hover:text-foreground"
+                  title="更新东财 Cookie"
+                >
+                  Cookie
+                </button>
+
                 {/* 加监控 */}
                 <button
                   onClick={() => setShowMonitorEditor(true)}

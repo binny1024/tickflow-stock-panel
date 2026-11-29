@@ -2201,6 +2201,13 @@ export const api = {
     }),
 
   watchlistList: () => request<{ symbols: WatchlistEntry[] }>('/api/watchlist'),
+  /** 用浏览器本地缓存的东财 Cookie 把个股加进东财自选 (Cookie 不落库) */
+  eastmoneyAddFavorite: (symbol: string, cookie: string) =>
+    request<{ ok: boolean; state: number | null; message: string }>('/api/eastmoney/favorite/add', {
+      method: 'POST',
+      body: JSON.stringify({ symbol, cookie }),
+    }),
+
   watchlistAdd: (symbol: string, note = '', groupId?: string | null) =>
     request<{ symbols: WatchlistEntry[] }>('/api/watchlist', {
       method: 'POST',
