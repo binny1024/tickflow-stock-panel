@@ -233,7 +233,7 @@ export function StockInfoBar({
       case 'revenue':     return revenue != null ? fmtBigNum(revenue) : null
       case 'net_income':  return netIncome != null ? fmtBigNum(netIncome) : null
       case 'holder_num':  return hold.holder_num != null ? fmtBigNum(hold.holder_num) + '户' : null
-      case 'avg_hold':    return hold.avg_hold_num != null ? hold.avg_hold_num.toFixed(0) : null
+      case 'avg_hold':    return hold.avg_hold_num != null ? `${fmtBigNum(hold.avg_hold_num)}股` : null
       case 'limit_up_price': return `${fmtPrice(limitUpPrice)} (${rate}%)`
       case 'rebound':     return reboundPct != null ? `${reboundPct >= 0 ? '+' : ''}${reboundPct.toFixed(2)}%` : null
       case 'drawdown':    return drawdownPct != null ? `${drawdownPct.toFixed(2)}%` : null
@@ -251,6 +251,11 @@ export function StockInfoBar({
       default: return null
     }
   }
+
+  const keyToGroup = new Map<string, number>()
+  INFO_GROUPS.forEach((g, gi) => g.keys.forEach(k => keyToGroup.set(k, gi)))
+  const groupOf = (f: ColumnConfig): number =>
+    f.source.type === 'builtin' ? (keyToGroup.get(f.source.key) ?? 99) : 99
 
   const visibleFields = fields.filter(f => f.visible)
   // 按是否单独显示分组：普通列共一行，standalone 列各占一行
@@ -275,11 +280,15 @@ export function StockInfoBar({
       )
     }
     // builtin
-    const value = computeBuiltinValue(f.source.type === 'builtin' ? f.source.key : '')
+    const key = f.source.type === 'builtin' ? f.source.key : ''
+    const value = computeBuiltinValue(key)
     if (value == null) return null
+    // 涨跌方向染色：反弹/回撤按正负，用 A 股红涨绿跌
+    const signed = key === 'rebound' || key === 'drawdown'
+    const tone = signed ? (String(value).startsWith('-') ? '#2EBD85' : '#F6465D') : undefined
     return (
-      <span key={f.id}>
-        {f.label} <span className="text-secondary">{value}</span>
+      <span key={f.id} className="whitespace-nowrap">
+        {f.label} <span className="text-secondary" style={tone ? { color: tone } : undefined}>{value}</span>
       </span>
     )
   }
@@ -344,7 +353,18 @@ export function StockInfoBar({
       {/* Row 2: 普通指标（builtin + ext，共一行 flex-wrap） */}
       {inlineFields.length > 0 && (
         <div className="flex items-center gap-x-4 gap-y-1 text-[11px] flex-wrap text-muted">
-          {inlineFields.map(renderField)}
+          {inlineFields.map((f, i) => {
+            const prev = inlineFields[i - 1]
+            const changed = prev && groupOf(prev) !== groupOf(f)
+            const node = renderField(f)
+            if (node == null) return null
+            return changed ? (
+              <span key={`sep-${f.id}`} className="flex items-center gap-x-4">
+                <span aria-hidden className="h-3 w-px bg-border/70" />
+                {node}
+              </span>
+            ) : node
+          })}
         </div>
       )}
 
