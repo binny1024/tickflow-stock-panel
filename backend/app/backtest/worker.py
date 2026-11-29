@@ -5,6 +5,7 @@ import json
 import multiprocessing as mp
 import os
 import queue
+import sys
 import threading
 import time
 import traceback
@@ -254,6 +255,38 @@ def _worker_entry(task: dict[str, Any], event_queue, cancel_event) -> None:
         if store is not None:
             with suppress(Exception):
                 store.db.close()
+        _flush_and_hard_exit(event_queue)
+
+
+def _flush_and_hard_exit(event_queue: Any) -> None:
+    """把结果刷出队列后强制退出, 不陪解释器等后台线程收尾。
+
+    worker 里会顺手起一些常驻线程(行情缓存预热、DB 连接池、RSS 采样等),
+    任务跑完后它们不结束, 解释器正常退出就会卡住, 父进程等到 10s 就报
+    「backtest worker returned but did not exit within 10 seconds」。
+    结果已经 put 进 queue, join_thread 保证字节刷到管道, 之后 os._exit 是安全的。
+    """
+    # 进程内直接调用(单元测试/调试)时不能杀宿主进程
+    if mp.current_process().name == "MainProcess":
+        return
+    leftovers = [
+        t.name for t in threading.enumerate()
+        if t is not threading.current_thread() and not t.daemon
+    ]
+    if leftovers:
+        print(f"[backtest worker] lingering non-daemon threads on exit: {leftovers}",
+              file=sys.stderr, flush=True)
+    def _flush() -> None:
+        with suppress(Exception):
+            event_queue.close()
+            event_queue.join_thread()
+
+    # 刷队列放到守护线程里等 2s, 不能无限等: feeder 线程往管道写时
+    # 父进程收完 result 就不再读, 管道满了 join_thread 会永久阻塞。
+    flusher = threading.Thread(target=_flush, name="worker-queue-flush", daemon=True)
+    flusher.start()
+    flusher.join(timeout=2.0)
+    os._exit(0)
 
 
 def run_worker_task(
