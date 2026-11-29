@@ -2003,7 +2003,8 @@ export function EChartsCandlestick({
           <div style={{
             position: 'absolute',
             right: 12,
-            top: 4,
+            // 贴在主图底部、副图上方: 筹码峰下方, 五行指标区块的上面
+            bottom: subTotalH + 6,
             width: 'calc(17% - 18px)',
             boxSizing: 'border-box',
             padding: '5px 7px',
