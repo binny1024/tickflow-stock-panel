@@ -19,6 +19,13 @@ from app.tickflow.repository import KlineRepository
 
 logger = logging.getLogger(__name__)
 
+# ── 股东户数快照 (扩展数据 valuation_cn/snapshot.parquet) ─────────────
+# 股东户数按季披露, 全市场快照由扩展数据同步任务落盘; 以 (路径, mtime) 签名缓存,
+# 文件被重写时自动失效。筛选口径: holder_min/holder_max 单位「户」,
+# holder_chg_min/holder_chg_max 单位「%」(环比)。
+_HOLDER_COLS = ["holder_num", "holder_chg_pct", "holder_end_date"]
+_holder_snapshot_cache: dict[str, tuple[float, Any, list[str]]] = {}
+
 # ── 进程级历史数据缓存 (避免 run_all 每次重新扫描 parquet + 计算指标) ──
 _history_cache: dict[tuple[str, date, int], tuple[float, pl.DataFrame]] = {}
 _HISTORY_CACHE_TTL = 120.0  # 秒
@@ -62,6 +69,58 @@ class ScreenerService:
             return df
         return df.filter(pl.col("symbol").str.slice(-3).is_in(list(ScreenerService._CN_SUFFIXES)))
 
+    @staticmethod
+    def _load_holder_snapshot(data_dir) -> tuple[Any, list[str]]:
+        """加载最新一期全市场股东户数快照。返回 (DataFrame, 可用列名)。
+
+        位置: <data_dir>/ext_data/<任意配置>/snapshot.parquet, 取第一个含 holder_num 的。
+        时序扩展表（按日期分区）只取最新分区, 避免同一 symbol 被放大。
+        """
+        import polars as pl
+
+        cache = _holder_snapshot_cache.get(str(data_dir))
+        path = None
+        for cand in sorted((data_dir / "ext_data").glob("*/snapshot.parquet")):
+            try:
+                cols = pl.scan_parquet(cand).collect_schema().names()
+            except Exception:  # noqa: BLE001
+                continue
+            if "holder_num" in cols:
+                path = cand
+                break
+        if path is None:
+            return None, []
+        mtime = path.stat().st_mtime
+        if cache is not None and cache[0] == mtime:
+            return cache[1], cache[2]
+        try:
+            df = pl.read_parquet(path)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("holder snapshot read failed: %s", e)
+            return None, []
+        avail = [c for c in ["holder_num", "holder_chg_pct", "holder_end_date"] if c in df.columns]
+        if "symbol" not in df.columns or "holder_num" not in avail:
+            return None, []
+        df = df.select(["symbol", *avail]).unique(subset=["symbol"], keep="last")
+        _holder_snapshot_cache[str(data_dir)] = (mtime, df, avail)
+        return df, avail
+
+    def _with_holder(self, df: pl.DataFrame) -> pl.DataFrame:
+        """把股东户数字段左连到全市场截面, 供基础参数/自定义 SQL 条件使用。
+
+        注意: 快照是「当前最新一期」, 历史 as_of 日期也会拿到同一份数值 (非历史口径),
+        只适合当日选股; 回测矩阵不经过这里, 因此不影响回测结果。
+        """
+        if df.is_empty() or "symbol" not in df.columns:
+            return df
+        snap, avail = self._load_holder_snapshot(self.repo.store.data_dir)
+        if snap is None:
+            return df
+        cols = [c for c in avail if c not in df.columns]
+        if not cols:
+            return df
+        return df.join(snap.select(["symbol", *cols]), on="symbol", how="left")
+
     def _load_enriched_for_date(self, target_date: date) -> pl.DataFrame:
         """从 enriched parquet 读取指定日期的基础数据并即时计算完整指标+信号。
 
@@ -81,7 +140,7 @@ class ScreenerService:
                 inst_cols = [c for c in ["symbol", "name", "total_shares", "float_shares"] if c in df_i.columns]
                 if "name" not in df.columns:
                     df = df.join(df_i.select(inst_cols), on="symbol", how="left")
-            return self._cn_only(df)
+            return self._with_holder(self._cn_only(df))
 
         # 尝试从 repo 级预计算历史缓存中提取目标日期 (仅 stock: 该缓存为股票专用)
         if self.asset_type == "stock":
@@ -96,7 +155,7 @@ class ScreenerService:
                         inst_cols = [c for c in ["symbol", "name", "total_shares", "float_shares"] if c in df_i.columns]
                         if "name" not in df.columns:
                             df = df.join(df_i.select(inst_cols), on="symbol", how="left")
-                    return df
+                    return self._with_holder(df)
 
         # 历史日期: 从 parquet 读取 14 列, 即时计算指标 (慢路径)
         enriched_dir = self.repo.store.data_dir / self._enriched_dirname
@@ -117,7 +176,7 @@ class ScreenerService:
 
         # 即时计算指标: 需要加载历史窗口作 warmup
         df_full = self._compute_enriched_full(df, target_date)
-        return self._cn_only(df_full)
+        return self._with_holder(self._cn_only(df_full))
 
     def _load_enriched_for_date_market(self, target_date: date) -> pl.DataFrame:
         """港美股版本的 _load_enriched_for_date：走市场独立目录。"""

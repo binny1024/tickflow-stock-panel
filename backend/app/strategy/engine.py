@@ -44,6 +44,10 @@ DEFAULT_BASIC_FILTER: dict = {
     "turnover_min": None,
     "turnover_max": None,
     "exclude_st": True,
+    "holder_min": None,
+    "holder_max": None,
+    "holder_chg_min": None,
+    "holder_chg_max": None,
     "exclude_new_days": 30,
     "boards": ["沪主板", "深主板", "创业板", "科创板", "北交所"],
 }
@@ -1431,6 +1435,15 @@ class StrategyEngine:
             exprs.append(pl.col("turnover_rate") >= bf["turnover_min"])
         if bf.get("turnover_max") is not None and "turnover_rate" in df.columns:
             exprs.append(pl.col("turnover_rate") <= bf["turnover_max"])
+        # 股东户数 / 户数环比 — 数据来自扩展快照, 缺列时自动跳过 (港美股/ETF 无此字段)
+        if bf.get("holder_min") is not None and "holder_num" in df.columns:
+            exprs.append(pl.col("holder_num") >= bf["holder_min"])
+        if bf.get("holder_max") is not None and "holder_num" in df.columns:
+            exprs.append(pl.col("holder_num") <= bf["holder_max"])
+        if bf.get("holder_chg_min") is not None and "holder_chg_pct" in df.columns:
+            exprs.append(pl.col("holder_chg_pct") >= bf["holder_chg_min"])
+        if bf.get("holder_chg_max") is not None and "holder_chg_pct" in df.columns:
+            exprs.append(pl.col("holder_chg_pct") <= bf["holder_chg_max"])
         if bf.get("exclude_st") and "name" in df.columns:
             # ST 是 A 股制度概念: 港美股无 ST, 且 "ST" 子串会误伤名字含该字母的
             # 正常公司 (HYPEBEAST/STERLING GP 等)。仅对 A 股符号施加过滤。
