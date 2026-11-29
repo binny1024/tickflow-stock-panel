@@ -108,8 +108,8 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // 主图让位给信息条: 约占视口 30%, 信息条（基本面）更突出, 余下给成交量/MACD/RSI/KDJ 副图
-  const dailyChartHeight = Math.max(240, Math.round(viewportH * 0.30))
+  // 主图高度约占视口 27%: 筹码/规模并成一行后信息条更紧凑, 主图不再压得太高
+  const dailyChartHeight = Math.max(230, Math.round(viewportH * 0.27))
   const qc = useQueryClient()
   // 遮罩点击不关闭：弹窗内操作很多，误点外面会丢状态，只保留右上角关闭按钮
 
@@ -235,7 +235,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
               'relative rounded-card border border-border bg-base shadow-2xl overflow-hidden flex flex-col transition-all duration-200 ease-smooth',
-              maximized ? 'w-screen h-screen max-w-none max-h-none' : 'w-[94vw] max-w-[1560px] max-h-[96vh]',
+              maximized ? 'w-screen h-screen max-w-none max-h-none' : 'w-[96vw] max-w-[1680px] max-h-[96vh]',
             )}
           >
             {/* 顶栏 */}

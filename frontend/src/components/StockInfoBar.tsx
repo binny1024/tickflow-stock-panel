@@ -288,6 +288,15 @@ export function StockInfoBar({
     return buckets.sort((a, b) => a.gi - b.gi)
   })()
 
+  // 「筹码」并进「规模」行：两组字段都不长, 合成一行少占一栏高度
+  const mergedRows = (() => {
+    const scale = groupedRows.find(r => r.gi === 0)
+    const holder = groupedRows.find(r => r.gi === 4)
+    if (!scale || !holder) return groupedRows
+    const merged = { gi: 0, label: '筹码/规模', fields: [...holder.fields, ...scale.fields] }
+    return groupedRows.map(r => (r === scale ? merged : r)).filter(r => r !== holder)
+  })()
+
   // 渲染单个字段（builtin / ext 通用）
   const renderField = (f: ColumnConfig): ReactNode => {
     if (f.source.type === 'ext') {
@@ -382,7 +391,7 @@ export function StockInfoBar({
       </div>
 
       {/* 指标分组分行：每组一行，组名做左侧标签，方便扫读 */}
-      {groupedRows.map(row => (
+      {mergedRows.map(row => (
         <div key={row.gi} className="flex items-start gap-2 rounded-md bg-elevated/30 px-1.5 py-1">
           <span className="mt-px shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[0.625rem] leading-tight text-secondary">
             {row.label}

@@ -191,7 +191,7 @@ const COLOR = {
   ma5: '#FF3B30',
   ma21: '#E879F9',
   high: '#FF8A65',
-  low: '#34D399',
+  low: '#0B7A47',   // 深绿: 亮色下这条前低线要看得清
   mid: '#E5E7EB',
 }
 
@@ -344,7 +344,7 @@ export function tdxMainMarkers(bars: OverlayBar[], config?: Partial<TdxMainConfi
       const v = volume[i]
       // 同一个放量区间只标一次：距上一个 S 不足 10 根时不再重复标
       if (v > 0 && hv / v < sellRatio && i - lastSIdx > 10) {
-        markers.push({ date: bars[i].date, kind: 'sell', label: 'S', color: '#12B76A', above: true })
+        markers.push({ date: bars[i].date, kind: 'sell', label: 'S', color: '#0B7A47', above: true })
         lastSIdx = i
       }
     }
