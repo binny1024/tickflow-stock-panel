@@ -739,6 +739,7 @@ export function FormulaManager() {
         asOf={''}
         assetType={'stock'}
         initialText={screenFor?.text ?? ''}
+        initialName={screenFor?.name ?? ''}
         onPick={(symbol, name) => {
           void navigator.clipboard?.writeText(symbol).catch(() => {})
           toast(`已复制 ${symbol}${name ? ' ' + name : ''}`, 'success')

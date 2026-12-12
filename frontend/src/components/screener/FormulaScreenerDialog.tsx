@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { X, Play } from 'lucide-react'
-import { api } from '@/lib/api'
+import { useQueryClient } from '@tanstack/react-query'
+import { X, Play, Star } from 'lucide-react'
+import { api, type WatchlistGroupColor } from '@/lib/api'
+import { QK } from '@/lib/queryKeys'
 import { toast } from '@/components/Toast'
 import {
   extractParamSpec, parseParams, listFormulas, listRecent, paramsToSpec,
@@ -31,6 +33,7 @@ export function FormulaScreenerDialog({
   assetType,
   onPick,
   initialText,
+  initialName,
 }: {
   open: boolean
   onClose: () => void
@@ -40,6 +43,8 @@ export function FormulaScreenerDialog({
   onPick: (symbol: string, name?: string) => void
   /** 从公式库带入的公式正文（打开时预填） */
   initialText?: string
+  /** 公式名: 「加入自选」时作为自选分组名 */
+  initialName?: string
 }) {
   const [text, setText] = useState('')
   const [params, setParams] = useState('')
@@ -55,6 +60,9 @@ export function FormulaScreenerDialog({
   const [err, setErr] = useState<string | null>(null)
   // 数据日: 留空=最新交易日; 填历史日期=按该日截面选股(历史上那天命中的票)
   const [asOfStr, setAsOfStr] = useState('')
+  // 「加入自选」进行中: 批量写自选 + 可能新建分组, 需要串行
+  const [addingWatch, setAddingWatch] = useState(false)
+  const qc = useQueryClient()
 
   // 从公式库带入正文: 每次打开都按 initialText 覆盖, 手动改过 spec 的则保留现有参数表
   useEffect(() => {
@@ -95,6 +103,42 @@ export function FormulaScreenerDialog({
     } finally {
       clearInterval(timer)
       setRunning(false)
+    }
+  }
+
+  // 分组名: 公式名优先(公式页带入), 其次「保存为…」里填的名字, 都没有则按数据日兜底
+  const watchGroupName = (initialName?.trim() || saveName.trim() || `公式选股 ${res?.as_of ?? ''}`).trim()
+
+  /** 把命中结果写进自选, 分组名 = 公式名; 同名分组已存在则直接并入, 不重复建组 */
+  const addToWatchlist = async () => {
+    if (!res) return
+    const symbols = res.rows.map(r => r.symbol)
+    if (!symbols.length) { toast('没有可加入的标的', 'error'); return }
+    const gname = watchGroupName
+    setAddingWatch(true)
+    try {
+      const { groups } = await api.watchlistGroups()
+      let group = groups.find(g => g.name === gname)
+      if (!group) {
+        const palette: WatchlistGroupColor[] = ['emerald', 'sky', 'indigo', 'violet', 'teal', 'amber', 'rose']
+        const created = await api.watchlistGroupCreate(gname, palette[groups.length % palette.length])
+        group = created.group
+      }
+      const r = await api.watchlistBatchAdd(symbols, '', group.id)
+      qc.invalidateQueries({ queryKey: QK.watchlist })
+      qc.invalidateQueries({ queryKey: QK.watchlistGroups })
+      qc.invalidateQueries({ queryKey: ['watchlist-enriched'] })
+      const dup = symbols.length - r.added
+      toast(
+        dup > 0
+          ? `已并入自选分组「${gname}」：新增 ${r.added} 只，${dup} 只原本就在自选`
+          : `已加入自选分组「${gname}」共 ${r.added} 只`,
+        'success',
+      )
+    } catch (e: any) {
+      toast(e?.message ?? '加入自选失败', 'error')
+    } finally {
+      setAddingWatch(false)
     }
   }
 
@@ -320,6 +364,15 @@ export function FormulaScreenerDialog({
                 <span className="text-accent">命中 {res.matched} 只</span>
                 {res.errors > 0 && <span className="text-danger">失败 {res.errors}</span>}
                 <span className="flex-1" />
+                <button
+                  onClick={addToWatchlist}
+                  disabled={addingWatch}
+                  className="inline-flex items-center gap-1 h-6 px-2 rounded-btn text-[0.6875rem] text-warning border border-warning/40 bg-warning/10 hover:bg-warning/20 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  title={`按公式名建自选分组：${watchGroupName}`}
+                >
+                  {addingWatch ? <span className="animate-spin">◔</span> : <Star className="h-3 w-3" />}
+                  {addingWatch ? '加入中' : '加入自选'}
+                </button>
                 <button
                   onClick={() => {
                     const symbols = res.rows.map(r => r.symbol)
