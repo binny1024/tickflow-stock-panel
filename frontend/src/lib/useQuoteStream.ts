@@ -17,8 +17,14 @@ const _statusListeners = new Set<() => void>()
 
 // 连续失败到达该阈值后弹一次 toast (只弹一次, 恢复后重置)
 const FAILS_BEFORE_TOAST = 3
-// 指数退避上限
-const BACKOFF_CAP_MS = 60_000
+// 指数退避上限。别太大: 本机切代理/VPN 时浏览器会强杀长连接
+// (Chrome 报 net::ERR_NETWORK_CHANGED), 每次断都要尽快重连回来,
+// 卡到 60s 用户看到的就是长时间"连接已断开"。
+const BACKOFF_CAP_MS = 15_000
+// 首次失败的重连延迟: 网络切换多为一次性抖动, 1s 内重连基本无感
+const FIRST_RETRY_MS = 1_000
+// 连续失败到该次数才把状态置为"重连中"(避免单次抖动就闪红条)
+const FAILS_BEFORE_BANNER = 2
 
 function _emitStatus() {
   _statusListeners.forEach((fn) => fn())
@@ -114,7 +120,6 @@ export function useQuoteStream(
     let toastFired = false
 
     const connect = () => {
-      _setStatus(failCount > 0 ? 'reconnecting' : _streamStatus)
       const es = new EventSource('/api/intraday/stream')
       esRef.current = es
 
@@ -214,15 +219,29 @@ export function useQuoteStream(
         es.close()
         esRef.current = null
         failCount += 1
-        _setStatus('reconnecting')
+        // 单次抖动不置重连态: 网络切换/代理重启时浏览器会直接掐断 socket,
+        // 一次失败通常 1s 内就能连回来, 立刻亮红条只会让用户以为服务挂了。
+        if (failCount >= FAILS_BEFORE_BANNER) _setStatus('reconnecting')
         // 连续失败到阈值 → 弹一次 toast (漏行情=可能漏策略告警, 需明确告知)
         if (failCount >= FAILS_BEFORE_TOAST && !toastFired) {
           toastFired = true
           toast('实时连接已断开，正在重连…', 'error')
         }
-        // 指数退避 (base * 2^(n-1), 上限 60s), 替代原来固定 5s
+        // 会话过期时 EventSource 只会一直 401 重连, 探一次状态直接回登录页
+        if (failCount === FAILS_BEFORE_BANNER) {
+          fetch('/api/auth/status', { signal: AbortSignal.timeout(4000) })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((s) => {
+              if (s && s.configured && !s.authenticated) {
+                window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`)
+              }
+            })
+            .catch(() => { /* 探活失败不影响重连 */ })
+        }
+        // 退避: 首次 1s, 之后 base * 2^(n-2), 上限 15s
         const base = getQueryConfig().sse.reconnectDelay
-        const delay = Math.min(base * 2 ** (failCount - 1), BACKOFF_CAP_MS)
+        const delay =
+          failCount === 1 ? FIRST_RETRY_MS : Math.min(base * 2 ** (failCount - 2), BACKOFF_CAP_MS)
         retryRef.current = setTimeout(connect, delay)
       }
     }
