@@ -86,7 +86,7 @@ export function FormulaScreenerDialog({
     const timer = setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1000)), 1000)
     try {
       const effParams = spec.length ? specToParams(spec) : params
-      const r = await api.screenFormula({
+      const body = {
         formula: text,
         lookback: 120,
         limit,
@@ -94,12 +94,29 @@ export function FormulaScreenerDialog({
         as_of: asOfStr || undefined,
         asset_type: assetType,
         params: parseParams(effParams),
-      })
+      }
+      // 全市场选股要跑十几秒, 期间浏览器若因网络/代理切换掐断 socket, fetch 会直接
+      // 报 "Failed to fetch"(服务端其实算完了, nginx 记 499)。选股是幂等计算, 自动重试一次。
+      let r: Awaited<ReturnType<typeof api.screenFormula>>
+      try {
+        r = await api.screenFormula(body)
+      } catch (e: any) {
+        const msg = String(e?.message ?? '')
+        const isNetwork = /failed to fetch|networkerror|network error|load failed/i.test(msg)
+        if (!isNetwork) throw e
+        setErr('网络中断，正在重试…')
+        await new Promise((res2) => setTimeout(res2, 1500))
+        r = await api.screenFormula(body)
+      }
       pushRecent('screen', text, effParams)
       setRes({ matched: r.matched, errors: r.errors, error_sample: r.error_sample, rows: r.rows, as_of: r.as_of })
       if (r.errors > 0) toast(`${r.errors} 只计算失败：${r.error_sample ?? ''}`, 'error')
     } catch (e: any) {
-      setErr(e?.message ?? '选股失败')
+      const msg = String(e?.message ?? '')
+      const isNetwork = /failed to fetch|networkerror|network error|load failed/i.test(msg)
+      setErr(isNetwork
+        ? '与服务器的连接被中断（网络切换/代理波动），重试后仍未拿到结果，请再点一次「开始选股」'
+        : msg || '选股失败')
     } finally {
       clearInterval(timer)
       setRunning(false)
