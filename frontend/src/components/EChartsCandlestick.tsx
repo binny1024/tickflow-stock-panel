@@ -699,42 +699,28 @@ function buildSubInfoGraphics(
 }
 
 /** 筹码柱/现价线的固定 series id — 换日期时按 id 局部更新, 避免重建整个 option */
-const CHIP_PANE_H = 220
 const CHIP_BARS_ID = 'chip-bars'
 const CHIP_CLOSE_ID = 'chip-close'
 
 /** 把某日的筹码分布整理成 custom 系列数据: [归一化占比, 价格, 颜色] */
-/** 按持仓占比累计取分位价位: 用于把筹码面板的纵向范围收缩到有效分布区间 */
-function chipQuantilePrice(levels: ChipLevel[], q: number): number | null {
-  if (!levels || levels.length === 0) return null
-  const sorted = [...levels].sort((a, b) => a.price - b.price)
-  const total = sorted.reduce((acc, l) => acc + (Number(l.pct) || 0), 0)
-  if (!(total > 0)) return null
-  let acc = 0
-  for (const l of sorted) {
-    acc += Number(l.pct) || 0
-    if (acc / total >= q) return l.price
-  }
-  return sorted[sorted.length - 1].price
-}
-
 function chipBarsFor(chips: ChipDistribution): {
-  data: [number, number, string][]
+  data: [number, number, string, number][]
   close: number | null
   prices: number[]
 } {
-  const maxPct = Math.max(...chips.levels.map(l => l.pct), 1)
+  const levels = [...chips.levels].sort((a, b) => a.price - b.price)
+  const maxPct = Math.max(...levels.map(l => l.pct), 1)
+  // 东财口径: 柱长按最大占比归一, 留 2% 余量避免顶满右边界
   const axisMax = maxPct * 1.02
   const close = chips.close != null && Number.isFinite(chips.close) ? chips.close : null
-  const data: [number, number, string][] = chips.levels.map((l) => {
-    const profit = close != null && l.price <= close
-    const isPeak = chips.peak_price != null && Math.abs(l.price - chips.peak_price) <= 0.005
-    const fill = isPeak
-      ? (profit ? 'rgba(255,120,110,0.98)' : 'rgba(125,190,255,0.98)')
-      : (profit ? 'rgba(240,68,56,0.62)' : 'rgba(96,165,250,0.60)')
-    return [Math.min(l.pct / axisMax, 1), l.price, fill]
+  const data: [number, number, string, number][] = levels.map((l, i) => {
+    // 获利盘(价格在现价之下)红, 套牢盘(现价之上)蓝 — 与东财一致
+    const profit = close == null ? true : l.price <= close
+    const fill = profit ? 'rgba(239,68,68,0.92)' : 'rgba(59,130,246,0.85)'
+    const next = levels[i + 1]?.price ?? l.price
+    return [Math.min(l.pct / axisMax, 1), l.price, fill, next]
   })
-  return { data, close, prices: chips.levels.map(l => l.price) }
+  return { data, close, prices: levels.map(l => l.price) }
 }
 
 /** 在任意价格网格上采样某日筹码占比 (0~1 归一化), 供不同日期之间做补间 */
@@ -925,12 +911,13 @@ function buildOption(
     splitLine: { show: false },
   })
   yAxes.push({
-    // 开预测区时改用固定价格区间(含预测K线), 保证主图与预测区同一把尺子
-    scale: projOn ? false : true,
-    min: projOn ? projMin : axisMin,
-    max: projOn ? projMax : axisMax,
+    // 开预测区/筹码区时改用固定价格区间, 三块共用同一把尺子
+    // (筹码块必须与 K 线价格一一对齐, 否则柱子跟蜡烛对不上, 看着就是"错位")
+    scale: projOn || chipsOn ? false : true,
+    min: projOn || chipsOn ? projMin : axisMin,
+    max: projOn || chipsOn ? projMax : axisMax,
     // 上下各留 3% 边距: 防止最高/最低点的蜡烛贴边, 涨停/炸板标签被遮挡
-    boundaryGap: [0.03, 0.03],
+    boundaryGap: projOn || chipsOn ? [0, 0] : [0.03, 0.03],
     splitArea: { show: false },
     axisLine: { show: false }, axisTick: { show: false },
     splitLine: { lineStyle: { color: CT().grid } },
@@ -962,33 +949,21 @@ function buildOption(
       lo = chips!.min ?? 0
       hi = chips!.max ?? 1
     }
-    // 筹码网格高度固定, 与主图/副图的显隐完全解耦:
-    // 否则一开关副图, candleAvail 变化, 筹码柱带高被压缩, 看着像被截断
-    const chipGridH = CHIP_PANE_H
+    // 筹码网格与主图等高、同顶, 价格轴也共用同一区间 (projMin~projMax),
+    // 这样柱子与蜡烛在一条水平线上对得上, 才是东财那种"贴着 K 线"的筹码分布。
+    const chipGridH = candleAvail
     // 注意: 筹码的 grid / 轴要等所有子图建完再追加, 否则会顶掉子图写死的轴索引
     chipPanePlan = { gridH: chipGridH, yAxisDef: null as any, xAxisDef: null as any }
     chipSeriesFrom = series.length
-    // 筹码面板已与主图解耦, 纵向范围用筹码自身的分布区间(而非全区间最高/最低),
-    // 否则 13.6~17.3 的密集峰会被压成一条线, 看着像被截断
-    // 纵向范围取筹码有效分布区间(累计 5%~95% 的价位), 主峰铺满面板;
-    // 直接用 min/max 会把 13.6~17.3 的密集峰压成薄薄一条, 看着像被截断
-    const chipLo = chipQuantilePrice(chips!.levels, 0.05) ?? (Number.isFinite(chips!.min) ? Number(chips!.min) : lo)
-    const chipHi = chipQuantilePrice(chips!.levels, 0.95) ?? (Number.isFinite(chips!.max) ? Number(chips!.max) : hi)
-    const chipPad = Math.max((chipHi - chipLo) * 0.04, 0.01)
     const chipYAxisDef = {
       type: 'value' as const,
-      min: chipLo - chipPad,
-      max: chipHi + chipPad,
-      name: '筹码分布',
-      nameLocation: 'end',
-      nameGap: 6,
-      nameTextStyle: {
-        color: CT().text, fontSize: 9, align: 'right',
-        fontFamily: 'JetBrains Mono, monospace',
-      },
+      scale: false,
+      min: projMin,
+      max: projMax,
       axisLine: { show: false }, axisTick: { show: false },
-      splitLine: { lineStyle: { color: CT().grid, opacity: 0.7 } },
-      /* 主图已有一条价格轴, 筹码区收窄后不再重复刻度, 把宽度留给筹码柱 */
+      // 与主图同样的网格线, 横线左右连成一条, 价格一眼对得上
+      splitLine: { lineStyle: { color: CT().grid } },
+      /* 主图左侧已有价格刻度, 筹码区不再重复 */
       axisLabel: { show: false },
     }
     chipPanePlan.yAxisDef = chipYAxisDef
@@ -1001,8 +976,9 @@ function buildOption(
     // 轴索引待子图建完后统一分配 (见下方 chipPanePlan 落地处)
     chipPanePlan.xAxisDef = chipXAxisDef
     const chipXIdx = 0
-    const band = Math.max(2, Math.floor(chipGridH / Math.max(chips!.levels.length, 1)))
-    // 横向柱: 用 custom 系列自己画矩形 (bar 系列在双 value 轴上会竖着画)
+    // 横向筹码柱: 用 custom 系列自己画矩形 (bar 系列在 value 轴上会竖着画)。
+    // 每档高度取"与下一档价格的像素差", 相邻档严丝合缝拼成一条连续轮廓,
+    // 不再按固定 band 高度画方块 (那会画出东财完全没有的横条纹)。
     series.push({
       // id 固定, 筹码换日期时只做数据补间, 不再重建整个 option (否则十字光标和图形都会闪)
       id: CHIP_BARS_ID,
@@ -1013,24 +989,28 @@ function buildOption(
       silent: true,
       clip: true,
       animation: false,
-      // 数据维度: x = 占比(0~1, x 轴固定 0~1), y = 价格, 第三维为颜色(随日期重算)
+      // 数据维度: [占比(0~1), 价格, 颜色, 下一档价格]
       data: chipBarsFor(chips!).data,
       renderItem: (_params: any, apiRef: any) => {
         const frac = Number(apiRef.value(0))
         const price = Number(apiRef.value(1))
+        const nextPrice = Number(apiRef.value(3))
         if (!Number.isFinite(frac) || !Number.isFinite(price)) return null
-        // 宽度按容器宽度自算 (grid: left 83% / right 12), 避开双 value 轴的坐标换算差异
-        const chartW = apiRef.getWidth()
-        const plotRight = chartW - 12
-        const plotLeft = chartW * 0.83
-        const plotW = Math.max(plotRight - plotLeft, 10)
-        const width = Math.max(Math.min(frac, 1) * plotW, 1)
-        const yPx = apiRef.coord([0, price])[1]
-        const h = band > 2 ? band - 1 : band
+        const rightPt = apiRef.coord([1, price])
+        const leftPt = apiRef.coord([0, price])
+        const plotW = Math.max(rightPt[0] - leftPt[0], 10)
+        const width = Math.max(Math.min(frac, 1) * plotW, 0.6)
+        // 档高 = 当前价与下一档价的像素差, +0.6 重叠半像素消除缝隙
+        const yA = apiRef.coord([0, price])[1]
+        const yB = Number.isFinite(nextPrice) && nextPrice !== price
+          ? apiRef.coord([0, nextPrice])[1]
+          : yA + 1
+        const y = Math.min(yA, yB)
+        const h = Math.max(Math.abs(yB - yA) + 0.6, 1)
         return {
           type: 'rect',
-          shape: { x: plotRight - width, y: yPx - h / 2, width, height: h },
-          style: { fill: String(apiRef.value(2) || 'rgba(96,165,250,0.6)') },
+          shape: { x: rightPt[0] - width, y, width, height: h },
+          style: { fill: String(apiRef.value(2) || 'rgba(239,68,68,0.9)') },
         }
       },
     })
@@ -1521,7 +1501,6 @@ export function EChartsCandlestick({
   chips,
   f10,
   chipBand = '90',
-  onChipBandChange,
   formulaOverlay,
   tdxConfig,
 }: Props) {
@@ -1615,10 +1594,12 @@ export function EChartsCandlestick({
   subTotalHRef.current = subTotalH
 
   // 右侧筹码列(筹码峰 + 获利统计 + F10)固定从主图顶部起排, 不随副图数量下移
-  const chipRowTop = chipsActive ? 8 + CHIP_PANE_H + 10 : -1
+  // 筹码峰现在与主图等高, 统计卡要紧贴它的底边排 (原来写死 220 会悬在半空)
+  const chipPaneH = Math.max(chartHeight - 8 - 22 - subTotalH, minCandleH)
+  const chipRowTop = chipsActive ? 8 + chipPaneH + 4 : -1
   const volIdx = activeSubDefs.findIndex(d => d.key === 'vol')
-  // F10 面板: 占副图右侧空白列, 从成交量信息行下方一直到底部
-  const f10Top = volIdx >= 0 ? chipRowTop + 108 : -1
+  // F10 面板: 占副图右侧空白列, 从筹码统计卡下方一直到底部
+  const f10Top = volIdx >= 0 ? chipRowTop + 126 : -1
 
   // 预计算 date→index Map (O(1) 查找)
   const dates = useMemo(() => data.map(d => d.date), [data])
@@ -2069,7 +2050,7 @@ export function EChartsCandlestick({
       const ease = 1 - Math.pow(1 - k, 3)
       const data = bars.data.map((d, i) => {
         const f0 = fromFracs[i] ?? d[0]
-        return [f0 + (d[0] - f0) * ease, d[1], d[2]]
+        return [f0 + (d[0] - f0) * ease, d[1], d[2], d[3]]
       })
       const patch: any = { series: [{ id: CHIP_BARS_ID, data }] }
       if (bars.close != null) {
@@ -2137,9 +2118,6 @@ export function EChartsCandlestick({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const chipBandData = chips
-    ? (chipBand === '70' ? chips.percent70 : chips.percent90)
-    : undefined
   const chipProfit = chips?.profit_ratio
   const chipAvgCost = chips?.avg_cost ?? chips?.cost50
   const fmt2 = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v.toFixed(2) : '--')
@@ -2245,46 +2223,53 @@ export function EChartsCandlestick({
             color: ovLabel,
             whiteSpace: 'nowrap',
           }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 1 }}>
-              <span style={{ color: ovLabel }}>{chips?.date ? `${chips.date.slice(5)} 获利` : '获利比例'}</span>
-              <span style={{ marginLeft: 'auto', color: THEME.bull, fontWeight: 700 }}>
-                {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+              <span style={{ color: ovLabel }}>获利比例</span>
+              <span style={{ marginLeft: 'auto', color: THEME.bull, fontWeight: 700, fontSize: 12 }}>
+                {chipProfit != null ? `${chipProfit.toFixed(2)}%` : '--'}
               </span>
             </div>
-            <div style={{ display: 'flex', gap: 4 }}>
-              <span style={{ color: THEME.bull }}>{fmt2(chips?.close)}处获利</span>
-              <span style={{ marginLeft: 'auto', color: ovText }}>
-                {chipProfit != null ? `${chipProfit.toFixed(1)}%` : '--'}
-              </span>
+            {/* 获利比例条: 东财同款的红条, 长度=获利盘占比 */}
+            <div style={{
+              height: 3, margin: '1px 0 2px', borderRadius: 2,
+              background: 'rgba(148,163,184,0.25)', overflow: 'hidden',
+            }}>
+              <div style={{
+                width: `${Math.max(0, Math.min(chipProfit ?? 0, 100))}%`, height: '100%',
+                background: THEME.bull,
+              }} />
             </div>
             <div style={{ display: 'flex', gap: 4 }}>
               <span style={{ color: ovLabel }}>平均成本</span>
               <span style={{ marginLeft: 'auto', color: ovText }}>{fmt2(chipAvgCost)}</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 1 }}>
-              {(['90', '70'] as ChipPercentKey[]).map(band => (
-                <button
-                  key={band}
-                  type="button"
-                  onClick={() => onChipBandChange?.(band)}
-                  style={{
-                    height: 13, padding: '0 4px', borderRadius: 2, cursor: 'pointer',
-                    fontSize: 8.5, fontFamily: 'inherit', lineHeight: 1,
-                    pointerEvents: 'auto',
-                    color: chipBand === band ? '#fff' : ovLabel,
-                    background: chipBand === band ? '#3B82F6' : 'transparent',
-                    border: `1px solid ${chipBand === band ? '#3B82F6' : CT().border}`,
-                  }}
-                >{band}%</button>
-              ))}
-              <span style={{ marginLeft: 'auto', color: ovLabel }}>集中度</span>
-              <span style={{ color: ovText }}>{chipBandData ? `${(chipBandData.concentration * 100).toFixed(1)}%` : '--'}</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <span style={{ color: ovLabel }}>90%成本</span>
+              <span style={{ marginLeft: 'auto', color: ovText }}>
+                {chips?.percent90 ? `${fmt2(chips.percent90.range[0])}-${fmt2(chips.percent90.range[1])}` : '--'}
+              </span>
             </div>
             <div style={{ display: 'flex', gap: 4 }}>
-              <span style={{ color: ovLabel }}>价格区间</span>
+              <span style={{ color: ovLabel }}>集中度</span>
               <span style={{ marginLeft: 'auto', color: ovText }}>
-                {chipBandData ? `${fmt2(chipBandData.range[0])}-${fmt2(chipBandData.range[1])}` : '--'}
+                {chips?.percent90 ? `${(chips.percent90.concentration * 100).toFixed(2)}%` : '--'}
               </span>
+            </div>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <span style={{ color: ovLabel }}>70%成本</span>
+              <span style={{ marginLeft: 'auto', color: ovText }}>
+                {chips?.percent70 ? `${fmt2(chips.percent70.range[0])}-${fmt2(chips.percent70.range[1])}` : '--'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <span style={{ color: ovLabel }}>集中度</span>
+              <span style={{ marginLeft: 'auto', color: ovText }}>
+                {chips?.percent70 ? `${(chips.percent70.concentration * 100).toFixed(2)}%` : '--'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 4, color: ovLabel, opacity: 0.75 }}>
+              <span>{chips?.date ? `截至 ${chips.date}` : ''}</span>
+              <span style={{ marginLeft: 'auto' }}>{chipBand === '90' ? '90%' : '70%'} 口径</span>
             </div>
           </div>
         )}
