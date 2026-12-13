@@ -252,6 +252,7 @@ def run_now(
     # A 股日K拉取开关(默认开);关闭时跳过日K同步,保留已有数据。
     # 数据修正(override_start_date)时即使关闭开关也强制拉取 — 修正就是来补数据的。
     pull_a_share = _prefs.get_pipeline_pull_a_share()
+    written_daily = 0
     if not pull_a_share and not override_start_date:
         emit("sync_daily", 45, "已跳过 A 股日K同步(拉取内容未勾选)")
         logger.info("sync_daily: skipped (pipeline_pull_a_share=False)")
@@ -335,6 +336,13 @@ def run_now(
         new_daily_days = 365
         emit("sync_daily", 45, "日K 完成")
         logger.info("sync_daily: [%s ~ %s] done", start_date, today)
+
+    # 日K 一行都没写进来 = 数据源没给数据(权限/接口故障), 必须让任务显式失败,
+    # 否则前端看到"管道成功"却全市场停在旧日期, 没人会发现数据停了。
+    if pull_a_share or override_start_date:
+        if written_daily <= 0:
+            stage_errors.append(f"sync_daily(日K 未写入任何行, 标的 {len(universe)} 只)")
+            logger.error("sync_daily: 0 行写入, 标的池 %d 只", len(universe))
     _invalidate("daily")
 
     # 完整性修复时删除股票 enriched 的坏分区: 增量重算只算 enriched 里不存在

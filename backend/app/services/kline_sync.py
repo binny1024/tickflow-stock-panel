@@ -156,6 +156,64 @@ def sync_daily_batch(symbols: list[str],
     return pl.concat(out, how="diagonal_relaxed")
 
 
+def sync_daily_by_symbol(
+    symbols: list[str],
+    start_time: datetime,
+    end_time: datetime,
+    capset: CapabilitySet,
+    on_chunk_done: Callable[[int, int], None] | None = None,
+) -> pl.DataFrame:
+    """逐只拉日 K(免费档无 batch 权限时的兜底)。
+
+    TickFlow 免费档只有 `kline.daily.by_symbol`(rpm 60, batch 1), 一轮全市场
+    5500 只需要一个多小时 —— 慢但能落盘, 总比静默返回 0 强。付费档永远走不到这里。
+
+    失败标的只记 WARNING 不中断: 停牌/退市标的本就没有区间数据, 不应让整轮作废。
+    """
+    if not symbols or not capset.has(Cap.KLINE_DAILY_BY_SYMBOL):
+        return pl.DataFrame()
+
+    limit = resolve_limit(capset, Cap.KLINE_DAILY_BY_SYMBOL, default_batch=1, default_rpm=60)
+    tf = get_client()
+    frames: list[pl.DataFrame] = []
+    failed: list[str] = []
+    total = len(symbols)
+    logger.warning(
+        "无 kline.daily.batch 权限, 降级逐股日K同步: %d 只 [%s ~ %s], rpm=%s",
+        total, start_time.date(), end_time.date(), limit.rpm,
+    )
+
+    for i, symbol in enumerate(symbols):
+        sleep_between_batches(i, limit.rpm)
+        try:
+            raw = tf.klines.get(
+                symbol, period="1d", adjust="none",
+                start_time=_datetime_to_ms(start_time),
+                end_time=_datetime_to_ms(end_time),
+                count=10000,
+                as_dataframe=True,
+            )
+        except Exception as e:  # noqa: BLE001
+            failed.append(symbol)
+            logger.debug("逐股日K失败 %s: %s", symbol, e)
+            continue
+        if raw is None or len(raw) == 0:
+            continue
+        frames.append(_normalize_daily(raw, default_symbol=symbol))
+
+        if on_chunk_done and ((i + 1) % 100 == 0 or i + 1 == total):
+            on_chunk_done(i + 1, total)
+
+    if failed:
+        logger.warning(
+            "逐股日K同步部分失败: %d/%d 只未取到 (样例: %s)",
+            len(failed), total, failed[:10],
+        )
+    if not frames:
+        return pl.DataFrame()
+    return pl.concat(frames, how="diagonal_relaxed")
+
+
 def sync_and_persist_daily_batch(
     symbols: list[str],
     repo: KlineRepository,
@@ -202,7 +260,28 @@ def sync_and_persist_daily_batch(
         # 自定义源未配置 daily → 回退 TickFlow
 
     if not capset.has(Cap.KLINE_DAILY_BATCH):
-        return 0
+        # 免费档没有批量接口。原来这里直接 return 0 —— 上层照样打 "done",
+        # 结果全市场日K永远不落盘, 前端所有个股停在上次成功那天(2026-12-08 起
+        # 每天只有实时轮询的 5 只写进分区)。
+        # 降级走仍可用的逐股接口 kline.daily.by_symbol, 按能力 rpm 限速串行拉。
+        _end = end_date or datetime.now()
+        _start = start_date or (_end - timedelta(days=30))
+        df = sync_daily_by_symbol(
+            symbols, start_time=_start, end_time=_end,
+            capset=capset, on_chunk_done=on_chunk_done,
+        )
+        if df.is_empty():
+            return 0
+        repo.append_daily(df)
+        try:
+            d = repo.store.data_dir.as_posix()
+            repo.db.execute(
+                f"""CREATE OR REPLACE VIEW kline_daily AS
+                    SELECT * FROM read_parquet('{d}/kline_daily/**/*.parquet', union_by_name=true)"""
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.warning("refresh view failed: %s", e)
+        return df.height
 
     limit = resolve_limit(capset, Cap.KLINE_DAILY_BATCH, default_batch=100)
 

@@ -54,7 +54,7 @@ TABLE_FAMILY = {
 class IntegrityIssue:
     day: date
     table: str
-    kind: str  # "snapshot"=盘中快照 | "missing"=分区缺失
+    kind: str  # "snapshot"=盘中快照 | "missing"=分区缺失 | "partial"=分区残缺(行数远少于同期)
 
 
 def _quote_ts_max_ms(part_dir: Path) -> int | None:
@@ -95,6 +95,25 @@ def _quote_ts_max_ms(part_dir: Path) -> int | None:
             logger.debug("quote_ts scan skipped %s: %s", path, e)
     values = [v for v in candidates if v is not None]
     return max(values) if values else None
+
+
+def _partition_rows(part_dir: Path) -> int:
+    """分区行数 (parquet 元数据, 不解压数据页)。"""
+    import pyarrow.parquet as pq
+
+    total = 0
+    for path in sorted(part_dir.glob("*.parquet")):
+        try:
+            total += pq.read_metadata(path).num_rows
+        except Exception:  # noqa: BLE001
+            continue
+    return total
+
+
+# 分区行数低于窗口内最大分区的这个比例 → 判定为"残缺分区"。
+# 场景: 免费档无 batch 权限时, 盘后管道只写出实时轮询的个位数标的(quote_ts=15:00
+# 尾盘定版, 按快照判据是"完整"), 之前会被当成好数据永远不修。
+PARTIAL_MIN_RATIO = 0.3
 
 
 def _is_snapshot(day: date, quote_ts_ms: int | None) -> bool:
@@ -148,6 +167,12 @@ def scan_recent_integrity(
         if latest is None or latest < window_start:
             continue
 
+        # 基准行数: 窗口内各分区行数的最大值 (全量交易日的量级)
+        baseline_rows = 0
+        for day in _candidate_days(today, lookback_days):
+            if day in existing:
+                baseline_rows = max(baseline_rows, _partition_rows(base / f"date={day.isoformat()}"))
+
         for day in _candidate_days(today, lookback_days):
             if day not in existing:
                 # 只报"尾部缺口": 晚于本地最新分区的缺失日。
@@ -159,6 +184,12 @@ def scan_recent_integrity(
             quote_ts = _quote_ts_max_ms(part_dir)
             if _is_snapshot(day, quote_ts):
                 issues.append(IntegrityIssue(day=day, table=table, kind="snapshot"))
+                continue
+            # 分区存在但行数远低于同期量级 → 只写进了少数标的, 同样是坏数据
+            if baseline_rows > 0:
+                rows = _partition_rows(part_dir)
+                if rows and rows < baseline_rows * PARTIAL_MIN_RATIO:
+                    issues.append(IntegrityIssue(day=day, table=table, kind="partial"))
 
     issues.sort(key=lambda i: (i.day, i.table))
     return issues
@@ -219,7 +250,12 @@ def describe_issues(issues: list[IntegrityIssue]) -> str:
     days = sorted({i.day for i in issues})
     day_text = "、".join(d.isoformat() for d in days)
     kinds = {i.kind for i in issues}
-    reason = "停机前的盘中快照" if "snapshot" in kinds else "缺失"
+    if "snapshot" in kinds:
+        reason = "停机前的盘中快照"
+    elif "partial" in kinds:
+        reason = "残缺(只写入了少数标的)"
+    else:
+        reason = "缺失"
     return f"{day_text} 的数据为{reason}"
 
 
@@ -246,8 +282,9 @@ def launch_integrity_repair(app_state, start_date: date, reason: str) -> tuple[s
     try:
         from app.tickflow.capabilities import Cap
 
-        if not capset.has(Cap.KLINE_DAILY_BATCH):
-            logger.info("integrity repair skipped: no KLINE_DAILY_BATCH capability")
+        # 免费档无 batch 权限时仍可走逐股接口回补(慢但能修), 所以不再只认 batch
+        if not (capset.has(Cap.KLINE_DAILY_BATCH) or capset.has(Cap.KLINE_DAILY_BY_SYMBOL)):
+            logger.info("integrity repair skipped: no daily kline capability")
             return None, False
     except Exception:  # noqa: BLE001
         return None, False

@@ -1400,8 +1400,9 @@ async def repair_daily(request: Request):
         capset = request.app.state.capabilities
 
         from app.tickflow.capabilities import Cap
-        if not capset.has(Cap.KLINE_DAILY_BATCH):
-            raise HTTPException(status_code=403, detail="需要 Pro+ 权限 (batch K-line)")
+        # 逐股接口(免费档)也能回补, 不再要求 batch 权限; 都没有才拒绝
+        if not (capset.has(Cap.KLINE_DAILY_BATCH) or capset.has(Cap.KLINE_DAILY_BY_SYMBOL)):
+            raise HTTPException(status_code=403, detail="需要日K拉取权限")
 
         from app.services.repair_daily import run_repair_daily
         from app.services.pipeline_jobs import JobCancelledError, job_store, release_run_slot, try_acquire_run_slot
