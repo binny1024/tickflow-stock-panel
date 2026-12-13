@@ -55,24 +55,27 @@ def _invalidate(table: str | None = None) -> None:
 
 
 def _resolve_universe(capset: CapabilitySet, repo=None) -> list[str]:
-    """解析标的池 — 以 CN_Equity_A (沪深京A股 ~5522只) 为主。
+    """解析标的池 — CN_Equity_A 池 ∪ instruments 维表(沪深京A股 + ETF)。
 
-    有 batch 能力 → 直接拉 CN_Equity_A universe
-    其他用户 → 用 instruments parquet + watchlist 兜底
+    池可能被第三方截断(免费档实测只回 3538 只), 所以永远与 instruments 求并集:
+    只信池会导致两千多只标的天天同步不到, 前端这些个股K线不动。
 
     repo 传入时过滤自选兜底里的指数 symbol (指数日K走独立 kline_index_* 存储,
     进股票池会污染 kline_daily/kline_minute)。ETF 刻意保留 (既有行为)。
     """
+    base: set[str] = set()
     if capset.has(Cap.KLINE_DAILY_BATCH):
         try:
             all_a = get_pool("CN_Equity_A", refresh=True)
             if all_a:
-                return sorted(all_a)
+                base.update(all_a)
         except Exception as e:  # noqa: BLE001
-            logger.warning("CN_Equity_A pool unavailable, fallback: %s", e)
+            logger.warning("CN_Equity_A pool unavailable, fallback instruments: %s", e)
 
-    # Free 用户兜底: instruments parquet + watchlist + demo
-    base: set[str] = set(DEMO_SYMBOLS)
+    # instruments parquet + watchlist + demo 永远并进来:
+    # 第三方 universe 池可能是截断的(免费档实测只回 3538 只, 全市场 5500+),
+    # 只信池会让两千多只标的天天同步不到, 前端表现为这些个股K线不更新。
+    base.update(DEMO_SYMBOLS)
     base.update(get_pool("watchlist"))
     d = Path(settings.data_dir)
     inst_path = d / "instruments" / "instruments.parquet"

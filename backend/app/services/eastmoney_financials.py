@@ -357,7 +357,47 @@ async def _fetch_shares(client) -> list[dict]:
         page += 1
         if page > 80:
             break
-    return rows
+    return _normalize_share_rows(rows)
+
+
+# A 股流通/总股本正常量级: 1e6 ~ 1e12 股
+_SHARE_MIN = 1e6
+_SHARE_MAX = 1e12
+
+
+def _normalize_share_rows(rows: list[dict]) -> list[dict]:
+    """股本快照口径校验。
+
+    东财 clist 的 f84/f85 正常情况下直接是"股"。但字段口径一旦错位(或接口
+    改版)会拿到 5~86 这种量级的值，直接写进库会把换手率放大到 1e8%。
+    这里做两步兜底: 先按量级猜单位(疑似亿股则 ×1e8)，仍不合理就整批丢弃,
+    保留旧表不动。
+    """
+    if not rows:
+        return rows
+    values = sorted(
+        v for r in rows if (v := r.get("float_shares")) is not None and v > 0
+    )
+    if not values:
+        return []
+    median = values[len(values) // 2]
+    if median < 1e4:  # 疑似"亿股"口径
+        for r in rows:
+            for key in ("total_shares", "float_shares"):
+                if r.get(key) is not None:
+                    r[key] = r[key] * 1e8
+        values = [v * 1e8 for v in values]
+        median = values[len(values) // 2]
+    if not (_SHARE_MIN <= median <= _SHARE_MAX):
+        logger.warning(
+            "东财股本快照口径异常(中位数 %.4g 股), 跳过写入以免污染换手率", median
+        )
+        return []
+    return [
+        r for r in rows
+        if r.get("float_shares") is not None
+        and _SHARE_MIN <= r["float_shares"] <= _SHARE_MAX
+    ]
 
 
 # ---------------------------------------------------------------------------

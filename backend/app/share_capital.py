@@ -10,6 +10,16 @@ from pathlib import Path
 import polars as pl
 
 
+# ---------------------------------------------------------------------------
+# 股本合法性校验
+# ---------------------------------------------------------------------------
+# A 股流通股本基本在 1e6 ~ 1e12 股之间（百万股 ~ 万亿股）。早前东财股本快照
+# 因字段口径错位灌入了 5~86 这种量级的值，直接把换手率放大到 1e8% 级别，
+# 所以这里做量级兜底：超出区间的行整行丢弃，回退到 instruments 最新股本。
+MIN_PLAUSIBLE_SHARES = 1e6
+MAX_PLAUSIBLE_SHARES = 1e12
+
+
 def load_share_history(data_dir: Path) -> pl.DataFrame:
     """读取本地财务股本表；未同步或损坏时返回空表。"""
     path = data_dir / "financials" / "shares" / "part.parquet"
@@ -19,7 +29,11 @@ def load_share_history(data_dir: Path) -> pl.DataFrame:
         shares = pl.read_parquet(path)
         if not {"symbol", "period_end", "float_shares"} <= set(shares.columns):
             return pl.DataFrame()
-        return shares
+        return shares.filter(
+            pl.col("float_shares").is_finite()
+            & (pl.col("float_shares") >= MIN_PLAUSIBLE_SHARES)
+            & (pl.col("float_shares") <= MAX_PLAUSIBLE_SHARES)
+        )
     except Exception:
         return pl.DataFrame()
 
@@ -95,7 +109,18 @@ def apply_historical_float_shares(
             pl.when(pl.col("_share_trade_date") == pl.lit(today))
             .then(pl.col("float_shares"))
             .otherwise(
-                pl.coalesce("_historical_float_shares", "float_shares")
+                # 历史股本与 instruments 当前股本相差 20 倍以上视为脏数据，
+                # 回退到当前股本，避免换手率被放大到离谱量级。
+                pl.when(
+                    pl.col("_historical_float_shares").is_not_null()
+                    & (pl.col("float_shares") > 0)
+                    & (
+                        (pl.col("_historical_float_shares") / pl.col("float_shares") > 20)
+                        | (pl.col("float_shares") / pl.col("_historical_float_shares") > 20)
+                    )
+                )
+                .then(pl.col("float_shares"))
+                .otherwise(pl.coalesce("_historical_float_shares", "float_shares"))
             )
             .alias("float_shares")
         )
